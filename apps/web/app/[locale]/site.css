@@ -66,8 +66,18 @@
 .site .prose :where(pre) { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem 1rem; overflow-x: auto; font-size: 13px; line-height: 1.6; }
 .site .prose :where(pre code) { background: none; padding: 0; font-size: inherit; }
 .site .prose :where(img) { max-width: 100%; display: inline-block; vertical-align: middle; border-radius: 6px; }
-.site .prose :where(table) { display: block; overflow-x: auto; border-collapse: collapse; font-size: 14px; }
-.site .prose :where(th, td) { border: 1px solid var(--line); padding: 0.4em 0.7em; text-align: left; }
+.site .prose :where(table) { display: block; overflow-x: auto; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+/*
+ * CJK text may break between any two characters, so a column of short labels
+ * ("对比项", "适用场景") collapses to one character per line next to wide
+ * columns. keep-all only breaks CJK at spaces and punctuation; a table that
+ * then overflows scrolls sideways instead of squeezing a column.
+ */
+.site .prose :where(th, td) { border: 1px solid var(--line); padding: 0.45em 0.75em; text-align: left; vertical-align: top; word-break: keep-all; overflow-wrap: normal; }
+.site .prose :where(th[align='center'], td[align='center']) { text-align: center; }
+.site .prose :where(th[align='right'], td[align='right']) { text-align: right; }
+/* Identifiers like gemini-4-neon or -thinking-medium read wrong when split. */
+.site .prose :where(th code, td code) { white-space: nowrap; }
 .site .prose :where(th) { background: var(--card); font-weight: 600; }
 .site .prose :where(blockquote) { border-left: 3px solid var(--line); padding-left: 1em; color: var(--muted); }
 .site .prose :where(hr) { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
