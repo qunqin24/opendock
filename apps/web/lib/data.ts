@@ -6,6 +6,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { JEV_DEFAULTS, jevCategory, pluginVerdict, type JevThresholds, type PluginVerdict } from '@opendock/core/jev';
 import { parseQuery } from './search-terms';
 
 export type HealthLevel = 'ok' | 'warn' | 'danger';
@@ -42,9 +43,21 @@ export interface Plugin {
   hasReadme: boolean;
   featured: boolean;
   opencode: Compat;
+  /** True when `opencode` was guessed from the release date rather than read from the manifest. */
+  opencodeInferred?: boolean;
   starsDelta30d: number;
   starsDelta7d: number;
   category: string;
+  /** Who set the category: a human override, Jev, or the regex rules. */
+  categorySource?: 'curated' | 'jev' | 'rules';
+  /** Jev's probability that OpenCode loads this package as a plugin; null when Jev didn't answer. */
+  pluginP?: number | null;
+  /** 'review': Jev was unsure whether this is an OpenCode plugin; 'no': hidden as not a plugin. */
+  pluginCheck?: PluginVerdict;
+  /** Jev's own answer (top category even below the threshold), when it has one. */
+  jev?: JevAnswerView | null;
+  /** Hidden because Jev (or a reviewer) decided it is not an OpenCode plugin. */
+  excluded?: boolean;
   score: number;
   health: { id: string; level: HealthLevel; label: string }[];
   healthLevel: HealthLevel;
@@ -92,6 +105,44 @@ export interface Override {
   category: string | null;
   featured: boolean | null;
   blocked: boolean | null;
+  /** Reviewer's answer to "is this an OpenCode plugin"; null = let Jev decide. */
+  isPlugin?: boolean | null;
+}
+
+/** Jev's stored answer for a package (see lib/jev). */
+export interface JevAnswerView {
+  category: string | null;
+  categoryP: number | null;
+  pluginP: number | null;
+  version: string | null;
+}
+
+let jevAnswers = new Map<string, JevAnswerView>();
+let jevThresholds: JevThresholds = { ...JEV_DEFAULTS.thresholds };
+
+export function setJev(answers: Map<string, JevAnswerView>, thresholds: JevThresholds) {
+  jevAnswers = answers;
+  jevThresholds = thresholds;
+  version++;
+  view = null;
+  haystacks = null;
+}
+
+export const getJevThresholds = () => jevThresholds;
+
+/**
+ * Plugins accepted from maintainer submissions that the daily crawl has not
+ * listed yet (see lib/submissions). Shown alongside the snapshot until then.
+ */
+let extras: Plugin[] = [];
+let extraReadmes = new Map<string, string>();
+
+export function setExtras(records: Plugin[], readmes: Map<string, string>) {
+  extras = records;
+  extraReadmes = readmes;
+  version++;
+  view = null;
+  haystacks = null;
 }
 
 let overrides = new Map<string, Override>();
@@ -121,12 +172,32 @@ export const dataVersion = () => version;
 function build() {
   if (view) return view;
   const { snapshot } = load();
-  const all = snapshot.plugins.map((p) => {
+  const listed = new Set(snapshot.plugins.map((p) => p.name));
+  const base = [...snapshot.plugins, ...extras.filter((e) => !listed.has(e.name))];
+  const all = base.map((p): Plugin => {
     const o = overrides.get(p.name);
-    if (!o) return p;
-    return { ...p, category: o.category ?? p.category, featured: o.featured ?? p.featured, blocked: o.blocked ?? false };
+    const j = jevAnswers.get(p.name) ?? null;
+    if (!o && !j) return p;
+    // Precedence: reviewer override > Jev (when sure enough) > snapshot.
+    const jevCat = j ? jevCategory(j, jevThresholds) : null;
+    const pluginP = j?.pluginP ?? p.pluginP ?? null;
+    const pluginCheck = pluginVerdict(
+      { pluginP, manifestSignal: Boolean(p.opencode) && !p.opencodeInferred, curated: o?.isPlugin },
+      jevThresholds,
+    );
+    return {
+      ...p,
+      category: o?.category ?? jevCat ?? p.category,
+      categorySource: o?.category ? 'curated' : jevCat ? 'jev' : (p.categorySource ?? 'rules'),
+      featured: o?.featured ?? p.featured,
+      blocked: o?.blocked ?? false,
+      pluginP,
+      pluginCheck,
+      excluded: pluginCheck === 'no',
+      jev: j,
+    };
   });
-  const plugins = all.filter((p) => !p.blocked);
+  const plugins = all.filter((p) => !p.blocked && !p.excluded);
   const counts = new Map<string, number>();
   for (const p of plugins) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
   view = {
@@ -134,7 +205,7 @@ function build() {
     plugins,
     bySlug: new Map(plugins.map((p) => [p.slug, p])),
     allByName: new Map(all.map((p) => [p.name, p])),
-    baseByName: new Map(snapshot.plugins.map((p) => [p.name, p])),
+    baseByName: new Map(base.map((p) => [p.name, p])),
     categories: snapshot.categories.map((c) => ({ ...c, count: counts.get(c.id) ?? 0 })),
   };
   return view;
@@ -181,6 +252,49 @@ export function getOverride(name: string): Override | undefined {
   return overrides.get(name);
 }
 
+/** Every package in the snapshot (blocked ones too), with what Jev needs to see. */
+export function getBasePluginsForJev() {
+  return load().snapshot.plugins.map((p) => ({
+    name: p.name,
+    slug: p.slug,
+    version: p.version,
+    description: p.description,
+    keywords: p.keywords,
+    topics: p.topics,
+    repoSlug: p.repoSlug,
+    hasReadme: p.hasReadme,
+  }));
+}
+
+export type ReviewType = 'plugin' | 'category' | 'excluded';
+
+/**
+ * Human review queues, most downloaded first. Blocked plugins are left out;
+ * a reviewer's decision (isPlugin, or a category override) takes a plugin
+ * out of its queue.
+ *   plugin    Jev is unsure whether OpenCode loads it as a plugin
+ *   category  Jev answered, but its top category is below the threshold
+ *   excluded  hidden because Jev is sure it is not a plugin (no human decision yet)
+ */
+export function getReviewQueue(type: ReviewType): Plugin[] {
+  const list = build().all.filter((p) => !p.blocked);
+  const pick = {
+    plugin: (p: Plugin) => p.pluginCheck === 'review',
+    category: (p: Plugin) =>
+      !p.excluded && Boolean(p.jev?.category) && (p.jev?.categoryP ?? 0) < jevThresholds.category && !overrides.get(p.name)?.category,
+    excluded: (p: Plugin) => Boolean(p.excluded) && overrides.get(p.name)?.isPlugin == null,
+  }[type];
+  return list.filter(pick).sort((a, b) => b.downloadsMonth - a.downloadsMonth);
+}
+
+export function getReviewCounts(): Record<ReviewType, number> {
+  return {
+    plugin: getReviewQueue('plugin').length,
+    category: getReviewQueue('category').length,
+    excluded: getReviewQueue('excluded').length,
+  };
+}
+
 export function getFeatured(): Plugin[] {
   return getPlugins().filter((p) => p.featured);
 }
@@ -198,6 +312,8 @@ export function getTrending(limit = 8): Plugin[] {
 }
 
 export function getReadme(slug: string): string | null {
+  const extra = extraReadmes.get(slug);
+  if (extra !== undefined) return extra;
   try {
     return fs.readFileSync(path.join(DATA_DIR, 'readme', `${slug}.md`), 'utf8');
   } catch {

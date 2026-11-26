@@ -83,6 +83,16 @@
 .site .prose :where(hr) { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
 .site .prose :where(summary) { cursor: pointer; font-weight: 500; }
 
+/*
+ * Clamped descriptions in lists. -webkit-line-clamp alone has been seen to
+ * show a 250-character description in full on the home lists, so cap the
+ * height at the same number of lines too; the clamp still adds the ellipsis
+ * where it works.
+ */
+.site .line-clamp-1 { max-height: 1lh; }
+.site .line-clamp-2 { max-height: 2lh; }
+.site .line-clamp-3 { max-height: 3lh; }
+
 /* Back to top: progress ring, lift on hover, arrow launch on click. */
 .site .to-top {
   display: flex; align-items: center; gap: 10px;

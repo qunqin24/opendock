@@ -37,12 +37,11 @@ export function DataTableViewOptions<TData>({
       <DropdownMenuContent align='end' className='w-37.5'>
         <DropdownMenuLabel>{t('toggleColumns')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {/* Columns here are display-only (id + cell, no accessor), so list
+            every column that can be hidden; select, title and actions opt out. */}
         {table
           .getAllColumns()
-          .filter(
-            (column) =>
-              typeof column.accessorFn !== 'undefined' && column.getCanHide()
-          )
+          .filter((column) => column.getCanHide())
           .map((column) => {
             return (
               <DropdownMenuCheckboxItem

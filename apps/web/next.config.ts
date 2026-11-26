@@ -6,7 +6,7 @@ const root = path.join(import.meta.dirname, '../..');
 
 const config: NextConfig = {
   output: 'standalone',
-  transpilePackages: ['@opendock/db'],
+  transpilePackages: ['@opendock/db', '@opendock/core'],
   // postgres.js uses Node APIs; keep it out of the bundle.
   serverExternalPackages: ['postgres'],
   outputFileTracingRoot: root,

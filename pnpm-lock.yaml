@@ -20,6 +20,9 @@ importers:
       '@fontsource-variable/geist-mono':
         specifier: ^5.3.0
         version: 5.3.0
+      '@opendock/core':
+        specifier: workspace:*
+        version: link:packages/core
       '@tailwindcss/vite':
         specifier: ^4.3.3
         version: 4.3.3(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
@@ -81,6 +84,9 @@ importers:
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.9.2(@standard-schema/spec@1.1.0)(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
+      '@opendock/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@opendock/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -217,6 +223,8 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+
+  packages/core: {}
 
   packages/db:
     dependencies:

@@ -22,7 +22,9 @@
     "listing": "Get listed",
     "report": "Report wrong data",
     "project": "Project",
-    "dock": "OpenDock for OpenCode"
+    "dock": "OpenDock for OpenCode",
+    "categoryRequest": "Request a category change",
+    "submit": "Submit a plugin"
   },
   "search": {
     "label": "Search plugins",
@@ -57,7 +59,8 @@
       "stale": "No update in six months",
       "no-repo": "No source repository linked on npm",
       "no-readme": "No README",
-      "no-license": "No license declared"
+      "no-license": "No license declared",
+      "pending-sync": "Waiting for the daily sync: stars, score and health are filled in then"
     }
   },
   "home": {
@@ -139,6 +142,7 @@
     },
     "info": "Plugin information",
     "noReadme": "This package has no README. Check the repository for how to use it.",
+    "noReadmeNoRepo": "This package has no README and links no source repository. Check its npm page for how to use it.",
     "readmeLanguage": "README in {language}",
     "showMore": "Show more",
     "scorecardIntro": "Computed automatically from public npm and GitHub data, refreshed daily. Something wrong?",
@@ -183,7 +187,8 @@
       "repo": "Repository",
       "homepage": "Homepage",
       "report": "Report wrong data"
-    }
+    },
+    "wrongCategory": "Wrong category?"
   },
   "actions": {
     "copy": "Copy install command",
@@ -261,5 +266,110 @@
     "title": "Page not found",
     "body": "The page does not exist, or the plugin was removed from npm. Search for it above, or browse every plugin.",
     "cta": "Browse all plugins"
+  },
+  "categoryRequest": {
+    "metaTitle": "Request a category change",
+    "metaDescription": "Maintainers can ask to move their plugin to a better-fitting category on OpenDock.",
+    "title": "Request a category change",
+    "lead": "If your plugin sits in the wrong category, tell us which one fits and why. Jev, a decision model, checks the request against the plugin's own description and README.",
+    "how": {
+      "accepted": "When the new category clearly fits better, the change applies right away.",
+      "rejected": "When it clearly does not fit what the plugin does, the request is turned down.",
+      "review": "When Jev cannot tell, a person reviews it."
+    },
+    "url": "Plugin page on OpenDock",
+    "urlPlaceholder": "https://www.opendock.net/plugins/…",
+    "urlHint": "Open your plugin on OpenDock and copy the address.",
+    "currentlyIn": "now in",
+    "category": "Category it belongs in",
+    "categoryPlaceholder": "Choose a category",
+    "reason": "Why",
+    "reasonPlaceholder": "What the plugin mainly does, and why that matches the category you chose.",
+    "reasonHint": "20 to 1000 characters. A clear README helps more than a long explanation.",
+    "submit": "Send request",
+    "sending": "Checking…",
+    "privacy": "No account needed. We store the request, not your address.",
+    "result": {
+      "accepted": {
+        "title": "Category changed",
+        "body": "{plugin} is now listed under {category}."
+      },
+      "rejected": {
+        "title": "Request turned down",
+        "body": "Jev did not find that {category} describes what {plugin} does, judging by its description and README. Make the README say what the plugin is for, then try again."
+      },
+      "review": {
+        "title": "Waiting for review",
+        "body": "Jev could not decide whether {category} fits {plugin} better, so a person will look at it."
+      },
+      "viewPlugin": "View plugin",
+      "another": "Send another request"
+    },
+    "errors": {
+      "badUrl": "That is not a plugin page on OpenDock.",
+      "unknownCategory": "Choose a category from the list.",
+      "sameCategory": "The plugin is already in that category.",
+      "reasonLength": "Explain the change in 20 to 1000 characters.",
+      "pending": "This plugin already has a request waiting for review.",
+      "pluginLimit": "Too many requests for this plugin today. Try again tomorrow.",
+      "rateLimited": "Too many requests from your network. Try again in an hour.",
+      "unavailable": "Requests are not available right now. Try again later.",
+      "network": "Could not reach the server. Check your connection.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "submit": {
+    "metaTitle": "Submit a plugin",
+    "metaDescription": "Maintainers can submit their OpenCode plugin to be listed on OpenDock.",
+    "title": "Submit a plugin",
+    "lead": "Plugins with the opencode-plugin keyword on npm are found automatically. If yours does not have it, submit the npm package here. Jev, a decision model, reads the package and its README to check that it is an OpenCode plugin.",
+    "how": {
+      "accepted": "When it clearly is an OpenCode plugin, it is listed right away. Stars, score and health follow with the next daily sync.",
+      "rejected": "When it clearly is not one, or the package is deprecated, it is not listed.",
+      "review": "When Jev cannot tell, a person reviews it."
+    },
+    "label": "npm package",
+    "placeholder": "opencode-my-plugin or @scope/name",
+    "hint": "The package name, or its npmjs.com URL. It must be published on npm.",
+    "submit": "Submit",
+    "sending": "Checking…",
+    "privacy": "No account needed. We do not store your address.",
+    "keywordTip": "Tip: add the opencode-plugin keyword to package.json and every new version is picked up on its own.",
+    "keywordLink": "How listing works",
+    "result": {
+      "listed": {
+        "title": "Already listed",
+        "body": "{plugin} is already on OpenDock."
+      },
+      "accepted": {
+        "title": "Listed",
+        "body": "{plugin} is now on OpenDock. Stars, score and health are filled in by the next daily sync."
+      },
+      "rejected": {
+        "title": "Not listed",
+        "body": "Judging by its description and README, Jev did not find that {plugin} is an OpenCode plugin. If it is one, say so in the README (what it does and how to add it to OpenCode) and submit it again."
+      },
+      "deprecated": {
+        "title": "Not listed",
+        "body": "{plugin} is marked deprecated on npm."
+      },
+      "review": {
+        "title": "Waiting for review",
+        "body": "Jev could not tell whether {plugin} is an OpenCode plugin, so a person will look at it."
+      },
+      "view": "View plugin",
+      "another": "Submit another"
+    },
+    "errors": {
+      "badName": "Enter an npm package name, such as opencode-my-plugin or @scope/name.",
+      "notFound": "There is no such package on npm.",
+      "pending": "This package is already waiting for review.",
+      "hidden": "This package was reviewed before and is not listed.",
+      "npmDown": "Could not reach npm. Try again later.",
+      "rateLimited": "Too many submissions from your network. Try again in an hour.",
+      "unavailable": "Submissions are not available right now. Try again later.",
+      "network": "Could not reach the server. Check your connection.",
+      "generic": "Something went wrong. Try again."
+    }
   }
 }

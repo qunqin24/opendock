@@ -61,8 +61,10 @@ export default async function LocaleLayout({ children, params }: Props) {
     {
       title: t('authors'),
       links: [
+        { href: '/submit', label: t('submit') },
         { href: '/about#ranking', label: t('ranking') },
         { href: '/about#listing', label: t('listing') },
+        { href: '/category-request', label: t('categoryRequest') },
         { href: `${REPO}/issues/new?template=data-correction.yml`, label: t('report'), external: true },
       ],
     },

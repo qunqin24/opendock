@@ -13,6 +13,7 @@ GitHub Actions cron and committed to the repo.
 | `pnpm check` | Type checking (`astro check`) |
 | `pnpm data` | Full data pipeline run (npm + GitHub + downloads) |
 | `pnpm data:dev` | Data pipeline with a ~120 package subset (fast) |
+| `pnpm jev:eval` | Compare Jev's categories and plugin check against the regex rules (needs `OPENCODE_API_KEY`; writes `.cache/jev-report.md`) |
 
 Requires Node `>=22.12.0` and pnpm (see `packageManager` in `package.json`).
 
@@ -34,7 +35,11 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   GitHub GraphQL, and the npm downloads API; merges star-history deltas
   from `data/history.json` and human overrides/blocklist from
   `data/curated.json`; writes `src/data/plugins.json` and per-plugin
-  READMEs into `src/data/readme/`.
+  READMEs into `src/data/readme/`. With `OPENCODE_API_KEY` (an OpenCode
+  Go key), `scripts/lib/jev.mjs` asks Jev for each package's category and
+  whether it is an OpenCode plugin at all; packages it rejects are listed
+  in `data/jev-dropped.json` and come back with `"isPlugin": true` in
+  `data/curated.json`.
 - **Pages** — `src/pages/` (index, rankings, categories, plugin detail
   pages, search index, RSS, submit, about). English owns the bare paths;
   Chinese lives under `src/pages/zh/`.

@@ -32,6 +32,7 @@ export type PluginOverride = {
   category: string | null
   featured: boolean | null
   blocked: boolean | null
+  isPlugin?: boolean | null
   note: string
   updatedAt: string
   updatedBy: string
@@ -43,6 +44,8 @@ export type AdminPlugin = PluginRef & {
   category: string
   categoryLabel: string
   categoryLabelZh?: string | null
+  /** Lucide icon name of the category, the same one the public site shows. */
+  categoryIcon?: string
   downloadsMonth: number
   stars: number
   score: number
@@ -51,6 +54,12 @@ export type AdminPlugin = PluginRef & {
   pushedAt: string | null
   featured: boolean
   blocked: boolean
+  /** Hidden because Jev or a reviewer decided it is not an OpenCode plugin. */
+  excluded?: boolean
+  /** 'review': Jev couldn't tell whether OpenCode loads this package as a plugin. */
+  pluginCheck?: 'yes' | 'review' | 'no' | 'unknown'
+  pluginP?: number | null
+  categorySource?: 'curated' | 'jev' | 'rules'
   override: PluginOverride | null
 }
 
@@ -80,6 +89,7 @@ export type OverrideInput = {
   category?: string | null
   featured?: boolean | null
   blocked?: boolean | null
+  isPlugin?: boolean | null
   note?: string
 }
 
@@ -165,5 +175,294 @@ export function bulkOverride(input: {
   return api<{ updated: number }>('/api/admin/overrides/bulk', {
     method: 'POST',
     body: input,
+  })
+}
+
+// ---------------------------------------------------------------- Jev
+
+export type JevThresholds = { category: number; pluginNo: number; pluginYes: number }
+
+export type JevSettings = {
+  hasApiKey: boolean
+  /** Where the key in use comes from: saved here, or OPENCODE_API_KEY on the server. */
+  apiKeySource: 'settings' | 'env' | null
+  /** Last four characters, e.g. "…a1b2". The key itself is never sent to the browser. */
+  apiKeyHint: string | null
+  endpoint: string
+  model: string
+  concurrency: number
+  thresholds: JevThresholds
+  defaults: { endpoint: string; model: string; concurrency: number; thresholds: JevThresholds }
+}
+
+export type JevRunStatus = 'running' | 'done' | 'failed' | 'cancelled' | 'interrupted'
+
+export type JevRun = {
+  id: string
+  status: JevRunStatus
+  scope: 'missing' | 'all'
+  model: string
+  total: number
+  processed: number
+  asked: number
+  cached: number
+  failed: number
+  error: string | null
+  startedAt: string
+  heartbeatAt: string
+  finishedAt: string | null
+  active: boolean
+}
+
+export type ReviewType = 'plugin' | 'category' | 'excluded'
+
+/** Queue sizes, plus category change requests from maintainers waiting for a reviewer. */
+export type ReviewCounts = Record<ReviewType, number> & { requests: number; submissions: number }
+
+export type JevStatus = {
+  run: JevRun | null
+  settings: JevSettings
+  /** Packages with an answer for their current version (current), an older one, or none. */
+  coverage: { total: number; current: number; outdated: number; missing: number }
+  review: ReviewCounts
+}
+
+export type JevSettingsInput = {
+  apiKey?: string | null
+  endpoint?: string
+  model?: string
+  concurrency?: number
+  thresholds?: Partial<JevThresholds>
+}
+
+export const jevStatusQueryKey = ['admin', 'jev', 'status'] as const
+
+export const jevStatusQueryOptions = queryOptions({
+  queryKey: jevStatusQueryKey,
+  queryFn: () => api<JevStatus>('/api/admin/jev/status'),
+  // Poll while a run is going; otherwise refresh now and then.
+  refetchInterval: (query) => (query.state.data?.run?.status === 'running' ? 1500 : 60_000),
+})
+
+export function saveJevSettings(input: JevSettingsInput) {
+  return api<JevSettings>('/api/admin/jev/settings', { method: 'PUT', body: input })
+}
+
+export function startJevRun(scope: 'missing' | 'all') {
+  return api<{ id: string }>('/api/admin/jev/run', { method: 'POST', body: { scope } })
+}
+
+export function cancelJevRun() {
+  return api('/api/admin/jev/run', { method: 'DELETE' })
+}
+
+export type ReviewCategory = { id: string; label: string; labelZh?: string; icon: string }
+
+export type ReviewItem = PluginRef & {
+  description: string | null
+  owner: string | null
+  downloadsMonth: number
+  stars: number
+  npmUrl: string
+  repoUrl: string | null
+  hasReadme: boolean
+  category: ReviewCategory | null
+  categorySource: 'curated' | 'jev' | 'rules'
+  /** Jev's top category and its probability, even when below the threshold. */
+  jevCategory: ReviewCategory | null
+  jevCategoryP: number | null
+  /** Jev's probability that OpenCode loads it as a plugin. */
+  pluginP: number | null
+}
+
+export type ReviewResponse = {
+  type: ReviewType
+  total: number
+  page: number
+  pageSize: number
+  counts: ReviewCounts
+  items: ReviewItem[]
+}
+
+export const reviewQueryKey = ['admin', 'review'] as const
+
+export function reviewQueryOptions(params: { type: ReviewType; q?: string; page: number; pageSize: number }) {
+  return queryOptions({
+    queryKey: [...reviewQueryKey, params],
+    queryFn: () => {
+      const qs = new URLSearchParams({ type: params.type, page: String(params.page), pageSize: String(params.pageSize) })
+      if (params.q) qs.set('q', params.q)
+      return api<ReviewResponse>(`/api/admin/jev/review?${qs}`)
+    },
+    placeholderData: (prev) => prev,
+  })
+}
+
+export type CategoryRequestItem = {
+  id: string
+  packageName: string
+  slug: string | null
+  title: string
+  description: string | null
+  /** Category the site shows now (may have changed since the request came in). */
+  category: ReviewCategory | null
+  current: ReviewCategory | null
+  requested: ReviewCategory | null
+  jevCategory: ReviewCategory | null
+  jevCategoryP: number | null
+  /** Jev: how well the requested / current category fits, 0–1. */
+  requestedP: number | null
+  currentP: number | null
+  reason: string
+  /** Set when Jev could not be asked (no key, outage). */
+  error: string | null
+  createdAt: string
+}
+
+export type CategoryRequestsResponse = {
+  total: number
+  page: number
+  pageSize: number
+  items: CategoryRequestItem[]
+}
+
+export const categoryRequestsQueryKey = ['admin', 'category-requests'] as const
+
+export function categoryRequestsQueryOptions(page: number, pageSize: number) {
+  return queryOptions({
+    queryKey: [...categoryRequestsQueryKey, { page, pageSize }],
+    queryFn: () => api<CategoryRequestsResponse>(`/api/admin/category-requests?page=${page}&pageSize=${pageSize}`),
+    placeholderData: (prev) => prev,
+  })
+}
+
+export function decideCategoryRequest(id: string, decision: 'accept' | 'reject') {
+  return api(`/api/admin/category-requests/${encodeURIComponent(id)}`, { method: 'POST', body: { decision } })
+}
+
+export type SubmissionItem = {
+  id: string
+  packageName: string
+  version: string | null
+  title: string
+  description: string | null
+  npmUrl: string
+  repoUrl: string | null
+  hasReadme: boolean
+  downloadsMonth: number
+  keywords: string[]
+  /** Category it will be listed under (Jev's pick); a reviewer can change it. */
+  category: ReviewCategory | null
+  jevCategory: ReviewCategory | null
+  jevCategoryP: number | null
+  pluginP: number | null
+  /** The manifest declares the OpenCode plugin SDK or engines.opencode. */
+  manifestSignal: boolean
+  error: string | null
+  createdAt: string
+}
+
+export type SubmissionsResponse = { total: number; page: number; pageSize: number; items: SubmissionItem[] }
+
+export const submissionsQueryKey = ['admin', 'submissions'] as const
+
+export function submissionsQueryOptions(page: number, pageSize: number) {
+  return queryOptions({
+    queryKey: [...submissionsQueryKey, { page, pageSize }],
+    queryFn: () => api<SubmissionsResponse>(`/api/admin/submissions?page=${page}&pageSize=${pageSize}`),
+    placeholderData: (prev) => prev,
+  })
+}
+
+export function decideSubmission(id: string, decision: 'accept' | 'reject', category?: string) {
+  return api(`/api/admin/submissions/${encodeURIComponent(id)}`, { method: 'POST', body: { decision, category } })
+}
+
+// ---------------------------------------------------------------- Jev log
+
+export type JevLogKind = 'classify' | 'category_request' | 'submission'
+export type JevLogOutcomeFilter = 'changed' | 'review' | 'hidden' | 'error'
+
+/** What the code made of an answer (shape depends on `kind`; see lib/jev). */
+export type JevLogOutcome = {
+  decision?: 'accepted' | 'rejected' | 'review'
+  reason?: string
+  thresholds?: Record<string, number>
+  category?: {
+    before?: string | null
+    after?: string | null
+    requested?: string
+    source?: string
+    jevPick?: string | null
+    jevP?: number | null
+    changed?: boolean
+  }
+  plugin?: {
+    before?: string
+    after?: string
+    verdict?: string
+    p?: number | null
+    manifestSignal?: boolean
+    changed?: boolean
+  }
+  requestedP?: number | null
+  currentP?: number | null
+  jevPick?: string | null
+  jevP?: number | null
+  listed?: boolean
+} | null
+
+export type JevLogItem = {
+  id: number
+  kind: JevLogKind
+  packageName: string
+  version: string | null
+  runId: string | null
+  model: string
+  outcome: JevLogOutcome
+  inputTokens: number | null
+  cost: number | null
+  durationMs: number | null
+  error: string | null
+  createdAt: string
+}
+
+export type JevLogResponse = {
+  total: number
+  sums: { inputTokens: number; cost: number; allowance: number }
+  page: number
+  pageSize: number
+  items: JevLogItem[]
+}
+
+export type JevLogDetail = JevLogItem & {
+  refId: string | null
+  promptVersion: number
+  request: { state: Record<string, unknown>; questions: Record<string, unknown>; attempts?: number }
+  answers: Record<string, { type?: string; choice?: string; confidence?: number; probabilities?: Record<string, number>; noul?: number }> | null
+  outputTokens: number | null
+  allowance: number | null
+}
+
+export type JevLogParams = { kind?: JevLogKind; outcome?: JevLogOutcomeFilter; q?: string; run?: string; page: number; pageSize: number }
+
+export function jevLogQueryOptions(params: JevLogParams) {
+  return queryOptions({
+    queryKey: ['admin', 'jev', 'log', params],
+    queryFn: () => {
+      const qs = new URLSearchParams({ page: String(params.page), pageSize: String(params.pageSize) })
+      for (const k of ['kind', 'outcome', 'q', 'run'] as const) if (params[k]) qs.set(k, params[k]!)
+      return api<JevLogResponse>(`/api/admin/jev/log?${qs}`)
+    },
+    placeholderData: (prev) => prev,
+  })
+}
+
+export function jevLogEntryQueryOptions(id: number | null) {
+  return queryOptions({
+    queryKey: ['admin', 'jev', 'log', 'entry', id],
+    queryFn: () => api<JevLogDetail>(`/api/admin/jev/log/${id}`),
+    enabled: id !== null,
+    staleTime: Infinity,
   })
 }

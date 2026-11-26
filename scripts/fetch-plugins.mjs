@@ -5,6 +5,8 @@
  *   npm registry (keywords:opencode-plugin)  →  candidate packages
  *   npm packument                            →  license / deprecated / repo
  *   GitHub GraphQL (batched)                 →  stars / activity / README
+ *   npm tarball (no README on GitHub)        →  README fallback
+ *   Jev via OpenCode Go (OPENCODE_API_KEY)   →  category + "is it an OpenCode plugin"
  *   npm downloads API                        →  adoption
  *   data/history.json                        →  star deltas for "trending"
  *   data/curated.json                        →  human overrides + blocklist
@@ -15,6 +17,7 @@
  *                                     src/data/plugins.json
  *
  * Usage: pnpm data          (full run)
+ *        pnpm data --no-jev  (regex categories only, even with OPENCODE_API_KEY set)
  *        pnpm data --limit 80   (fast dev subset)
  *        pnpm data --translate-max 200   (cap new translations this run; default 500)
  *
@@ -37,6 +40,8 @@ import { BingTranslator } from './lib/translate.mjs';
 import { TranslationCache, translateDescriptions, formatStats } from './lib/descriptions.mjs';
 import { findReadmeVariants, guessLang } from './lib/readme-langs.mjs';
 import { detectCompat, detectSurfaces, recentVersions } from './lib/compat.mjs';
+import { fetchNpmReadme } from './lib/npm-readme.mjs';
+import { JEV_MODEL, jevApiKey, jevCategory, pluginVerdict, runJev } from './lib/jev.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data');
@@ -48,6 +53,9 @@ const README_DIR = path.join(ROOT, 'src', 'data', 'readme');
 const DETAILS_DIR = path.join(ROOT, 'src', 'data', 'details');
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
 const CURATED_FILE = path.join(DATA_DIR, 'curated.json');
+// Packages Jev judged not to be OpenCode plugins, kept in git for review.
+// To bring one back, set `"isPlugin": true` on it in curated.json.
+const JEV_DROPPED_FILE = path.join(DATA_DIR, 'jev-dropped.json');
 const TRANSLATIONS_FILE = path.join(DATA_DIR, 'translations.json');
 const CACHE_DIR = path.join(ROOT, '.cache');
 
@@ -56,6 +64,8 @@ const NO_CACHE = process.argv.includes('--fresh');
 
 const SEARCH_KEYWORDS = ['opencode-plugin', 'opencode-plugins'];
 const HISTORY_WINDOW_DAYS = 60;
+// Shorter than this is a title and a badge, not documentation.
+const README_MIN = 200;
 
 const NO_TRANSLATE =
   process.argv.includes('--no-translate') ||
@@ -115,6 +125,7 @@ async function fetchPackument(name) {
     compat: detectCompat(latest, latestTag ? (doc.time?.[latestTag] ?? null) : null),
     surfaces: detectSurfaces(latest),
     versions: recentVersions(doc.time),
+    tarball: latest?.dist?.tarball ?? null,
   };
 }
 
@@ -313,6 +324,27 @@ function starsDelta(points, stars, days, today) {
   return Math.max(0, stars - points[older[0]]);
 }
 
+// -------------------------------------------------------------- submissions
+
+/**
+ * Names of packages listed through the site's submission form
+ * (GET /api/submissions/accepted). Best effort: the site may be down or
+ * still the static build, and the crawl must not depend on it.
+ * OPENDOCK_SUBMISSIONS_URL='' turns this off.
+ */
+async function fetchSubmitted() {
+  const url = process.env.OPENDOCK_SUBMISSIONS_URL ?? 'https://www.opendock.net/api/submissions/accepted';
+  if (!url) return [];
+  try {
+    const data = await getJSON(url, { retries: 0, timeoutMs: 15_000 });
+    const names = Array.isArray(data?.packages) ? data.packages : [];
+    return names.filter((n) => typeof n === 'string' && /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/.test(n));
+  } catch (err) {
+    log(`  submitted packages skipped: ${err?.message ?? err}`);
+    return [];
+  }
+}
+
 // --------------------------------------------------------------------- misc
 
 function slugify(name) {
@@ -359,6 +391,12 @@ async function main() {
   for (const name of curated.include ?? []) {
     if (!seen.has(name)) seen.set(name, { package: { name }, score: {} });
   }
+  // Packages maintainers submitted on the site and Jev or a reviewer accepted.
+  const submitted = await fetchSubmitted();
+  for (const name of submitted) {
+    if (!seen.has(name) && !blocklist.has(name)) seen.set(name, { package: { name }, score: {} });
+  }
+  if (submitted.length) log(`  submitted on the site → ${submitted.length}`);
 
   let candidates = [...seen.values()].filter((o) => !blocklist.has(o.package.name));
   if (Number.isFinite(argLimit)) candidates = candidates.slice(0, argLimit);
@@ -371,7 +409,7 @@ async function main() {
   // Downloads move slowly and packuments rarely change within a day; repo
   // metadata gets a shorter TTL because stars are the point of the site.
   // Versioned names: entries cached before a field was added would hide it for a day.
-  const pkgCache = await cache('packuments-v3.json', 20);
+  const pkgCache = await cache('packuments-v4.json', 20);
   const repoCache = await cache('repos-v2.json', 20);
   const dlCache = await cache('downloads.json', 20);
 
@@ -415,6 +453,7 @@ async function main() {
       compat: doc.compat ?? { target: null, inferred: false },
       surfaces: doc.surfaces ?? [],
       versions: doc.versions ?? [],
+      tarball: doc.tarball ?? null,
       gh: parseGitHub(repoUrl),
     };
   });
@@ -422,6 +461,39 @@ async function main() {
   const slugs = [...new Set(records.map((r) => r.gh && `${r.gh.owner}/${r.gh.repo}`).filter(Boolean))];
   log(`fetching ${slugs.length} GitHub repos…`);
   const repos = await fetchRepos(slugs, repoCache);
+  const repoOf = (r) => (r.gh ? repos.get(`${r.gh.owner}/${r.gh.repo}`.toLowerCase()) : null);
+  const githubReadme = (r) => {
+    const repo = repoOf(r);
+    return repo?.readme?.text ?? repo?.readmeLower?.text ?? null;
+  };
+
+  // Packages without a usable README on GitHub (no repo field, private repo,
+  // README inside a monorepo folder) often still ship one in the tarball.
+  // A published version never changes, so cache by name@version for a month.
+  const npmReadmeCache = await cache('npm-readmes.json', 24 * 30);
+  const needNpmReadme = records.filter((r) => r.tarball && r.version && (githubReadme(r)?.length ?? 0) <= README_MIN);
+  log(`fetching ${needNpmReadme.length} READMEs from npm tarballs…`);
+  let npmReadmeFetched = 0;
+  let npmReadmeFailed = 0;
+  const npmReadmes = new Map();
+  await mapLimit(needNpmReadme, 8, async (r) => {
+    const key = `${r.name}@${r.version}`;
+    let text = npmReadmeCache.get(key);
+    if (text === undefined) {
+      try {
+        text = await fetchNpmReadme(r.tarball);
+        npmReadmeCache.set(key, text);
+        if (++npmReadmeFetched % 100 === 0) await npmReadmeCache.save();
+      } catch {
+        // Left uncached so the next run tries again.
+        npmReadmeFailed++;
+        text = null;
+      }
+    }
+    if (text) npmReadmes.set(r.name, text);
+  });
+  await npmReadmeCache.save();
+  log(`  ${npmReadmes.size} found (${npmReadmeFetched} downloaded, ${npmReadmeFailed} failed)`);
 
   log('fetching npm downloads…');
   const names = records.map((r) => r.name);
@@ -448,9 +520,11 @@ async function main() {
     let target = r.compat.target;
     if (surfaces.includes('gui') && target !== 'v2' && target !== 'both') target = target === 'v1' ? 'both' : 'v2';
     const inferred = target === r.compat.target && r.compat.inferred;
-    const repo = r.gh ? repos.get(`${r.gh.owner}/${r.gh.repo}`.toLowerCase()) : null;
+    const repo = repoOf(r);
     const topics = repo?.repositoryTopics?.nodes?.map((n) => n.topic.name) ?? [];
-    const readme = repo?.readme?.text ?? repo?.readmeLower?.text ?? null;
+    const fromGitHub = githubReadme(r);
+    const fromNpm = npmReadmes.get(r.name) ?? null;
+    const readme = fromNpm && fromNpm.length > (fromGitHub?.length ?? 0) ? fromNpm : fromGitHub;
     const stars = repo?.stargazerCount ?? 0;
 
     if (stars > 0) {
@@ -485,7 +559,7 @@ async function main() {
       downloadsMonth: monthly.get(r.name) ?? 0,
       downloadsWeek: weekly.get(r.name) ?? 0,
       readme,
-      hasReadme: Boolean(readme && readme.length > 200),
+      hasReadme: Boolean(readme && readme.length > README_MIN),
       featured: featured.has(r.name),
       opencode: target,
       opencodeInferred: inferred,
@@ -498,6 +572,8 @@ async function main() {
     base.starsDelta30d = starsDelta(history[r.name], stars, 30, today);
     base.starsDelta7d = starsDelta(history[r.name], stars, 7, today);
     base.category = override.category ?? classify({ ...base, description: base.description });
+    // 'curated' | 'rules' | 'jev'; Jev may replace a rules category below.
+    base.categorySource = override.category ? 'curated' : 'rules';
     base.score = computeScore({ ...base, now });
 
     // Surfaced so the UI can show the real repo figure while making clear the
@@ -514,10 +590,57 @@ async function main() {
     return base;
   });
 
-  // Quality gate: something must vouch for the package existing on purpose.
+  // Jev: a category where the rules guessed, and whether OpenCode loads the
+  // package at all. Off without OPENCODE_API_KEY; answers are cached per
+  // name@version, so a daily run only asks about new releases.
+  let jevAnswers = new Map();
+  const jevOn = Boolean(jevApiKey()) && !process.argv.includes('--no-jev');
+  if (jevOn) {
+    log(`asking ${JEV_MODEL} about ${plugins.length} packages…`);
+    const run = await runJev(plugins, await cache('jev.json', 24 * 90), {
+      onProgress: (n, total) => n % 200 === 0 && process.stdout.write(`\r  ${n}/${total}`),
+    });
+    process.stdout.write('\n');
+    log(`  ${run.asked} asked, ${run.cached} cached, ${run.failed} failed${run.firstError ? ` (first error: ${run.firstError})` : ''}`);
+    jevAnswers = run.answers;
+  }
+  let jevCategories = 0;
+  for (const p of plugins) {
+    const override = curated.overrides?.[p.name] ?? {};
+    const answer = jevAnswers.get(p.name);
+    const category = p.categorySource === 'curated' ? null : jevCategory(answer);
+    if (category) {
+      if (category !== p.category) jevCategories++;
+      p.category = category;
+      p.categorySource = 'jev';
+    }
+    p.pluginP = answer?.pluginP ?? null;
+    // 'yes' | 'review' | 'no' | 'unknown'
+    p.pluginCheck = pluginVerdict({
+      pluginP: p.pluginP,
+      manifestSignal: Boolean(p.opencode) && !p.opencodeInferred,
+      curated: override.isPlugin,
+    });
+  }
+  if (jevOn) {
+    const count = (v) => plugins.filter((p) => p.pluginCheck === v).length;
+    log(`  ${jevCategories} categories changed; plugin check: ${count('yes')} yes, ${count('review')} review, ${count('no')} dropped, ${count('unknown')} unknown`);
+  }
+
+  // Quality gate: something must vouch for the package existing on purpose,
+  // and Jev must not be sure it isn't an OpenCode plugin.
   const kept = plugins.filter(
-    (p) => p.description || p.readme || p.stars > 0 || p.downloadsMonth > 50 || p.featured,
+    (p) =>
+      p.pluginCheck !== 'no' &&
+      (p.description || p.readme || p.stars > 0 || p.downloadsMonth > 50 || p.featured),
   );
+  if (jevOn) {
+    const dropped = plugins
+      .filter((p) => p.pluginCheck === 'no')
+      .sort((a, b) => b.downloadsMonth - a.downloadsMonth)
+      .map((p) => ({ name: p.name, pluginP: p.pluginP, downloadsMonth: p.downloadsMonth, description: p.description }));
+    await writeFile(JEV_DROPPED_FILE, JSON.stringify({ model: JEV_MODEL, total: dropped.length, packages: dropped }, null, 2) + '\n');
+  }
   kept.sort((a, b) => b.score - a.score || b.stars - a.stars);
 
   // Best effort: a blocked/broken translator must never fail the crawl.

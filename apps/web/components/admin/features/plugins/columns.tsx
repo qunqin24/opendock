@@ -9,6 +9,7 @@ import { Badge } from '@/components/admin/ui/badge'
 import { Button } from '@/components/admin/ui/button'
 import { Checkbox } from '@/components/admin/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/admin/data-table'
+import { CategoryIcon } from '@/components/category-icon'
 
 export function useHealthOptions() {
   const t = useTranslations('admin.health')
@@ -64,26 +65,43 @@ export function useColumns(
     },
     {
       id: 'title',
+      enableHiding: false,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title={t('columns.title')} />
       ),
       enableSorting: false,
       cell: ({ row }) => {
         const p = row.original
+        const category = categoryName(
+          { label: p.categoryLabel, labelZh: p.categoryLabelZh ?? undefined },
+          locale
+        )
         return (
-          <div className='flex min-w-0 max-w-72 flex-col'>
-            <a
-              href={publicPluginUrl(p.slug)}
-              target='_blank'
-              rel='noreferrer'
-              className='inline-flex items-center gap-1 truncate font-medium hover:underline'
+          <div className='flex min-w-0 max-w-80 items-center gap-3'>
+            <span
+              className='grid size-9 shrink-0 place-items-center rounded-lg border bg-muted text-foreground/80'
+              title={category}
             >
-              <span className='truncate'>{p.title}</span>
-              <ExternalLink className='size-3 shrink-0 text-muted-foreground' />
-            </a>
-            <span className='truncate font-mono text-xs text-muted-foreground'>
-              {p.name}
+              <CategoryIcon
+                name={p.categoryIcon ?? 'package'}
+                className='size-[18px]'
+                strokeWidth={1.5}
+              />
             </span>
+            <div className='flex min-w-0 flex-col'>
+              <a
+                href={publicPluginUrl(p.slug)}
+                target='_blank'
+                rel='noreferrer'
+                className='inline-flex items-center gap-1 truncate font-medium hover:underline'
+              >
+                <span className='truncate'>{p.title}</span>
+                <ExternalLink className='size-3 shrink-0 text-muted-foreground' />
+              </a>
+              <span className='truncate font-mono text-xs text-muted-foreground'>
+                {p.name}
+              </span>
+            </div>
           </div>
         )
       },
@@ -164,6 +182,21 @@ export function useColumns(
             {p.featured && <Badge>{t('flags.featured')}</Badge>}
             {p.blocked && <Badge variant='destructive'>{t('flags.blocked')}</Badge>}
             {p.override && <Badge variant='outline'>{t('flags.overridden')}</Badge>}
+            {p.excluded && (
+              <Badge variant='outline' className='text-muted-foreground'>
+                {t('flags.excluded')}
+              </Badge>
+            )}
+            {p.pluginCheck === 'review' && (
+              <Badge
+                variant='secondary'
+                title={t('flags.reviewHint', {
+                  p: Math.round((p.pluginP ?? 0) * 100),
+                })}
+              >
+                {t('flags.review')}
+              </Badge>
+            )}
           </div>
         )
       },

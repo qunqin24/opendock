@@ -53,6 +53,9 @@ jobs:
         env:
           # Default token is enough: 5000 GraphQL points/hour vs ~50 needed.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # OpenCode Go key for Jev (categories, plugin check). Optional:
+          # without it the pipeline falls back to the regex rules.
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         run: pnpm data
 
       # GitHub profiles for the author pages. Best effort: never fails the job.
@@ -83,6 +86,8 @@ jobs:
           git config user.name  'opendock-bot'
           git config user.email 'bot@users.noreply.github.com'
           git add src/data src/data/authors.json data/history.json data/translations.json
+          # Only written when Jev ran.
+          if [ -f data/jev-dropped.json ]; then git add data/jev-dropped.json; fi
           if git diff --staged --quiet; then
             echo 'No data changes.'
             exit 0

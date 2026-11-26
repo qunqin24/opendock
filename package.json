@@ -15,12 +15,14 @@
     "data": "node scripts/fetch-plugins.mjs",
     "data:authors": "node scripts/fetch-authors.mjs",
     "data:dev": "node scripts/fetch-plugins.mjs --limit 120",
+    "jev:eval": "node scripts/jev-eval.mjs",
     "translate": "node scripts/translate-plugins.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "check": "astro check",
     "test": "node --test scripts/test/*.test.mjs"
   },
   "dependencies": {
+    "@opendock/core": "workspace:*",
     "@astrojs/react": "^6.0.2",
     "@astrojs/sitemap": "^3.7.3",
     "@fontsource-variable/geist": "^5.3.0",

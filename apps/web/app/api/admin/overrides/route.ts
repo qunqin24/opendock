@@ -5,7 +5,15 @@ import { body, fail, json, requireAdmin } from '@/lib/api';
 import { getAnyPlugin, getCategory } from '@/lib/data';
 import { reloadOverrides } from '@/lib/overrides';
 
-type Input = { name?: string; category?: string | null; featured?: boolean | null; blocked?: boolean | null; note?: string | null };
+type Input = {
+  name?: string;
+  category?: string | null;
+  featured?: boolean | null;
+  blocked?: boolean | null;
+  /** Reviewer's answer to "is this an OpenCode plugin"; null hands it back to Jev. */
+  isPlugin?: boolean | null;
+  note?: string | null;
+};
 
 const triState = (v: unknown) => (v === true || v === false || v === null ? v : undefined);
 
@@ -22,6 +30,7 @@ export async function PUT(req: NextRequest) {
     category: input.category === undefined ? undefined : input.category,
     featured: triState(input.featured),
     blocked: triState(input.blocked),
+    isPlugin: triState(input.isPlugin),
     note: input.note === undefined ? undefined : input.note?.trim().slice(0, 500) || null,
     updatedAt: new Date(),
     updatedBy: user.id,
@@ -39,6 +48,7 @@ export async function PUT(req: NextRequest) {
       category: override.category,
       featured: override.featured,
       blocked: override.blocked,
+      isPlugin: override.isPlugin,
       note: override.note,
       updatedAt: override.updatedAt.toISOString(),
       updatedBy: user.username,

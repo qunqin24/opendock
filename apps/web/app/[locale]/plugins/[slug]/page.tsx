@@ -153,7 +153,10 @@ export default async function PluginPage({ params, searchParams }: Props) {
 
   return (
     <article className="mx-auto max-w-6xl px-5 pt-10 sm:px-6 sm:pt-14">
-      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      {/* The sidebar spans both rows. With auto rows, a short tab panel lets the
+          sidebar's height stretch the header row and opens a gap above the tabs;
+          a 1fr second row takes that extra height instead. */}
+      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
         <header className="lg:col-start-1">
           <div className="flex items-center gap-4 sm:gap-5">
             <span className="tile grid size-16 shrink-0 place-items-center rounded-2xl sm:size-[72px]" title={catLabel ?? undefined}>
@@ -211,6 +214,12 @@ export default async function PluginPage({ params, searchParams }: Props) {
                   className="mt-3 inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--card)] px-3.5 py-1.5 text-[14px] font-medium hover:bg-[var(--card-hover)]"
                 >
                   <CatIcon name={category.icon} className="size-4" /> {catLabel}
+                </Link>
+                <Link
+                  href={`/category-request?plugin=${encodeURIComponent(p.slug)}`}
+                  className="mt-2 block text-[13px] text-[var(--muted)] underline-offset-4 hover:text-[var(--fg)] hover:underline"
+                >
+                  {t('wrongCategory')}
                 </Link>
               </div>
             )}
@@ -279,7 +288,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
                   <ReadmeCollapse html={renderReadme(readme.markdown, p.repoSlug)} />
                 </>
               ) : (
-                <p className="text-[var(--muted)]">{t('noReadme')}</p>
+                <p className="text-[var(--muted)]">{t(p.repoUrl ? 'noReadme' : 'noReadmeNoRepo')}</p>
               ))}
 
             {tab === 'scorecard' && (

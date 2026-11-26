@@ -10,6 +10,7 @@
     "admin:reset-password": "node --env-file-if-exists=.env.local scripts/reset-admin-password.ts"
   },
   "dependencies": {
+    "@opendock/core": "workspace:*",
     "@hookform/resolvers": "^5.2.2",
     "@opendock/db": "workspace:*",
     "@radix-ui/react-alert-dialog": "^1.1.15",

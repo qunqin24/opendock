@@ -8,6 +8,27 @@
       "when": 1795313702037,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795658601471,
+      "tag": "0001_jev",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795659476012,
+      "tag": "0002_category_appeals",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795659961633,
+      "tag": "0003_submissions_and_jev_log",
+      "breakpoints": true
     }
   ]
 }

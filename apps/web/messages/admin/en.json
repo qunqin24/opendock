@@ -7,7 +7,10 @@
     "plugins": "Plugins",
     "installs": "Installs",
     "account": "Account",
-    "appearance": "Appearance"
+    "appearance": "Appearance",
+    "jev": "Auto-classify",
+    "review": "Review",
+    "jevLog": "Jev log"
   },
   "common": {
     "appName": "OpenDock Admin",
@@ -60,7 +63,21 @@
       "unknownCategory": "Unknown category.",
       "missingPluginName": "Missing plugin name.",
       "bulkSelectionSize": "Select between 1 and 500 plugins.",
-      "unknownAction": "Unknown action."
+      "unknownAction": "Unknown action.",
+      "jevRunInProgress": "A run is already in progress.",
+      "jevNoRun": "No run in progress.",
+      "jevKeyMissing": "Set a Jev API key first.",
+      "jevKeyInvalid": "The API key does not look valid.",
+      "jevEndpointHttps": "The endpoint must use https.",
+      "jevEndpointInvalid": "The endpoint is not a valid URL.",
+      "jevModelInvalid": "The model id is not valid.",
+      "jevConcurrency": "Concurrency must be a whole number from 1 to 32.",
+      "jevThresholdRange": "Thresholds must be between 0 and 1.",
+      "jevThresholdOrder": "The \"not a plugin\" threshold must not be above the \"review\" threshold.",
+      "noSuchRequest": "That request no longer exists.",
+      "requestDecided": "This request was already decided.",
+      "noSuchSubmission": "That submission no longer exists.",
+      "submissionDecided": "This submission was already decided."
     }
   },
   "nav": {
@@ -73,7 +90,10 @@
     "skip": "Skip to Main",
     "toggleSidebar": "Toggle Sidebar",
     "sidebarTitle": "Sidebar",
-    "sidebarDescription": "Displays the mobile sidebar."
+    "sidebarDescription": "Displays the mobile sidebar.",
+    "jev": "Auto-classify",
+    "review": "Review",
+    "jevLog": "Jev log"
   },
   "header": {
     "search": "Search",
@@ -179,7 +199,10 @@
     "flags": {
       "featured": "Featured",
       "blocked": "Blocked",
-      "overridden": "Overridden"
+      "overridden": "Overridden",
+      "review": "Review",
+      "excluded": "Not a plugin",
+      "reviewHint": "Jev puts the chance that this is an OpenCode plugin at {p}%. Check whether it belongs."
     },
     "edit": "Edit",
     "empty": "No plugins match these filters.",
@@ -359,5 +382,229 @@
     "description": "We apologize for the inconvenience. Please try again later.",
     "retry": "Try again",
     "home": "Back to Home"
+  },
+  "jev": {
+    "title": "Auto-classify",
+    "description": "Jev decides each package's category and whether it is an OpenCode plugin at all. Answers it is unsure about go to review.",
+    "run": {
+      "title": "Run",
+      "description": "Runs on the server; you can leave this page. Each package is asked once per published version.",
+      "started": "Run started.",
+      "cancelling": "Cancelling. Answers saved so far are kept.",
+      "status": {
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "interrupted": "Interrupted"
+      },
+      "scope": {
+        "missing": "New and updated packages",
+        "all": "All packages"
+      },
+      "startedAt": "Started {time}",
+      "finishedAt": "Finished {time}",
+      "progressLabel": "Run progress",
+      "progress": "{processed} / {total} ({pct}%)",
+      "counts": "{asked} asked · {cached} reused · {failed} failed",
+      "error": "Error: {message}",
+      "never": "No run yet.",
+      "coverage": {
+        "current": "Up to date",
+        "outdated": "Older version",
+        "missing": "Not analysed"
+      },
+      "reviewSummary": "Waiting for review: {plugin} plugin checks, {category} categories. Hidden as not a plugin: {excluded}.",
+      "openReview": "Open review",
+      "noKey": "Set an API key in the settings to run Jev.",
+      "cancel": "Cancel",
+      "runMissing": "Analyse new and updated ({count})",
+      "runAll": "Re-analyse everything",
+      "confirmAll": "This asks Jev again about all {count} packages and uses Go allowance. Continue?",
+      "viewLog": "See every call in this run"
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Jev is called through OpenCode Go. The key stays on the server and is never sent back to the browser.",
+      "apiKey": "API key",
+      "apiKeyPlaceholder": "Paste an OpenCode Go key",
+      "apiKeyReplace": "Paste a new key to replace it",
+      "apiKeySaved": "Saved ({hint})",
+      "apiKeyEnv": "Using OPENCODE_API_KEY from the server environment ({hint})",
+      "apiKeyNone": "Not set",
+      "removeKey": "Remove saved key",
+      "endpoint": "Endpoint",
+      "model": "Model",
+      "concurrency": "Concurrency",
+      "thresholds": "Thresholds",
+      "categoryThreshold": "Use Jev's category from this probability up",
+      "pluginNo": "Below this: not a plugin, hidden",
+      "pluginYes": "Below this: sent to review",
+      "thresholdHint": "Probabilities from 0 to 1. Changes apply to the site right away, no new run needed.",
+      "reset": "Restore defaults",
+      "save": "Save settings",
+      "saved": "Settings saved.",
+      "keyRemoved": "Saved key removed.",
+      "appliesNextRun": "Endpoint, model and concurrency changes apply to the next run."
+    }
+  },
+  "review": {
+    "title": "Review",
+    "description": "Decide what Jev could not. A decision applies to the site right away and takes the plugin out of the queue.",
+    "tabs": {
+      "plugin": "Plugin?",
+      "category": "Category",
+      "excluded": "Hidden",
+      "requests": "Category requests",
+      "submissions": "Submissions"
+    },
+    "hints": {
+      "plugin": "Jev is unsure whether OpenCode loads these as plugins. They stay listed until you decide.",
+      "category": "Jev's category for these is below the threshold, so the rule-based category is shown for now.",
+      "excluded": "Jev is sure these are not OpenCode plugins, so they are hidden. Restore any it got wrong.",
+      "requests": "Maintainers asked to move these plugins to another category, and Jev could not decide. Accepting applies the requested category.",
+      "submissions": "Maintainers submitted these packages for listing, and Jev could not tell whether they are OpenCode plugins. Listing them marks them as plugins, so the daily crawl keeps them."
+    },
+    "search": "Search name or description",
+    "empty": "Nothing to review here.",
+    "noMatches": "No plugin in this queue matches the search.",
+    "page": "Page {page} of {total}",
+    "prev": "Previous",
+    "next": "Next",
+    "noDescription": "No description",
+    "downloads": "{count}/month",
+    "noReadme": "No README",
+    "repo": "Repository",
+    "pluginP": "Plugin",
+    "jevCategory": "Jev",
+    "currentCategory": "Now",
+    "source": {
+      "curated": "manual",
+      "jev": "Jev",
+      "rules": "rules"
+    },
+    "actions": {
+      "isPlugin": "It is a plugin",
+      "notPlugin": "Not a plugin",
+      "pickCategory": "Category",
+      "setCategory": "Set category",
+      "restore": "Restore",
+      "confirmExcluded": "Keep hidden",
+      "acceptRequest": "Accept",
+      "rejectRequest": "Reject",
+      "list": "List it"
+    },
+    "done": {
+      "plugin": "Marked as a plugin.",
+      "notPlugin": "Marked as not a plugin.",
+      "category": "Category set.",
+      "restored": "Restored as a plugin.",
+      "requestAccepted": "Request accepted, category changed.",
+      "requestRejected": "Request rejected.",
+      "submissionAccepted": "Listed.",
+      "submissionRejected": "Submission turned down."
+    },
+    "requestMoved": "category changed since",
+    "requestError": "Jev was not asked: {message}",
+    "requestedFits": "Requested fits",
+    "currentFits": "Current fits",
+    "manifest": "Plugin SDK",
+    "manifestYes": "declared",
+    "manifestNo": "not declared"
+  },
+  "jevLog": {
+    "title": "Jev log",
+    "description": "Every Jev call: what it was shown, what it answered, and what that changed on the site. Kept for 90 days.",
+    "filters": {
+      "kind": "Source",
+      "allKinds": "All sources",
+      "outcome": "Result",
+      "allOutcomes": "All results",
+      "changed": "Changed something",
+      "review": "Sent to review",
+      "hidden": "Not a plugin / turned down",
+      "error": "Errors",
+      "search": "Search package",
+      "run": "Run {id}",
+      "clearRun": "Show all runs"
+    },
+    "summary": "{count} calls · {tokens} input tokens · ${cost} list price · ${allowance} of Go allowance",
+    "empty": "No Jev calls match.",
+    "page": "Page {page} of {total}",
+    "prev": "Previous",
+    "next": "Next",
+    "kind": {
+      "classify": "Classification",
+      "category_request": "Category request",
+      "submission": "Submission"
+    },
+    "columns": {
+      "time": "When",
+      "kind": "Source",
+      "package": "Package",
+      "result": "Result",
+      "plugin": "Plugin",
+      "tokens": "Tokens",
+      "duration": "Time"
+    },
+    "result": {
+      "error": "Call failed",
+      "categoryChanged": "Category {from} → {to}",
+      "categoryKept": "Category stays {category} ({source})",
+      "pluginChanged": "Plugin check {from} → {to}",
+      "source": {
+        "curated": "manual",
+        "jev": "Jev",
+        "rules": "rules"
+      },
+      "verdict": {
+        "yes": "plugin",
+        "review": "sent to review",
+        "no": "hidden: not a plugin",
+        "unknown": "unknown"
+      },
+      "request": {
+        "accepted": "Request accepted: {from} → {to}",
+        "rejected": "Request turned down: stays {from} (asked {to})",
+        "review": "Request sent to review ({from} → {to})"
+      },
+      "submission": {
+        "accepted": "Submission listed under {category}",
+        "rejected": "Submission turned down",
+        "review": "Submission sent to review"
+      }
+    },
+    "detail": {
+      "error": "Error: {message}",
+      "outcome": "What happened",
+      "categoryBefore": "Category before",
+      "categoryRequested": "Requested",
+      "categoryAfter": "Category after",
+      "jevPick": "Jev's pick",
+      "pluginP": "Plugin probability",
+      "verdict": "Plugin check",
+      "manifest": "Plugin SDK declared",
+      "yes": "yes",
+      "no": "no",
+      "requestedFits": "Requested fits",
+      "currentFits": "Current fits",
+      "decision": "Decision",
+      "thresholds": "Thresholds",
+      "answers": "Jev's answers",
+      "confidence": "confidence",
+      "yesProbability": "probability of yes",
+      "sent": "What Jev was shown",
+      "readme": "README excerpt ({chars} characters)",
+      "questions": "Questions (JSON)",
+      "usage": "Call",
+      "model": "Model",
+      "tokens": "Tokens",
+      "cost": "List price",
+      "allowance": "Go allowance",
+      "duration": "Duration",
+      "attempts": "Attempts",
+      "run": "Run",
+      "ref": "Request / submission"
+    }
   }
 }

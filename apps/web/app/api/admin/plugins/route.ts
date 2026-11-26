@@ -48,6 +48,7 @@ export async function GET(req: NextRequest) {
         category: p.category,
         categoryLabel: getCategory(p.category)?.labelEn ?? p.category,
         categoryLabelZh: getCategory(p.category)?.label ?? null,
+        categoryIcon: getCategory(p.category)?.icon ?? 'package',
         downloadsMonth: p.downloadsMonth,
         stars: p.starsCredited,
         score: p.score,
@@ -55,9 +56,13 @@ export async function GET(req: NextRequest) {
         opencode: p.opencode,
         pushedAt: p.pushedAt,
         featured: p.featured,
+        pluginCheck: p.pluginCheck ?? 'unknown',
+        pluginP: p.pluginP ?? null,
+        categorySource: p.categorySource ?? 'rules',
         blocked: Boolean(p.blocked),
+        excluded: Boolean(p.excluded),
         override: o
-          ? { category: o.category, featured: o.featured, blocked: o.blocked, note: o.note, updatedAt: o.updatedAt.toISOString(), updatedBy: o.updatedBy }
+          ? { category: o.category, featured: o.featured, blocked: o.blocked, isPlugin: o.isPlugin, note: o.note, updatedAt: o.updatedAt.toISOString(), updatedBy: o.updatedBy }
           : null,
       };
     }),

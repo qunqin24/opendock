@@ -22,6 +22,20 @@ const SERVER_ERRORS: Record<string, ServerKey> = {
   'Missing plugin name.': 'missingPluginName',
   'Select between 1 and 500 plugins.': 'bulkSelectionSize',
   'Unknown action.': 'unknownAction',
+  'A run is already in progress.': 'jevRunInProgress',
+  'No run in progress.': 'jevNoRun',
+  'Set a Jev API key first.': 'jevKeyMissing',
+  'The API key does not look valid.': 'jevKeyInvalid',
+  'The endpoint must use https.': 'jevEndpointHttps',
+  'The endpoint is not a valid URL.': 'jevEndpointInvalid',
+  'The model id is not valid.': 'jevModelInvalid',
+  'Concurrency must be a whole number from 1 to 32.': 'jevConcurrency',
+  'Thresholds must be between 0 and 1.': 'jevThresholdRange',
+  'No such request.': 'noSuchRequest',
+  'No such submission.': 'noSuchSubmission',
+  'This submission was already decided.': 'submissionDecided',
+  'This request was already decided.': 'requestDecided',
+  'The "not a plugin" threshold must not be above the "review" threshold.': 'jevThresholdOrder',
 }
 
 export type ErrorTranslator = ReturnType<typeof useTranslations<'admin.errors'>>

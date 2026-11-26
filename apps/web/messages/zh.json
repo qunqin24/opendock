@@ -22,7 +22,9 @@
     "listing": "如何被收录",
     "report": "报告数据错误",
     "project": "项目",
-    "dock": "OpenDock 插件"
+    "dock": "OpenDock 插件",
+    "categoryRequest": "申请修改分类",
+    "submit": "提交插件"
   },
   "search": {
     "label": "搜索插件",
@@ -57,7 +59,8 @@
       "stale": "半年没有更新",
       "no-repo": "npm 上没有关联源码仓库",
       "no-readme": "没有 README",
-      "no-license": "没有声明许可证"
+      "no-license": "没有声明许可证",
+      "pending-sync": "等待每日同步：星数、评分和健康度届时补齐"
     }
   },
   "home": {
@@ -139,6 +142,7 @@
     },
     "info": "插件信息",
     "noReadme": "这个包没有 README，用法请查看源码仓库。",
+    "noReadmeNoRepo": "这个包没有 README，也没有关联源码仓库，用法请查看它的 npm 页面。",
     "readmeLanguage": "README（{language}）",
     "showMore": "展开全部",
     "scorecardIntro": "根据 npm 和 GitHub 的公开数据自动计算，每日更新。发现有误？",
@@ -183,7 +187,8 @@
       "repo": "源码仓库",
       "homepage": "主页",
       "report": "报告数据错误"
-    }
+    },
+    "wrongCategory": "分类不对？"
   },
   "actions": {
     "copy": "复制安装命令",
@@ -261,5 +266,110 @@
     "title": "页面不存在",
     "body": "这个页面不存在，或者插件已从 npm 下架。可以在上方搜索，或浏览全部插件。",
     "cta": "浏览全部插件"
+  },
+  "categoryRequest": {
+    "metaTitle": "申请修改分类",
+    "metaDescription": "插件作者可以申请把自己的插件移到更合适的分类。",
+    "title": "申请修改分类",
+    "lead": "如果你的插件被分到了不合适的分类，告诉我们它该放在哪一类，以及理由。决策模型 Jev 会对照插件自己的描述和 README 来判断。",
+    "how": {
+      "accepted": "新分类明显更贴切的，立即生效。",
+      "rejected": "新分类明显不符合插件用途的，会被驳回。",
+      "review": "Jev 判断不了的，转给管理员复审。"
+    },
+    "url": "插件在 OpenDock 上的页面地址",
+    "urlPlaceholder": "https://www.opendock.net/zh/plugins/…",
+    "urlHint": "在 OpenDock 上打开你的插件页面，复制地址栏里的链接。",
+    "currentlyIn": "当前分类",
+    "category": "应该归入的分类",
+    "categoryPlaceholder": "选择分类",
+    "reason": "理由",
+    "reasonPlaceholder": "插件主要做什么，为什么符合你选的分类。",
+    "reasonHint": "20 到 1000 字。把 README 写清楚，比写长理由更管用。",
+    "submit": "提交申请",
+    "sending": "判断中…",
+    "privacy": "无需注册。我们只保存申请内容，不记录你的 IP。",
+    "result": {
+      "accepted": {
+        "title": "分类已修改",
+        "body": "{plugin} 已归入「{category}」。"
+      },
+      "rejected": {
+        "title": "申请未通过",
+        "body": "根据 {plugin} 的描述和 README，Jev 认为「{category}」不符合它的用途。可以先在 README 里写清楚插件是做什么的，再重新提交。"
+      },
+      "review": {
+        "title": "等待人工复审",
+        "body": "Jev 无法确定「{category}」是否更适合 {plugin}，已转给管理员处理。"
+      },
+      "viewPlugin": "查看插件",
+      "another": "再提交一个"
+    },
+    "errors": {
+      "badUrl": "这不是 OpenDock 上的插件页面地址。",
+      "unknownCategory": "请从列表里选择分类。",
+      "sameCategory": "插件已经在这个分类里了。",
+      "reasonLength": "理由需要 20 到 1000 字。",
+      "pending": "这个插件已经有一条申请在等待复审。",
+      "pluginLimit": "这个插件今天的申请次数已用完，请明天再试。",
+      "rateLimited": "你所在网络的提交次数过多，请一小时后再试。",
+      "unavailable": "暂时无法提交申请，请稍后再试。",
+      "network": "连接不到服务器，请检查网络。",
+      "generic": "出了点问题，请重试。"
+    }
+  },
+  "submit": {
+    "metaTitle": "提交插件",
+    "metaDescription": "插件作者可以提交自己的 OpenCode 插件，申请收录到 OpenDock。",
+    "title": "提交插件",
+    "lead": "npm 上带 opencode-plugin 关键词的插件会被自动收录。如果你的包没有这个关键词，可以在这里提交。决策模型 Jev 会阅读包的信息和 README，判断它是不是 OpenCode 插件。",
+    "how": {
+      "accepted": "明确是 OpenCode 插件的，立即收录。星数、评分和健康度在下一次每日同步时补齐。",
+      "rejected": "明确不是，或者包已在 npm 上弃用的，不予收录。",
+      "review": "Jev 判断不了的，转给管理员复审。"
+    },
+    "label": "npm 包",
+    "placeholder": "opencode-my-plugin 或 @scope/name",
+    "hint": "填包名，或 npmjs.com 上的包页面链接。包需要已经发布到 npm。",
+    "submit": "提交",
+    "sending": "判断中…",
+    "privacy": "无需注册。我们不记录你的 IP。",
+    "keywordTip": "提示：在 package.json 里加上 opencode-plugin 关键词，以后每个新版本都会被自动收录。",
+    "keywordLink": "了解收录规则",
+    "result": {
+      "listed": {
+        "title": "已经收录",
+        "body": "{plugin} 已经在 OpenDock 上了。"
+      },
+      "accepted": {
+        "title": "已收录",
+        "body": "{plugin} 已经上架。星数、评分和健康度会在下一次每日同步时补齐。"
+      },
+      "rejected": {
+        "title": "未收录",
+        "body": "根据描述和 README，Jev 没能确认 {plugin} 是 OpenCode 插件。如果它是，请在 README 里写清楚它做什么、怎么添加到 OpenCode，再重新提交。"
+      },
+      "deprecated": {
+        "title": "未收录",
+        "body": "{plugin} 已在 npm 上标记为弃用。"
+      },
+      "review": {
+        "title": "等待人工复审",
+        "body": "Jev 无法确定 {plugin} 是不是 OpenCode 插件，已转给管理员处理。"
+      },
+      "view": "查看插件",
+      "another": "再提交一个"
+    },
+    "errors": {
+      "badName": "请填写 npm 包名，例如 opencode-my-plugin 或 @scope/name。",
+      "notFound": "npm 上没有这个包。",
+      "pending": "这个包已经在等待复审了。",
+      "hidden": "这个包之前审核过，未被收录。",
+      "npmDown": "连接不到 npm，请稍后再试。",
+      "rateLimited": "你所在网络的提交次数过多，请一小时后再试。",
+      "unavailable": "暂时无法提交，请稍后再试。",
+      "network": "连接不到服务器，请检查网络。",
+      "generic": "出了点问题，请重试。"
+    }
   }
 }

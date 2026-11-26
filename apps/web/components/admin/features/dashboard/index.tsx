@@ -1,6 +1,15 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import {
+  Download,
+  Package,
+  PackageCheck,
+  SlidersHorizontal,
+  Star,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
   Bar,
@@ -16,6 +25,7 @@ import { categoryName } from '@/lib/admin/category'
 import { useFormat } from '@/lib/admin/format'
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -28,10 +38,12 @@ import { QueryError } from '@/components/admin/query-state'
 
 function StatCard({
   title,
+  icon: Icon,
   value,
   hint,
 }: {
   title: string
+  icon: LucideIcon
   value?: number
   hint?: string
 }) {
@@ -40,6 +52,9 @@ function StatCard({
     <Card>
       <CardHeader className='pb-2'>
         <CardDescription>{title}</CardDescription>
+        <CardAction>
+          <Icon aria-hidden className='size-4 text-muted-foreground' strokeWidth={1.75} />
+        </CardAction>
         <CardTitle className='text-2xl tabular-nums'>
           {value === undefined ? (
             <Skeleton className='h-8 w-20' />
@@ -171,15 +186,29 @@ export function Dashboard() {
         {isError && <QueryError error={error} onRetry={() => refetch()} />}
 
         <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6'>
-          <StatCard title={stats('plugins')} value={data?.totals.plugins} />
+          <StatCard
+            title={stats('plugins')}
+            icon={Package}
+            value={data?.totals.plugins}
+          />
           <StatCard
             title={stats('downloads')}
+            icon={Download}
             value={data?.totals.downloadsMonth}
           />
-          <StatCard title={stats('stars')} value={data?.totals.stars} />
-          <StatCard title={stats('maintainers')} value={data?.totals.maintainers} />
+          <StatCard
+            title={stats('stars')}
+            icon={Star}
+            value={data?.totals.stars}
+          />
+          <StatCard
+            title={stats('maintainers')}
+            icon={Users}
+            value={data?.totals.maintainers}
+          />
           <StatCard
             title={stats('overrides')}
+            icon={SlidersHorizontal}
             value={data?.overrides.total}
             hint={
               data
@@ -193,6 +222,7 @@ export function Dashboard() {
           />
           <StatCard
             title={stats('installs30d')}
+            icon={PackageCheck}
             value={data?.installs.last30d}
             hint={
               data
