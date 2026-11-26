@@ -1,7 +1,8 @@
-import { Activity, ArrowUpRight, Download, FilePenLine, PackagePlus, PackageX, Star, TrendingUp } from 'lucide-react';
+import { Activity, ArrowRight, ArrowUpRight, Download, FilePenLine, PackagePlus, PackageX, Star, TrendingUp } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { HealthMark, STROKE } from '@/components/icons';
+import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { alternates } from '@/lib/seo';
 
@@ -87,6 +88,9 @@ export default async function AboutPage({ params }: Props) {
             <div>
               <h3 className="font-medium">{t('listTitle')}</h3>
               <p className="mt-1 text-[var(--muted)]">{t.rich('listBody', { keyword: () => <Keyword /> })}</p>
+              <Link href="/submit" className="mt-2 inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
+                {t('submitCta')} <ArrowRight aria-hidden strokeWidth={STROKE} className="size-4" />
+              </Link>
             </div>
           </li>
           <li className="flex gap-3">
@@ -94,9 +98,14 @@ export default async function AboutPage({ params }: Props) {
             <div>
               <h3 className="font-medium">{t('fixTitle')}</h3>
               <p className="mt-1 text-[var(--muted)]">{t('fixBody')}</p>
-              <a href={`${REPO}/issues/new?template=data-correction.yml`} className="mt-2 inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
-                {t('fixCta')} <ArrowUpRight aria-hidden strokeWidth={STROKE} className="size-4" />
-              </a>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                <Link href="/category-request" className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
+                  {t('categoryCta')} <ArrowRight aria-hidden strokeWidth={STROKE} className="size-4" />
+                </Link>
+                <a href={`${REPO}/issues/new?template=data-correction.yml`} className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
+                  {t('fixCta')} <ArrowUpRight aria-hidden strokeWidth={STROKE} className="size-4" />
+                </a>
+              </div>
             </div>
           </li>
           <li className="flex gap-3">

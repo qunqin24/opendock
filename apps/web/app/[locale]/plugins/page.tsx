@@ -155,6 +155,8 @@ export default async function PluginsPage({ params, searchParams }: Props) {
             </h1>
             <p className="mt-1 text-[14px] text-[var(--muted)]" aria-live="polite">
               {q && !result.exact ? t('closest', { count: num(items.length) }) : t('results', { count: items.length })}
+              <span aria-hidden className="mx-2 text-[var(--faint)]">·</span>
+              <Link href="/submit" className="underline-offset-4 hover:text-[var(--fg)] hover:underline">{t('submitLink')}</Link>
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -207,6 +209,10 @@ export default async function PluginsPage({ params, searchParams }: Props) {
           <div className="mt-6 rounded-xl border border-dashed border-[var(--line)] py-20 text-center">
             <p className="font-medium">{t('empty')}</p>
             <p className="mt-1 text-[14px] text-[var(--muted)]">{t('emptyHint')}</p>
+            <p className="mt-4 text-[14px]">
+              {t('emptySubmit')}{' '}
+              <Link href="/submit" className="font-medium underline underline-offset-4">{t('submitCta')}</Link>
+            </p>
           </div>
         ) : view === 'list' ? (
           <ul className="mt-4">{slice.map((p) => <PluginListItem key={p.name} p={p} />)}</ul>

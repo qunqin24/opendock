@@ -109,7 +109,10 @@
     "previous": "上一页",
     "next": "下一页",
     "page": "第 {page} 页，共 {pages} 页",
-    "pages": "分页"
+    "pages": "分页",
+    "submitLink": "没找到你的插件？提交收录",
+    "emptySubmit": "如果这是你的插件、还没被收录，可以直接提交。",
+    "submitCta": "提交插件"
   },
   "plugin": {
     "downloadsAMonth": "月下载 {count}",
@@ -241,13 +244,15 @@
     },
     "authors": "给插件作者",
     "listTitle": "如何被收录",
-    "listBody": "在 package.json 里加上 <keyword></keyword> 关键词并发布到 npm，下一次每日更新后就会出现。不用填表，也不用提 PR。提供描述、仓库链接、README 和许可证，能改善健康标记，也更容易被搜到。",
+    "listBody": "在 package.json 里加上 <keyword></keyword> 关键词并发布到 npm，下一次每日更新后就会出现，之后每个新版本也会自动更新。没有这个关键词的，可以直接提交。提供描述、仓库链接、README 和许可证，能改善健康标记，也更容易被搜到。",
     "fixTitle": "纠正错误数据",
-    "fixBody": "分类是自动判断的，难免出错。分类、描述或仓库的修正会通过一份经过审核的覆盖文件生效。",
+    "fixBody": "分类是自动判断的，难免出错。插件作者可以直接在这里申请修改分类；描述或仓库的修正通过一份经过审核的覆盖文件生效。",
     "fixCta": "提交修正申请",
     "removeTitle": "申请移除",
     "removeBody": "去掉 <keyword></keyword> 关键词，或者提 issue 申请加入屏蔽名单，下一次更新就会移除。",
-    "removeCta": "申请移除"
+    "removeCta": "申请移除",
+    "submitCta": "直接提交插件",
+    "categoryCta": "申请修改分类"
   },
   "author": {
     "metaDescription": "{login} 的 {count} 个 OpenCode 插件。",

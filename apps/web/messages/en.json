@@ -109,7 +109,10 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page} of {pages}",
-    "pages": "Pages"
+    "pages": "Pages",
+    "submitLink": "Missing a plugin? Submit it",
+    "emptySubmit": "If it is your plugin and not listed yet, submit it.",
+    "submitCta": "Submit a plugin"
   },
   "plugin": {
     "downloadsAMonth": "{count} downloads a month",
@@ -241,13 +244,15 @@
     },
     "authors": "For plugin authors",
     "listTitle": "Get listed",
-    "listBody": "Add the <keyword></keyword> keyword to your package.json and publish to npm. Your plugin appears after the next daily refresh. No form, no pull request. A description, repository link, README and license improve your health mark and how well search finds you.",
+    "listBody": "Add the <keyword></keyword> keyword to your package.json and publish to npm: your plugin appears after the next daily refresh, and so does every new version. Without the keyword, submit the package instead. A description, repository link, README and license improve your health mark and how well search finds you.",
     "fixTitle": "Fix wrong data",
-    "fixBody": "Categories are assigned automatically and can be wrong. Corrections to the category, description or repository go through a reviewed override file.",
+    "fixBody": "Categories are assigned automatically and can be wrong. Maintainers can ask for a category change right here; corrections to the description or repository go through a reviewed override file.",
     "fixCta": "Request a correction",
     "removeTitle": "Get removed",
     "removeBody": "Drop the <keyword></keyword> keyword, or open an issue asking to be blocklisted. The next refresh removes it.",
-    "removeCta": "Request removal"
+    "removeCta": "Request removal",
+    "submitCta": "Submit a plugin",
+    "categoryCta": "Request a category change"
   },
   "author": {
     "metaDescription": "{count, plural, one {# OpenCode plugin} other {# OpenCode plugins}} by {login}.",
