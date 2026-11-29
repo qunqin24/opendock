@@ -16,7 +16,7 @@ the same config, profiles, rules, and gates on both.
 Inspired by
 [anticomputer/dev-framework](https://github.com/anticomputer/dev-framework),
 which supports Copilot CLI, Claude Code, and Codex CLI; this is an independent
-implementation. DSH guide: [`docs/user/dsh.md`](docs/user/dsh.md).
+implementation.
 
 ## Principles
 
@@ -30,11 +30,7 @@ These principles guide every mechanism in this plugin:
 - **Evidence over heuristics.** The gate reads tool exit codes and reviewer judgment — it never scans agent prose for forbidden phrases. A duty stated positively ("run the suite, write the review") has no wording to false-positive on.
 - **One job.** This plugin enforces dev discipline: verification, review, guardrails. It runs your tools instead of replacing them, and leaves unrelated concerns (like secret handling) to dedicated plugins. Every control family bundled into one engine is a new family of false positives.
 
-## Quickstart
-
-Five minutes from zero to your first gated session.
-
-### 1. Install the plugin
+## Install
 
 **On OpenCode:**
 
@@ -53,6 +49,8 @@ Or declare it in `opencode.json`:
 }
 ```
 
+Full OpenCode reference: [`docs/user/opencode.md`](docs/user/opencode.md).
+
 **On DSH:**
 
 Requires DSH `0.2.2-rc.3` or newer (live-verified on `0.2.2-rc.5`).
@@ -64,7 +62,9 @@ df install-dsh --profile <name>  # preset seam + verification
 
 Full DSH reference: [`docs/user/dsh.md`](docs/user/dsh.md).
 
-### 2. Init your project (same on both harnesses)
+## Quickstart
+
+Five minutes from zero to your first gated session.
 
 In any project, run:
 
@@ -99,6 +99,8 @@ edited file, and when the session goes idle the completion gate runs your
 typecheck/tests. `/df-status` shows the live state at any time. Start with
 `profile: advisory` if you want to observe before enforcing.
 
+Sharing the setup with a team? See [`docs/user/team-setup.md`](docs/user/team-setup.md).
+
 ## Local development
 
 From a checkout — the contributor loop. Build once, then wire the profile
@@ -110,9 +112,9 @@ df install-dsh --profile <name> --dist /path/to/opencode-dev-framework/dist/adap
 ```
 
 Rebuild after every source change; rerun `df install-dsh` any time
-(it is idempotent outside its managed block). The full contributor
-contract — validation commands, commit policy, never-push rule — is
-[`AGENTS.md`](AGENTS.md).
+(it is idempotent outside its managed block). Human validation and development
+workflow: [`docs/dev/contributing.md`](docs/dev/contributing.md). AI coding
+agents also follow [`AGENTS.md`](AGENTS.md).
 
 ## Harness differences
 
@@ -140,9 +142,9 @@ gate contract (typecheck, tests, acceptance, review artifact,
 `max_blocks` budgeting).
 
 Identical on both: pre-execute deny hardness, pre-flight ordering and
-semantics, block budgeting, `protect_off` scope, and all eight
-`df-*`/`dev_framework_*` command and tool names. Details:
-[`docs/user/enforcement.md`](docs/user/enforcement.md) (OpenCode),
+semantics, block budgeting, `protect_off` scope, and the same command and
+agent-tool contracts. Details:
+[`docs/user/opencode.md`](docs/user/opencode.md) (OpenCode),
 [`docs/user/dsh.md`](docs/user/dsh.md) (DSH).
 
 ## What it does
@@ -196,58 +198,18 @@ starters: [`examples/go-service/`](examples/go-service/).
 
 Every session runs the same loop — constitution, guardrails, lint, gate —
 whether or not it starts under `/df-goal`. A goal just wraps that loop in
-native verification. The diagram below shows the OpenCode wiring (idle
-synthetic continuation); on DSH the same verdict bites earlier — the
-pre-terminal completion block, same-turn lint `block`s, and dispatched
-reviewers above all run inside the turn instead of round-tripping through it:
+native verification. The diagram below shows the blocking OpenCode path
+(`standard`/`strict`, idle synthetic continuation); on DSH the same verdict
+bites earlier — the pre-terminal completion block, same-turn lint `block`s, and
+dispatched reviewers above all run inside the turn instead of round-tripping
+through it:
 
 ![Enforcement flow: implement, guardrails, lint, gate, wrapped by verified goals](https://raw.githubusercontent.com/jwitmann/opencode-dev-framework/HEAD/docs/assets/flow.svg)
 
-Text version of the same diagram (identical content, for text-mode readers):
-
-```text
-                        user prompt
-                  (plain or /df-goal plan)
-                                |
-                                v
-                       agent implements
-                                |
-                                v
-                       tool.execute.before
-                        /                \
-                     allow                deny: protected / dangerous / pre-flight
-                       |                                |
-                       v                                v
-                   edit lands                 BLOCKED before landing
-                       |
-                       v
-           per-edit lint + change tracker
-                /                         \
-               v                           v
-agent runs dev_framework_verify        session idle
-               |                               |
-               v                               v
-            verdict               completion gate (same full contract)
-             /    \                     |             |               |                    |
-          PASS    FAIL                 PASS    within max_blocks   past max_blocks   identical x3, no new edits
-            |       |                   |             |               |                    |
-            v       v                   v             v               v                    v
-      gate green   loops back         done     synthetic          STAND DOWN (honest unmet report)
-      (in a goal:  to agent                        continuation
-       evidence     implements                            |
-       into /goal)                                        v
-                                                 loops back to agent implements
-
-wrappers (dotted lines in the diagram version):
-  /df-goal plan (optional) ── delegates once, appends contract ──> native /goal (owns objective + review)
-  native /goal ── wraps the loop, drives turns ──> agent implements
-```
-
-Flow source lives in [`docs/user/enforcement.md`](docs/user/enforcement.md#flow)
+Flow source lives in [`docs/user/opencode.md`](docs/user/opencode.md#flow)
 as mermaid; `docs/assets/flow.svg` is rendered from it
 (`npx @mermaid-js/mermaid-cli -i <mermaid> -o docs/assets/flow.svg`) and
-embedded above by absolute URL so it renders on npm too — update all three
-together.
+embedded above by absolute URL so it renders on npm too — update both together.
 
 ## Profiles
 
@@ -258,8 +220,9 @@ together.
 | `standard` | deny       | error         | yes          | deny edits | blocks completion | The default when a config file exists. |
 | `strict`   | deny       | error         | yes          | deny edits | blocks completion | Also lints changed files in the gate. |
 
-How each layer is enforced, and what it honestly cannot do:
-[`docs/user/enforcement.md`](docs/user/enforcement.md).
+Shared enforcement semantics: [`docs/user/enforcement.md`](docs/user/enforcement.md).
+Host mechanics: [`OpenCode`](docs/user/opencode.md#contracts) ·
+[`DSH`](docs/user/dsh.md#contracts).
 
 ## Commands
 
@@ -324,18 +287,20 @@ of modals. Full reference:
   services disable only their enhancement; `df-status` reports the seams.
   `df install-dsh` handles the profile-dependent preset wiring.
 
-Full story: [`docs/user/enforcement.md`](docs/user/enforcement.md)
+Full story: [`docs/user/opencode.md`](docs/user/opencode.md)
 (OpenCode), [`docs/user/dsh.md`](docs/user/dsh.md) (DSH).
 
 ## Troubleshooting
 
-Duplicate plugin IDs, stale npm cache, TUI not loading, version matrix:
-[`docs/user/troubleshooting.md`](docs/user/troubleshooting.md).
+Upgrade, disable, or remove: [`docs/user/lifecycle.md`](docs/user/lifecycle.md).
+Shared gate and review diagnostics: [`docs/user/troubleshooting.md`](docs/user/troubleshooting.md).
+Host-specific failures: [`OpenCode`](docs/user/opencode.md#troubleshooting) ·
+[`DSH`](docs/user/dsh.md#troubleshooting).
 
 ## Contributing
 
-`AGENTS.md` is the canonical contributor contract. Build/test commands and
-the release path: [`docs/dev/contributing.md`](docs/dev/contributing.md).
+Human development workflow: [`docs/dev/contributing.md`](docs/dev/contributing.md).
+AI coding agents also follow [`AGENTS.md`](AGENTS.md).
 
 ## Disclaimer
 

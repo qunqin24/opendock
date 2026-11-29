@@ -227,26 +227,38 @@ Después de iniciar sesión, ejecuta `/reload` en OpenCode o reinícialo.
   mientras no haya ningún modelo registrado, así que un arranque sin red (VPN
   caída, DPI bloqueando el gateway) se recupera solo cuando vuelve la conexión.
   No hace falta reiniciar OpenCode ni elegir otra carpeta.
-- **Proxy de VPN o red corporativa**: el CLI oficial de free-pi lee `HTTPS_PROXY`,
-  `HTTP_PROXY` y `ALL_PROXY` (en mayúsculas o minúsculas), pero `fetch` de Node
-  los ignora salvo que se active. Por eso, si el entorno define un proxy, el
-  plugin lo activa al arrancar con `http.setGlobalProxyFromEnv()`: el catálogo,
-  la cuota, los anuncios, la visión, los reintentos y las peticiones al gateway
-  pasan por el proxy en vez de salir directos y fallar con `ETIMEDOUT`. `ALL_PROXY`
-  se copia a `HTTPS_PROXY`/`HTTP_PROXY` porque Node solo lee esos dos. Sin
-  variables de proxy no cambia nada. `setGlobalProxyFromEnv()` existe desde Node
-  24.5; en un Node anterior el plugin escribe en el log que hay que arrancar
-  OpenCode con `NODE_USE_ENV_PROXY=1` (o actualizar Node), porque esa versión
-  ignora el proxy en `fetch` aunque se defina el resto. Un proxy SOCKS no se
-  puede usar con esta API y también se avisa. En Node 26 la
-  verificación fue real: con `HTTPS_PROXY` apuntando a un proxy local, las
-  conexiones a `api.freepi.ai`, `models.opencode.ai` y `registry.npmjs.org`
-  aparecieron en el proxy y una sesión completa respondió correctamente.
-  `fetch` solo admite el proxy de forma global en el proceso, así que la
-  activación equivale a arrancar con `NODE_USE_ENV_PROXY=1`: cualquier cliente
-  del proceso que respete el proxy global lo usará, y los demás proveedores del
-  mismo OpenCode también dejan de fallar detrás de una red que solo permite
-  proxy.
+- **Conexión directa, sin proxy y solo IPv4**: el plugin **no usa ningún proxy**.
+  Si el entorno define `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` o sus variantes en
+  minúsculas, las borra del proceso al arrancar y lo avisa en el log. Un proxy
+  heredado es justo lo que rompía el plugin en Termux/Android: `fetch` lo
+  respetaba, todas las peticiones fallaban, el catálogo caía a cero modelos y el
+  selector mostraba `ModelUnavailableError`. Ir directo elimina ese fallo en vez
+  de intentar repararlo.
+  Además se aplican dos ajustes propios de Android:
+  - **IPv4 forzado**: `dns.setDefaultResultOrder("ipv4first")` y
+    `net.setDefaultAutoSelectFamily(false)`. Android suele anunciar una ruta
+    IPv6 que nunca completa; con el orden `verbatim` y el *happy eyeballs*
+    activo, Node intentaba AAAA y podía consumir el timeout entero. Ahora toda
+    petición usa el registro A.
+  - **Almacén de certificados de Termux**: Node trae las raíces de Mozilla, pero
+    Termux guarda el bundle que Android realmente confía en
+    `$PREFIX/etc/tls/cert.pem`. Se añade a las raíces compiladas (no las
+    reemplaza) leyendo `SSL_CERT_FILE`, `CURL_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`,
+    `$PREFIX/etc/tls/cert.pem` y, como último recurso, la ruta por defecto de
+    Termux. Esto resuelve los `UNABLE_TO_VERIFY_LEAF_SIGNATURE` y
+    `self-signed certificate in chain` detrás de una red que inspecciona TLS.
+  Verificado en Node 26 sobre Termux: con `HTTPS_PROXY` apuntando a un puerto
+  cerrado, la petición sale directa y llega al servidor; y con el proxy presente
+  las variables quedan vacías tras el arranque.
+- **Dependencias del host, no propias**: el plugin declara `@opencode/plugin` y
+  `@opencode/schema` como *peer dependencies* opcionales y **no** los instala.
+  El runtime de OpenCode V2 rechaza explícitamente que un plugin cargue
+  `@opencode/plugin` o `effect` desde su propio `node_modules` (lanza
+  `is not provided by OpenCode; plugins must use the host's ... modules`), así
+  que el plugin usa siempre las copias del binario que lo carga. Solo
+  `@silvia-odwyer/photon-node` sigue siendo opcional propio y se importa de
+  forma perezosa: si falta, el redimensionado de imágenes cae a la ruta sin WASM
+  en vez de romper el arranque.
 - **Aislamiento por proveedor**: todo lo que añade el plugin —herramientas,
   cabeceras, anuncios, reglas de prompt, compactación, reintentos, topes de
   tokens y ajustes— se aplica solo a `free-pi` y `free-pi-defense`. Los demás

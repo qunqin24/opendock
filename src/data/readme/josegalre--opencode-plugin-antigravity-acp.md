@@ -3,6 +3,7 @@
 [![release](https://img.shields.io/github/v/release/JoseGalRe/opencode-plugin-antigravity-acp?label=release)](https://github.com/JoseGalRe/opencode-plugin-antigravity-acp/releases/latest)
 [![npm](https://img.shields.io/npm/v/@josegalre/opencode-plugin-antigravity-acp?label=npm)](https://www.npmjs.com/package/@josegalre/opencode-plugin-antigravity-acp)
 [![tests](https://img.shields.io/github/actions/workflow/status/JoseGalRe/opencode-plugin-antigravity-acp/publish.yml?label=tests)](https://github.com/JoseGalRe/opencode-plugin-antigravity-acp/actions/workflows/publish.yml)
+[![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/JoseGalRe/opencode-plugin-antigravity-acp/actions/workflows/publish.yml)
 [![license](https://img.shields.io/github/license/JoseGalRe/opencode-plugin-antigravity-acp)](LICENSE)
 
 Use your Google Antigravity subscription in [OpenCode](https://opencode.ai) through the official `agy acp` server.
@@ -24,33 +25,31 @@ plugin does the same for OpenCode: it is an ACP **client** that starts `agy acp`
 The plugin runs inside OpenCode and talks to `agy acp`, a subprocess on your machine, over stdio with JSON-RPC. Only
 `agy` talks to Google. One turn:
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor You
-    participant OC as OpenCode
-    participant P as Plugin (ACP client)
-    participant A as agy acp (subprocess)
-    participant G as Google Antigravity
-    You->>OC: Message to antigravity/gemini-4-neon (variant high)
-    OC->>P: doStream with the session and the variant
-    Note over P,A: agy starts with the first turn and is shared by every open project
-    P->>A: session/new on the session's first turn
-    P->>A: session/set_config_option for the model and thought_level
-    P->>A: session/prompt with your new input only
-    A->>G: Model calls with agy's own sign-in
-    loop While agy works
-        A-->>P: session/update with thoughts, text and tool calls
-        P-->>OC: Reasoning, text and completed tool calls
-        opt agy asks for permission
-            A->>P: session/request_permission
-            P->>OC: Check your permission rules (shell, edit, read, ...)
-            OC-->>P: Allow or deny, asking you when no rule matches
-            P-->>A: The selected option
-        end
-    end
-    A-->>P: Stop reason and token usage
-    P-->>OC: Finish with the token usage
+```text
+You        OpenCode          Plugin (ACP client)      agy acp (subprocess)     Google Antigravity
+ |            |                       |                        |                       |
+ |-- message ->                       |                        |                       |
+ |            |-- doStream ---------->|                        |                       |
+ |            |   (session, variant)  |  (starts on 1st turn,  |                       |
+ |            |                       |   shared by projects)  |                       |
+ |            |                       |-- session/new -------->|  (or session/resume)  |
+ |            |                       |-- set_config_option -->|  (model, thought)     |
+ |            |                       |-- session/prompt ----->|                       |
+ |            |                       |                        |-- model calls ------->|
+ |            |                       |                        |  (agy's own sign-in)  |
+ |            |                       |  [while agy works]     |                       |
+ |            |                       |<-- session/update -----|                       |
+ |            |<-- reasoning, text, --|  (thoughts, text,      |                       |
+ |            |    completed tools    |   tool calls)          |                       |
+ |            |                       |                        |                       |
+ |            |                       |  [if agy asks permission]                      |
+ |            |                       |<-- request_permission -|                       |
+ |            |<-- check rules -------|                        |                       |
+ |            |-- allow / deny ------>|                        |                       |
+ |            |                       |-- selected option ---->|                       |
+ |            |                       |                        |                       |
+ |            |                       |<-- stopReason, usage --|                       |
+ |            |<-- finish + usage ----|                        |                       |
 ```
 
 - **A provider in OpenCode.** The plugin lists the Gemini models `agy` offers under `antigravity/…`, with `agy`'s
@@ -142,6 +141,7 @@ pnpm install && pnpm build
         "command": "agy", // the Antigravity CLI; an absolute path also works
         "args": [], // extra `agy acp` flags, such as "--sandbox"
         "autoCompact": "80%", // optional: when agy compacts on its own (700000, 800K, 0.5M or 80%)
+        "idleTimeout": "10m", // optional: close agy after this long with no turns ("30s", "10m", "1h", or 0 to disable)
       },
     },
   ],
@@ -151,8 +151,10 @@ pnpm install && pnpm build
 `dist/index.js` holds everything the plugin needs, so the folder works without `node_modules`. On its first start the
 plugin asks `agy` for its models, which opens and closes an ACP session without prompting; the list is saved. Later
 starts launch nothing: `agy` starts with the first Antigravity turn, and the session that turn opens refreshes the
-list. One `agy` process serves every project the OpenCode server has open, and it ends when the last one closes.
-Each model's context window is taken from what `agy` reports during a turn and saved with the list.
+list. One `agy` process serves every project the OpenCode server has open; it closes automatically after `idleTimeout`
+(10 minutes by default) with no active turns, or when the last project closes, and reopens conversations with
+`session/resume` on the next turn. Each model's context window is taken from what `agy` reports during a turn and saved
+with the list.
 
 ## Development
 
@@ -181,15 +183,11 @@ nor a network.
 
 ## Limits and roadmap
 
-- **Sessions do not survive a restart.** When OpenCode or `agy` restarts, the next message starts a new ACP session
-  without the earlier context. Next: keep the mapping and reopen with `session/resume`.
 - **Plans, modes and slash commands** that `agy` sends are not shown yet.
 - **File access, terminals and questions** (ACP elicitation) are left to `agy`; serving them from OpenCode would put
   its diffs and prompts in OpenCode's UI.
 - **Output limit is an assumption** (65,536 tokens): `agy` does not report it. The context window is assumed to be
   1,048,576 tokens only until a model has run a turn; then the window `agy` reports is used.
-- **`agy` stays running once started**, until the OpenCode server closes every project. Ending it when idle needs
-  sessions that survive a restart first (`session/resume`, verified to work with `agy` 1.5.16).
 
 ## License
 

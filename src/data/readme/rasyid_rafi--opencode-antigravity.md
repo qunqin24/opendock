@@ -1,3 +1,18 @@
+> [!CAUTION]
+> ## WARNING: ACCOUNT SUSPENSION RISK — DO NOT USE THIS PLUGIN WITH PERSONAL ANTIGRAVITY OAUTH
+>
+> **STOP AND READ BEFORE SIGNING IN OR USING THIS PLUGIN.** Google has stated that wrapping Antigravity ACP in a third-party coding-agent harness such as OpenCode is not permitted with consumer OAuth and can result in enforcement or account suspension. Using an official ACP runtime or approving actions yourself does **not** make this integration safe or authorized.
+>
+> **POTENTIAL WORST CASE: YOUR ENTIRE GOOGLE ACCOUNT COULD BE AFFECTED, NOT JUST ANTIGRAVITY ACCESS.** Community posts report account-level bans, but the cause and scope of individual cases have not been independently verified here. Google's cited clarification warns of account suspension; it does not establish that this plugin will result in a full Google account ban. **DO NOT RISK AN ACCOUNT YOU CANNOT AFFORD TO LOSE.**
+>
+> This plugin is such an integration: **OpenCode owns the agent loop**, supplies instructions and tools, and the plugin reads the Antigravity CLI's OAuth token to prepare a private ACP profile. Do not assume that use of this plugin is covered by Google's support for interactive ACP editors.
+>
+> **READ GOOGLE'S CLARIFICATIONS:** [the answer shown in the screenshot: human-supervised Codex-to-Antigravity ACP delegation](https://discuss.ai.google.dev/t/tos-clarification-is-human-supervised-codex-to-antigravity-acp-delegation-permitted/200697/2) · [OpenCode ACP integration and consumer OAuth](https://discuss.ai.google.dev/t/tos-clarification-is-opencode-antigravity-acp-official-agy-acp-in-opencode-permitted-under-the-antigravity-terms-of-service/202970/2).
+>
+> **COMMUNITY REPORTS:** [@itsnoahd](https://x.com/itsnoahd/status/2126815531189596363) · [@GergelyOrosz](https://x.com/GergelyOrosz/status/2126937176676127171) · [@creativepvtltd](https://x.com/creativepvtltd/status/2126961955281698903) · [@calganaygun](https://x.com/calganaygun/status/2126976216158613794). These are individual reports, not proof of the cause or scope of any particular suspension.
+>
+> For OpenCode, consider a supported Gemini API key or Vertex AI integration instead, with its own billing and quotas. **This plugin currently uses personal OAuth; merely setting an API key does not switch it to API-key authentication.**
+
 # OpenCode Antigravity
 
 An OpenCode V2 plugin that exposes Google's Antigravity ACP agent as an

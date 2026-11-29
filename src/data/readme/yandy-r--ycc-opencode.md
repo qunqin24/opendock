@@ -278,7 +278,7 @@ Regenerate and validate derived artifacts with:
 
 Both accept `--only <targets>` with comma-separated values.
 
-`sync.sh` targets are `inventory`, `cursor`, `codex`, `opencode`, `omp`, `agents`, and `claude`.
+Run `./scripts/sync.sh --help` for the valid `--only` targets.
 
 - `inventory` updates `docs/inventory.json` and the `GENERATED-*` regions of `README.md`.
 - `cursor` writes native packages under `packages/cursor/`.

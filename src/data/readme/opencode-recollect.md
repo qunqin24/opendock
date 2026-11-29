@@ -40,6 +40,14 @@ Features:
 - Prompt section rendering from an injected store and enablement flag
 - Fixtures and a ranking corpus that exercise the real store
 
+## Network access
+
+Recollect sends no telemetry, analytics, or usage metrics, and it checks no
+update server. The only outbound requests go to endpoints you configure:
+`embedding.baseURL` for embeddings, and `generation.http.baseURL` for jobs
+whose generation mode is `http`. Generation can also run a local command in
+place of an HTTP endpoint. Both adapters talk to the local binary over stdio.
+
 ## Packages
 
 | Package                                                                       | Ecosystem   | Install                                                      | Purpose                                                                             |

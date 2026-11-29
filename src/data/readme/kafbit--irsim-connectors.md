@@ -110,6 +110,11 @@ A selected board has an Approve button (in the inspector). It sends the chosen C
 
 `irsim serve` prints `irsim: http://localhost:<port>`. The port is stable per project, in 3200 to 3299. `irsim port` prints it without starting the server.
 
+- `IRSIM_HOST`: the address the canvas server binds. An installed release binds `127.0.0.1` by default. A source checkout runs `next dev`, which binds all interfaces unless `IRSIM_HOST` is set. Internal calls (health checks, the plugin and the bridge talking to the canvas) use `http://localhost:<port>`, so the value must include loopback: `0.0.0.0`, `::` or `127.0.0.1`.
+- `IRSIM_PUBLIC_HOST`: the host in every URL `irsim serve`, `irsim bridge url`, the plugin and `irsim doctor` show, as `http://<IRSIM_PUBLIC_HOST>:<port>`. Default `localhost`. An empty value counts as unset.
+
+To open the canvas from other devices on a private network such as a tailnet, run `IRSIM_HOST=0.0.0.0 IRSIM_PUBLIC_HOST=my-box irsim serve` on the remote box. Update and restart from the canvas stay allowed only from localhost.
+
 ## Settings and doctor
 
 `irsim doctor` checks the project in four groups and exits 1 when a check fails:
@@ -259,7 +264,7 @@ bun run typecheck
 bun test --isolate
 ```
 
-`make serve` runs this checkout's canvas without installing it or updating the plugin. It installs `app/node_modules` on first use, then runs `bin/irsim serve` from `PROJECT` (default: this repo), for example `make serve PROJECT=~/Projects/CRM`. `PORT` and `DESIGN_DIR` are optional. `make reload` first stops the canvas that serves `PROJECT` (an installed release, for example) and this checkout's own `next dev`, because Next allows one per checkout, then runs `make serve`. It refuses to touch a port held by another project's canvas. `make port`, `make build`, `make preview` and `make thumbs` run the matching `irsim` commands the same way (`preview` takes `OUT`), and `make help` lists them.
+`make serve` runs this checkout's canvas without installing it or updating the plugin. It installs `app/node_modules` on first use, then runs `bin/irsim serve` from `PROJECT` (default: this repo), for example `make serve PROJECT=~/my-project`. `PORT` and `DESIGN_DIR` are optional. `make reload` first stops the canvas that serves `PROJECT` (an installed release, for example) and this checkout's own `next dev`, because Next allows one per checkout, then runs `make serve`. It refuses to touch a port held by another project's canvas. `make port`, `make build`, `make preview` and `make thumbs` run the matching `irsim` commands the same way (`preview` takes `OUT`), and `make help` lists them.
 
 `bin/irsim serve` in a source checkout runs `next dev` in `app/`. It watches the checkout: after a pull, checkout, merge, rebase or reset moves `HEAD`, it stops `next dev`, runs `bun install` when `app/bun.lock` is newer than `app/node_modules`, clears the dev cache `app/.next/dev`, and starts `next dev` again, and open tabs reload once. A new commit does not restart it. Without this, a running dev server keeps a cache of the old files and answers each page load with "HMR hash mismatch", so the page reloads in a loop. `irsim serve --fresh` clears the dev cache before it starts. `scripts/build-release.sh` builds `dist/irsim-<version>-<os>-<arch>.tar.gz` for the host platform. Pushing a tag `v<version>` builds all four platforms and attaches them to the release.
 

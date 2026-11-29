@@ -252,6 +252,11 @@ bare name is the only thing that works: a hand-named variant such as `explore-1`
 is coerced to its base and routed by the pool, so naming one cannot pin a
 provider or skip ordered slot filling.
 
+Alongside them is `review`, a process-only primary agent for large changes. It
+groups the unstaged files into features, walks them one at a time, cites the
+map's `[binding]` rules, and stages only on your explicit approval; there is no
+CLI, no log, and no persisted state.
+
 A slot's `weight` is its per-pass concurrency budget, and its default cap. A
 larger optional `ceiling` (max parallel sessions; flat form `ceil:<n>`) lets a
 later pass deepen the slot past its weight. The pool fills slots in declaration
@@ -371,6 +376,13 @@ themselves: each run's session is deleted once its transcript is written, and
 the last 20 transcripts are kept under
 `~/.local/share/opencode/lacode/cartographer` (`LACODE_TRANSCRIPT_DIR` overrides
 the directory).
+
+### `review`
+
+Select `review` as the primary agent for a large mixed change. It groups the
+unstaged files into features, walks them one at a time, may fix findings only
+when you explicitly ask it to, never edits the context map or `AGENTS.md`, and
+leaves fixes unstaged for approval. See [docs/REVIEW.md](docs/REVIEW.md).
 
 ## Standing instructions
 

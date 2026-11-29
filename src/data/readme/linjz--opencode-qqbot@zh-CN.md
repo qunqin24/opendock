@@ -51,24 +51,28 @@
 2. **OpenCode V2** 在本机运行（bot 连接其后台服务 API）。
 3. **运行时**：bun 或 node 任一（推荐 bun；node ≥ 20 亦可，自动改用内置运行包）。
 
-### 选形态（二选一）
+### 安装形态（默认 = 插件）
 
-| | 插件形态（推荐） | 独立部署形态 |
+本项目**出厂形态即 OpenCode 插件**：默认安装就是插件。独立部署只是面向「无桌面 OpenCode 的服务器 / 自管守护进程」场景的显式备选，不是平级二选一。两形态并存时仲裁已内置：显式注册的 service 通道优先保活，插件通道自动让贤；摘掉 service 自启即回归插件默认（插件升级也才真正生效）。
+
+| | 插件形态（默认） | 独立部署形态（显式备选） |
 |---|---|---|
-| 适合 | 本机已有 opencode，想装完即用 | 服务器/自定义常驻方式 |
+| 适合 | 默认选择：本机有 opencode 就用它 | 仅当明确声明需要：无桌面 opencode 的服务器 / 自管守护 |
 | 安装 | `opencode plugin add @linjz/opencode-qqbot`（或 plugins 数组加 `"@linjz/opencode-qqbot"`） | `npm i -g @linjz/opencode-qqbot`（或 `github:linjz3376/opencode-qqbot`） |
 | 常驻 | 插件自动拉起 bot，serve 重启自动恢复 | 自管：`openqq` 前台 / systemd / 任务计划 |
-| 配置入口 | `npx @linjz/opencode-qqbot setup`（扫码）或手写 `~/.openqq/.env` | 同上（装完全局命令也可用 `openqq-setup`） |
+| 配置入口 | `openqq-setup`（扫码 + 默认注册插件）或手写 `~/.openqq/.env` | `openqq-setup --standalone`（扫码 + 独立形态指引） |
 
 开发者从源码直装插件形态：`bun run deploy:plugin`（全量包解到全局插件目录，与应用者拿到的发布物一致）。
 
+> **我这套算不算插件安装？** 看两层：代码装在哪（OpenCode 插件体系 vs npm 全局目录）＋ 谁在保活（插件巡检 vs OS 自启；当前当值者见 `~/.openqq/supervisor-lease.json` 的 `channel`）。两层都在插件侧才是完整插件形态；任一落在独立侧即属独立部署，按上表右侧管理。
+
 ### 配置（`~/.openqq/.env`，单点密钥）
 
-手机 QQ 扫码绑定（自动写凭据；connector 按需临时安装）：
+手机 QQ 扫码绑定（自动写凭据 + **默认自动注册插件形态**，等价 `opencode plugin add`；connector 按需临时安装）：
 
 ```bash
-npx @linjz/opencode-qqbot setup
-# 独立部署形态装过 -g 的话也可直接：openqq-setup
+npx -p @linjz/opencode-qqbot openqq-setup
+# 显式独立部署形态：openqq-setup --standalone（已装 -g 直接可用；npx 形式同样追加该旗标）
 ```
 
 或手工创建：
@@ -93,6 +97,9 @@ QQ_SANDBOX=false
 - **只移除自启**：`openqq service uninstall`（bot 仍可能继续运行）。
 - **完整停用**：`openqq service uninstall --stop-bot`（先注销自启，再受控停止 bot）。
 - **插件移除边界**：`opencode plugin remove @linjz/opencode-qqbot` 只移除 OpenCode 宿主内的引导与巡检，**不会停止已独立运行的 bot**；要彻底停用请再执行 `openqq service uninstall --stop-bot`。
+- **孤儿退役**：受监督拉起的 bot 在监护人（插件巡检/计划任务）全部失联且超 `QQ_ORPHAN_GRACE_MS`（默认 30 分钟，0 关闭）未续约时自动退役——杜绝「无自启、无看门狗、无人知晓」的野进程；手动前台 `openqq` 不武装此判定。插件侧另有卸任自检：插件缓存目录被移除/漂移时，巡检自动停止并不再拉起 bot。
+- **不要给插件缓存打本地补丁**：`~/.cache/opencode/npm/...` 下的插件实体在 `plugin update` 后换新目录，补丁静默失效；`@latest` 未钉版本每 24h 自动更新也会冲掉——钉精确版本或接受重打（bot 启动检测到多份缓存并存会打 warn）。
+- **独立部署迁回插件形态**：`openqq service uninstall`（摘除自启）→ `openqq restart`（等空闲，插件巡检接管保活）→ 可选 `npm uninstall -g @linjz/opencode-qqbot`（下次拉起即插件副本）。只注册插件而不摘 service 自启时，service 通道仍在选举中优先——扭转不生效；`openqq-setup` 默认注册时会自动检出并给出本指引。
 
 <details>
 <summary>Linux：systemd --user 单元（复制即用）</summary>
@@ -189,10 +196,11 @@ launchctl load ~/Library/LaunchAgents/net.opencode-qqbot.plist
 | `OPENCODE_TURN_TIMEOUT_MINUTES` | 30 | 前台回合时限（超时转后台等待） |
 | `QQ_DIGEST_ANSWER_MAX_CHARS` | 0（全文） | 摘要卡答案截断上限 |
 | `QQ_HISTORY_USER_CLIP` / `QQ_HISTORY_TEXT_CLIP` | 500 / 1200 | /history 用户/AI 行截断 |
-| `QQ_SEND_EXTRA_ROOTS` | — | `/send` 额外允许目录（逗号分隔） |
+| `QQ_SEND_EXTRA_ROOTS` | — | `/send` 额外允许目录（逗号分隔）；默认白名单=QQ 图片缓存 + bot 工作目录 + 数据目录 `~/.openqq`（插件形态下 bot cwd 随更新漂移，数据目录跨形态稳定） |
 | `QQ_ORPHAN_MS` | 90000 | 孤儿判定阈值（受理后无下文超此时长记孤儿；合法 5s 至 60min，非法回退默认） |
 | `QQ_WATCHDOG_INTERVAL_MS` | 300000 | 插件引导器巡检间隔（5min；计划任务侧由 service install 注册，默认 10min） |
 | `QQ_PERM_DEFER_MS` | 500 | 审批弹卡延迟判定窗（0 至 10s）：窗口内 ask 已被其他端处置则不推 QQ 卡，与桌面静默放行对齐 |
+| `QQ_PERM_SEND_GRACE_MS` | 1000 | 审批卡调 QQ API 前的可取消发送窗（0 至 10s，0 关闭）：窗内请求已被其他端处置则弃发，防“已处理通知先到、死卡后到”；与延迟判定窗合计 1500ms 总窗口 |
 | `QQ_QUEUE_RECEIPTS` | 关 | 队列完成回执「队列 #N 完成」（批量排空防刷，默认关） |
 | `QQ_LOG_FILE` | `~/.openqq/openqq.log`（统一日志，bot 与看门狗同文件） | 进程内文件日志路径；滚动 20MB×4 代、总预算 100MB（`QQ_LOG_MAX_MB`/`QQ_LOG_KEEP`/`QQ_LOG_TOTAL_MB` 可调） |
 | `QQBOT_DEFAULT_CWD` | bot 进程工作目录 | 新会话默认项目目录（目录继承链兜底值） |
@@ -218,9 +226,10 @@ launchctl load ~/Library/LaunchAgents/net.opencode-qqbot.plist
 | `QQ_DISPATCH_STALL_MS` | 120000 | 派发悬挂哨兵阈值（合法 30s 至 60min） |
 | `QQ_NOTIFY_MAX_ATTEMPTS` | 8 | `openqq notify` 投递尝试上限 |
 | `QQ_NOTIFY_TTL_HOURS` | 24 | notify outbox 队列保留时长 |
+| `QQ_ORPHAN_GRACE_MS` | 1800000 | 孤儿退役宽限：受监督拉起的 bot 连续无有效监督租约超此值即退役（0 关闭） |
 | `QQ_DATA_DIR` | `~/.openqq` | 运行时数据根目录（台账/日志/锁全在此，可整目录迁移） |
 | `QQ_INFLIGHT_FILE` | `<数据目录>/inflight.json` | 在途台账文件路径 |
-| `QQ_OUTBOX_FILE` | `<数据目录>/outbox.json` | notify outbox 文件路径 |
+| `QQ_OUTBOX_FILE` | `<数据目录>/outbox.json` | notify outbox 文件路径；多角色默认 `roles/<appId>/outbox.json`——CLI 按收件人归属角色自动路由（`--bot <名称\|appId>` 显式指定），设置本项则 CLI 与 bot 同用该文件 |
 | `QQ_FORM_JOURNAL_FILE` | `<数据目录>/forms.json` | 表单桥持久化文件 |
 | `QQ_DELIVERY_DEDUPE_FILE` | `<数据目录>/delivery-dedupe.json` | 出站去重状态文件 |
 

@@ -56,24 +56,28 @@ Why QQ instead of the official mobile app: the official OpenCode Mobile (TestFli
 2. **OpenCode V2** running on the same machine (the bot connects to its background service API).
 3. **Runtime**: bun or node, either one (bun recommended; node ≥ 20 also works via the bundled runtime build).
 
-### Pick a flavor (either one)
+### Installation flavor (default = plugin)
 
-| | Plugin flavor (recommended) | Standalone flavor |
+**This project IS an OpenCode plugin by design**: the default install is the plugin. The standalone flavor is an explicit opt-in for headless servers (no desktop OpenCode) or self-managed daemons — not an equal alternative. Coexistence is arbitrated at runtime: an explicitly registered service channel wins keep-alive and the plugin channel yields; remove the service autostart to return to the plugin default (and to make plugin upgrades actually take effect).
+
+| | Plugin flavor (default) | Standalone flavor (explicit opt-in) |
 |---|---|---|
-| Best for | OpenCode already installed locally, zero-config | Servers / your own daemon setup |
+| Best for | The default: use it whenever OpenCode is present | Only when explicitly needed: headless servers / self-managed daemons |
 | Install | `opencode plugin add @linjz/opencode-qqbot` (or add `"@linjz/opencode-qqbot"` to the plugins array) | `npm i -g @linjz/opencode-qqbot` (or `github:linjz3376/opencode-qqbot`) |
 | Keep-alive | The plugin auto-launches the bot and recovers when the OpenCode service restarts | Self-managed: `openqq` in foreground / systemd / Task Scheduler |
-| Config entry | `npx @linjz/opencode-qqbot setup` (QR scan) or hand-write `~/.openqq/.env` | Same (the global `openqq-setup` command also works) |
+| Config entry | `openqq-setup` (QR scan + registers plugin by default) or hand-write `~/.openqq/.env` | `openqq-setup --standalone` (QR scan + standalone guidance) |
 
 Developers installing from source: `bun run deploy:plugin` (full package unpacked into the global plugin directory — byte-identical to what npm users get).
 
+> **Is my install "the plugin"?** Check two layers: where the code lives (OpenCode plugin system vs global npm directory) and who keeps the bot alive (plugin patrol vs OS autostart — the current winner is the `channel` in `~/.openqq/supervisor-lease.json`). Both answers on the plugin side = full plugin form; either answer on the standalone side = standalone deployment — manage it per the right column above.
+
 ### Configuration (`~/.openqq/.env`, single point of secrets)
 
-Bind by scanning a QR code with your phone (writes credentials automatically; the connector installs on demand):
+Bind by scanning a QR code with your phone (writes credentials + **registers the plugin form by default**, equivalent to `opencode plugin add`; the connector installs on demand):
 
 ```bash
-npx @linjz/opencode-qqbot setup
-# standalone flavor with -g: openqq-setup
+npx -p @linjz/opencode-qqbot openqq-setup
+# explicit standalone flavor: openqq-setup --standalone (same flag via npx)
 ```
 
 Or create it manually:
@@ -98,6 +102,9 @@ QQ_SANDBOX=false
 - **Remove autostart only**: `openqq service uninstall` (the bot may keep running).
 - **Full shutdown**: `openqq service uninstall --stop-bot` (remove autostart, then stop the bot through the same supervised path).
 - **Plugin removal boundary**: `opencode plugin remove @linjz/opencode-qqbot` removes only the in-host bootstrap and patrol; it **does not stop an already independent bot process**. Run `openqq service uninstall --stop-bot` for a complete shutdown.
+- **Orphan retirement**: a supervisor-spawned bot retires itself when every guardian (plugin patrol / scheduled task) has been gone beyond `QQ_ORPHAN_GRACE_MS` (default 30 min, 0 disables) without a lease renewal — no more silent wild processes; a manually run foreground `openqq` is not armed. The plugin side also self-retires: if its cache directory is removed or drifts, the patrol stops and never spawns again.
+- **Do not patch the plugin cache**: copies under `~/.cache/opencode/npm/...` are replaced by a new timestamped directory on `plugin update`, silently dropping local patches; unpinned `@latest` also auto-updates every 24h — pin an exact version or expect to re-apply (the bot warns at startup when multiple cache generations coexist).
+- **Migrate standalone back to the plugin**: `openqq service uninstall` (remove autostart) → `openqq restart` (idle; the plugin patrol takes over keep-alive) → optionally `npm uninstall -g @linjz/opencode-qqbot` (the next launch runs the plugin copy). Registering the plugin alone does NOT convert the machine — the service channel still wins the election until the autostart is removed; `openqq-setup` auto-detects this and prints the guidance after default registration.
 
 <details>
 <summary>Linux: systemd --user unit (copy-paste ready)</summary>
@@ -193,10 +200,11 @@ launchctl load ~/Library/LaunchAgents/net.opencode-qqbot.plist
 | `OPENCODE_TURN_TIMEOUT_MINUTES` | 30 | Foreground turn timeout (falls back to background wait) |
 | `QQ_DIGEST_ANSWER_MAX_CHARS` | 0 (full text) | Digest card answer truncation limit |
 | `QQ_HISTORY_USER_CLIP` / `QQ_HISTORY_TEXT_CLIP` | 500 / 1200 | /history user/AI line truncation |
-| `QQ_SEND_EXTRA_ROOTS` | — | Extra allowed directories for `/send` (comma-separated) |
+| `QQ_SEND_EXTRA_ROOTS` | — | Extra allowed directories for `/send` (comma-separated); default whitelist = QQ image cache + bot cwd + data dir `~/.openqq` (bot cwd drifts with plugin updates; the data dir is stable across forms) |
 | `QQ_ORPHAN_MS` | 90000 | Orphan threshold (accepted but silent beyond this; valid 5s–60min, invalid falls back) |
 | `QQ_WATCHDOG_INTERVAL_MS` | 300000 | Plugin bootstrap patrol interval (5min; the service-side autostart default is 10min) |
 | `QQ_PERM_DEFER_MS` | 500 | Approval card deferral window (0–10s): if the request is resolved elsewhere within the window, no QQ card — aligns with desktop silent handling |
+| `QQ_PERM_SEND_GRACE_MS` | 1000 | Cancellable grace window before the QQ API call for approval cards (0–10s, 0 disables): if the request is resolved inside the window, the card is abandoned to prevent "resolved notice first, dead card later"; totals 1500ms with the defer window |
 | `QQ_QUEUE_RECEIPTS` | off | Queue-completion receipt "queue #N done" (off by default to prevent batch spam) |
 | `QQ_LOG_FILE` | `~/.openqq/openqq.log` (unified log, bot + watchdog in one file) | In-process file log path; 20MB × 4 generations, 100MB total budget (`QQ_LOG_MAX_MB`/`QQ_LOG_KEEP`/`QQ_LOG_TOTAL_MB` tunable) |
 | `QQBOT_DEFAULT_CWD` | bot process cwd | Default project directory for new sessions |
@@ -222,9 +230,10 @@ launchctl load ~/Library/LaunchAgents/net.opencode-qqbot.plist
 | `QQ_DISPATCH_STALL_MS` | 120000 | Dispatch-stall sentinel threshold (valid 30s–60min) |
 | `QQ_NOTIFY_MAX_ATTEMPTS` | 8 | `openqq notify` delivery attempt cap |
 | `QQ_NOTIFY_TTL_HOURS` | 24 | notify outbox queue retention |
+| `QQ_ORPHAN_GRACE_MS` | 1800000 | Orphan retirement grace: a supervisor-spawned bot retires after this long without a valid supervisor lease (0 disables) |
 | `QQ_DATA_DIR` | `~/.openqq` | Runtime data root (ledgers/logs/locks; whole directory is portable) |
 | `QQ_INFLIGHT_FILE` | `<data dir>/inflight.json` | In-flight ledger file path |
-| `QQ_OUTBOX_FILE` | `<data dir>/outbox.json` | notify outbox file path |
+| `QQ_OUTBOX_FILE` | `<data dir>/outbox.json` | notify outbox file path; multi-role default `roles/<appId>/outbox.json` — the CLI routes by recipient's role (`--bot <name\|appId>` to override); setting this makes CLI and bot share the file |
 | `QQ_FORM_JOURNAL_FILE` | `<data dir>/forms.json` | Form-bridge persistence file |
 | `QQ_DELIVERY_DEDUPE_FILE` | `<data dir>/delivery-dedupe.json` | Outbound dedupe state file |
 

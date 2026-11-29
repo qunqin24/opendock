@@ -8,9 +8,9 @@
 
 ## 它做什么
 
-- **接入 IDE**：把当前项目注册成一个 MCP server（固定名 `ide`），模型看到的工具名是 `ide_*`
-- **远程能力**：`remote_exec` / `remote_upload` / `remote_download` / `remote_list_servers`
-- **部署**：通过 IDE 的 `RemoteProcess` run configuration 做「差量同步 + 远端启动」
+- **接入 IDE**：把当前项目注册成一个 MCP server（固定名 `ide`），开启 Code Mode —— 模型通过 `execute` 里的 `tools.ide.<tool>` 调用
+- **远程能力**：`remote_shell` / `tools.ide.upload_deployment` / `download_deployment` / `remote_list_servers`
+- **部署**：通过 IDE 的 `docker-deploy` run configuration 部署 Compose 项目 / 镜像
 - **工具治理**：合并工具引导、隐藏不需要的 IDE 工具、接管少数参数和描述
 
 ## 安装
@@ -51,10 +51,16 @@ V2 解析目录插件时找 `<dir>/index.*`（仓库根的 `index.js` 负责转�
 | --- | --- |
 | `/open-in-ide` | 接入当前项目：探测、必要时打开项目、注册 IDE MCP |
 | `/delete-in-ide` | 注销 IDE MCP 并删除本项目的接入标记 |
-| `/remote-config-sync` | 全量双向对齐：IDE SSH 配置写回 hosts.json，deployment 推到 IDE |
-| `/remote-shell` | 提示词命令：引导用 `remote_exec`，不拼 ssh/scp |
+| `/remote-shell` | 提示词命令：引导用 `remote_shell`，不拼 ssh/scp |
 | `/remote-files` | 提示词命令：只做文件上传 / 下载 |
-| `/remote-deploy` | 提示词命令：引导用 `ide_deploy_remote_process` 部署（需已接入 IDE） |
+| `/docker-deploy` | 提示词命令：引导用 `tools.ide.run_docker` 部署（需已接入 IDE） |
+| `/run-service` | 提示词命令：运行 service（`tools.ide.run_service`） |
+| `/run-job` | 提示词命令：运行 job（`tools.ide.run_job`，带 runID 续等） |
+| `/run-service-manager` | service 配置的增 / 删 / 改（加载 `run-config-manager`） |
+| `/run-job-manager` | job 配置的增 / 删 / 改（加载 `run-config-manager`） |
+| `/run-docker-manager` | docker 配置的增 / 删 / 改（加载 `run-config-manager`） |
+| `/workflow` | 列出 / 执行 `workflow-*` skill |
+| `/workflow-manager` | 增 / 删 / 改 `workflow-*` skill |
 
 ### `/open-in-ide` 的判定
 
@@ -63,7 +69,7 @@ V2 解析目录插件时找 `<dir>/index.*`（仓库根的 `index.js` 负责转�
 - **`busy`**：端口在、但索引/忙导致没答完 → **只按 1/2/4 秒退避重试，绝不拉起 IDE**
 - **`no-project`**：IDE 在、项目没开 → 显式命令前台 `open -a`；自动自愈用 `open -g`（不置前）
 - **`down`**：TCP 连不上 → 允许拉起；自动路径用 `open -g`，实际拉起最多 3 次，之后只探测
-- 每次探测/工具调用结束都会 `DELETE` MCP session，避免 IDE 侧堆积 abandoned session
+- 插件侧按项目复用**一条** MCP session：探测和 env 刷新不再每次 initialize + DELETE（每次新建会话会让 IDEA 重注册全部工具并逐条广播 `ToolListChanged`）；空闲 5 分钟、删配置或插件卸载时关闭
 
 `prompt` 钩子里的探测最多等 6 秒；后台探测 / 显式命令的探测预算 25 秒，拉起 IDE 后再另等最多 60 秒。初始化 5 秒，`get_project_env` 单次 15 秒。
 
@@ -85,33 +91,46 @@ deployment 的**唯一事实源**是项目里的 `.opencode/remote-shell/hosts.j
 | 全局 | `~/.config/remote-shell/hosts.json` | 跨项目服务器；`localPath` **必须绝对** |
 
 - 项目级 `localPath` 用相对项目根的 `/` 路径（`apps/agent-server`）；绝对路径、`~`、`..`、`\` 一律报错
-- `deployPath` 必须是远端 POSIX 绝对路径（`/srv/app`），不能是 `/` 本身，也不能含 `..`
+- `deployPath` 是远端绝对路径，必须 `/` 开头：POSIX 写 `/srv/app`，Windows 写 `/C:/app`
+  （`C:/app`、`C:\app` 会自动归一成 `/C:/app`）；不能是根目录，不能含 `..`，不支持 UNC
 - `exclude` 只支持路径前缀或精确文件；deployment 名全局唯一；`authType` 可省略
-- 三层合并口径、重名冲突、哪些条目推 IDE：见 `remote-deployment` skill
+- Docker 部署用的是 IDE 里配置的 Docker server，与 `hosts.json` 的 server 名无关（可以同名，但不要互相推断）
+- `shell` 选远端命令方言：不写或写 `posix` 就是 POSIX shell；Windows 机器写 `powershell`，
+  目录包装改用 `Set-Location -LiteralPath`，输出按 UTF-8 解码（PS 5.1 默认吐系统代码页）
+- 三层合并口径、重名冲突、哪些条目推 IDE：见 `remote-file-manager` skill
 
-### `/remote-config-sync`
+### hosts.json 与 IDE 的自动同步
+
+接入 IDE 后，插件每 10s 取一次 `get_project_context` 的全量快照并合并；
+两边都没变时，`hosts.json` 不落盘、`sync_deployments` 返回 `unchanged`，这一轮没有副作用：
 
 - **server**：IDE SSH 配置 → hosts.json（只写连接字段，保留已有 `alias` / deployments / exclude）
-- **deployment**：hosts.json → IDE Deployment 面板（只增/改，**不删**）
-- IDE 里有、hosts.json 没有的条目以 `orphaned` 报回来
-- 项目级 `localPath` 不合规会点名原因，其余合规条目照常推
+- **deployment**：hosts.json 是唯一事实源 → 推 IDE；IDE 有、hosts.json 没有的**只报告，不自动导入**
+- 推 IDE 只增/改，**不删**；项目级 `localPath` 不合规会点名原因，其余合规条目照常推
 - hosts.json 损坏时**不覆盖**：备份成 `hosts.json.bad` 并报错；插件写回是原子写
 - server 级 `exclude` 会合并到推给 IDE 的 deployment
 - **全局 hosts.json 的 deployment 不会推 IDE**，只参与本机 `remote_*`，列表标 `[全局，不推 IDE]`
 
 ### 改 hosts.json
 
-没有单独命令：加载 `remote-deployment` skill，用它的 `assets/hosts.mjs`：
+直接编辑 `.opencode/remote-shell/hosts.json`，只加 deployment；接入 IDE 后 10 秒内自动同步：
 
-```bash
-# $SKILL_DIR = 本 skill 的目录
-node "$SKILL_DIR/assets/hosts.mjs" audit  --project .
-node "$SKILL_DIR/assets/hosts.mjs" upsert --project . --server mbp --name my-app \
-  --local-path apps/my-app --deploy-path /srv/my-app --exclude node_modules,logs
-node "$SKILL_DIR/assets/hosts.mjs" remove --project . --name my-app --yes
+```json
+{
+  "hosts": {
+    "mbp": {
+      "deployments": [
+        {"name": "my-app", "localPath": "apps/my-app", "deployPath": "/srv/my-app", "exclude": ["node_modules"]}
+      ]
+    }
+  }
+}
 ```
 
-改完下一次工具调用会自动对账；`remote_list_servers` 里每条 deployment 会带
+server 的连接信息（host / 端口 / 账号 / 密码 / 私钥）在 IDE 的 SSH Configurations 里配，
+不要写进 hosts.json；需要新机器时让用户先去 IDE 加。
+
+`remote_list_servers` 里每条 deployment 会带
 `[已同步到 IDE（created/updated/unchanged）]`、`[待对账]`、`[全局，不推 IDE]` 或 `[未推到 IDE：…]`。
 
 ## 远程工具
@@ -119,61 +138,81 @@ node "$SKILL_DIR/assets/hosts.mjs" remove --project . --name my-app --yes
 | 工具 | 作用 |
 | --- | --- |
 | `remote_list_servers` | 服务器 + deployment；带 `[IDE]` / `[项目]` / `[全局]` 来源、`⚠`、推送状态 |
-| `remote_exec` | 在远端执行一条命令；15 秒内没结束返回 `runID`，续查按 2/4/8 退避 |
-| `remote_upload` | 本地目录 → 远端目录；默认 `overwrite`，`mirror` 删远端多余文件 |
-| `remote_download` | 远端目录 → 本地目录；语义相同 |
+| `remote_shell` | 在远端执行一条命令；15 秒内没结束返回 `runID`，续查按 500ms → 1s → 2s 退避 |
+| `tools.ide.upload_deployment` | 本地目录 → 远端目录；同步等到传完，同一 deployment 单飞，`force: true` 取消旧的并替换 |
+| `tools.ide.download_deployment` | 远端目录 → 本地目录；同样同步等待、单飞、支持 `force` |
 
-- 每条 `remote_exec` 是独立 SSH 连接：`cd` / `export` 不跨命令保留，需要目录就传 `workingDirectory`
+- 同一个 server 复用一条 SSH 连接（空闲 60s 关闭）：`cd` / `export` 仍不跨命令保留，需要目录就传 `workingDirectory`
 - **等待不要用裸 `sleep N`**：有返回值就等返回；有状态就在同一条命令里轮询终态（`sleep 0.5` 只在循环内）；有事件就监听事件，超时只作为失败上界
-- `remote_upload` 源（本地）不存在：报告「未做任何修改」；目标远端目录不存在会自动创建
-- `remote_download` 源（远端）不存在：报告「未做任何修改」，`mirror` 也绝不删本地；本地目标不存在会自动创建
+- `tools.ide.upload_deployment` 按 IDE 的 Deployment 缓存决定传哪些文件（speculative 模式下可能重传未变化文件），Excluded Paths 由 IDE 应用，远端多余文件保留；远端根目录必须已存在，其下的子目录会自动补
+- `tools.ide.download_deployment` 同样按缓存决定（可能重拉未变化文件），本地多余文件保留；本地目标目录必须已存在
+- 上传 / 下载是同步调用：返回时 IDE 任务已结束，看 `state`（`DONE` / `FAILED` / `CANCELLED`）和 `files` / `failed`
+- 同一 deployment 已有传输在跑时，默认先等它传完，再传本次的；想立刻用新内容替换就传 `force: true`（先取消旧的、等它停下再起新的）
+- `hosts.json` 的 `exclude` 只按**字面路径**匹配、不递归：每个嵌套的 `node_modules` 都要单独一条；
+  用 `skills/remote-file-manager/assets/scan-excludes.mjs` 扫出来再写，改 `localPath` 后必须重新扫
+- **部署代码不要用上传**：`upload_deployment` 只负责同步文件；镜像从 compose 构建上下文构建时，
+  用 `run_docker({ runConfig, services, build: true })`，源码同步与构建由 docker-deploy 完成
 
-## Run Configuration / Remote Process
+## Run Configuration / Docker 部署
 
-run configuration 是项目资产：`.run/<名字>.run.xml`。增删改走 `idea-run-config-manager` skill，它同时维护项目根
-`AGENTS.md` 里的运行档案块。
+run configuration 是项目资产：`.run/<名字>.run.xml`。增删改走 `run-config-manager` skill；
+操作知识（跑前跑后、热加载、授权、失败处理）固化到 `workflow-*` skill。
 
-- **Run**（`ide_rerun_run_configuration`）：调试；Stop 会 kill 远端进程
-- **Deploy**（`ide_deploy_remote_process`）：发布；差量同步 + 启动 + 打开 Run 标签页，Stop 只关日志
-- 远程配置**必须用户授权才触发**；误触发会替换线上
+工具按「跑起来是什么」分开：
 
-`type="RemoteProcess"` 的 7 个字段：
-
-| 字段 | 含义 |
+| 形态 | 工具 |
 | --- | --- |
-| `server` | IDE SSH 配置名，且必须在 `hosts.json` 里 |
-| `deployment` | 启动前同步的 deployment（`process` 必填） |
-| `command` | 远端启动命令 |
-| `workingDirectory` | 远端 `cd` 目标 |
-| `logDir` | 应用自己的日志目录，仅用于查询 |
-| `kind` | `process` / `docker`（留空按命令推断） |
-| `container` | `docker` 容器名 |
+| service（常驻进程） | `tools.ide.run_service` / `restart_service` / `stop_service` / `service_status` |
+| job（跑完即退） | `tools.ide.run_job` / `stop_job` / `job_status` |
+| docker（`docker-deploy`） | `tools.ide.run_docker` / `docker_status` |
 
-命名文法 `base@env`：
+- `tools.ide.run_service` 已在跑 → `ALREADY_RUNNING`（不杀进程）；`force: true` 才停旧起新
+- `tools.ide.run_job` / `run_docker` 第一次最多等 15s：没结束就返回 `RUNNING` / `DEPLOYING` + `runID`。
+  拿到 `runID` **立刻再调同一个工具**并传回去，插件按 500ms → 1s → 2s → 4s → 8s 退避；不要 sleep、不要重跑
+- `tools.ide.run_docker` 在跑 → `ALREADY_DEPLOYING` + 它的 `runID`；**docker-deploy 没有 force，不能取消**
+- 代码发布用 `tools.ide.run_docker({ runConfig, services?, build: true })`：docker-deploy 自己同步
+  compose 构建上下文（按 `.dockerignore` 裁剪）并构建有 `build:` 段的服务；`build` 默认 false =
+  `--no-build`，只重启已有镜像。日志里的 `up --no-build` 不代表不能构建
+- 部署会改动目标机器，**必须用户授权才触发**
 
-- `env` **只有远端配置才写**，取值是 `hosts.json` 的 server 名
-- 本机配置不写 `@env`
-- 当同一应用需要构建 + 部署两条时，构建配置叫 `{应用}-build@{env}`
+`docker-deploy` 的粒度是「(Docker server, 源, 可选服务子集)」：
 
-**一条 RemoteProcess = 一个进程 / 一个容器**。`docker compose up -d` 这类多容器发布不在这个模型里：
-走 `remote_upload` + `remote_exec`，不要硬塞成一条配置。
+```xml
+<configuration default="false" name="mcp-poc@ubuntu" type="docker-deploy" factoryName="docker-compose.yml" server-name="ubuntu">
+  <deployment type="docker-compose.yml">
+    <settings>
+      <option name="sourceFilePath" value="docker/compose.yml" />
+    </settings>
+  </deployment>
+  <method v="2" />
+</configuration>
+```
+
+- `sourceFilePath` 相对项目根；`server-name` 是 IDE 的 Docker server
+- 只部署部分服务：`tools.ide.run_docker({ runConfig, services: ["web","sleeper"], build: true })`
+  —— 只作用于本次调用的副本，**不会新建 / 持久化 run configuration**；`[]` = 全部，不传 = 用配置自己的选择
+- 命名文法 `base@env` 仍然适用：`env` 写 Docker server 名；本机配置不写 `@env`；
+  构建 + 部署两条时构建配置叫 `{应用}-build@{env}`
 
 ## 技能边界
 
 | skill | 负责 |
 | --- | --- |
-| `remote-deployment` | `hosts.json` 的 server / deployment、IDE Deployment 同步与遗留、deployment 审计 |
-| `idea-run-config-manager` | `.run/*.run.xml`、Before launch、运行档案 |
-| `run-job-manager` | 把可重复的确定性流程（构建 / 生成 / 迁移 / 发布 / 批处理）固化成 `job-*` skill |
+| `remote-file-manager` | 只改 `hosts.json` 里的 deployment；10s 自动同步 IDE。server 去 IDE 配 |
+| `run-config-manager` | `.run/*.run.xml`、Before launch、service / job / docker 三种配置的增删改 |
+| `workflow-manager` | 把可重复的确定性流程固化成 `workflow-*` skill；**先定触发档位**，流程里可以调用三种 run 工具 |
+
+`workflow-*` 的 description 前缀标注触发档位：`[AI 可触发]` / `[需授权]` / `[仅用户]`。
+`/workflow` 按档位决定能不能执行：`仅用户` 只说明步骤，`需授权` 先拿授权，`AI 可触发` 直接跑。
 
 发布 / 回滚 / 环境说明书归项目自己的部署 skill（如 `deploy-ops`）。
 
 ## 工具引导与接管
 
-- `src/tool-guidance.template.md`：原生工具 + 远端工具，**始终注入**
-- `src/ide-guidance.template.md`：IDE 工具，只在本次请求带 `ide_*` 时注入
+- `src/tool-guidance.template.md`：远端工具与跨工具规则（同步 vs 部署、skill 触发、异步轮询），**始终注入**
+- `src/ide-guidance.template.md`：IDE 工具，只在 IDE 连接着（`ctx.mcp.list()` 报 connected）时注入
 - 两份都是纯 Markdown，无占位符
-- 隐藏 60 个 IDE 工具（`HIDDEN_IDE_TOOL_SUFFIXES`），包括 VCS、Router、Debugger、Dev Kit、Inspection、
+- 隐藏 60 个 IDE 工具（`HIDDEN_IDE_TOOL_SUFFIXES`，通过 `ctx.tool.transform` 从注册表删除，Code Mode 的 catalog 随之消失），包括 VCS、Router、Debugger、Dev Kit、Inspection、
   解释器环境、IDE 终端、数据库、文件搜索、建文件、`execute_run_configuration`、`get_project_env`、
   `get_ssh_servers` / `sync_deployments`
 - 14 条工具描述覆盖；参数接管：`rebuild` / `include_external` 删除，`list_directory_tree.maxDepth` 抬到至少 50

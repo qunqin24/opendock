@@ -1,15 +1,17 @@
 # opencode-runway
 
-`opencode-runway` adds a button to the session header of OpenCode Desktop. It shows how long the session has been open and how much of your subscription quota is left for the model you are using.
+`opencode-runway` adds a button to the session header of OpenCode Desktop. It shows how much of your subscription quota you have used for the model you are using.
 
-The quota follows the model selected in the composer. With a ChatGPT model it shows your ChatGPT plan, and with a Claude model it shows your Claude plan. For a model that does not run on a subscription (an API key, for example), only the session age is shown.
+The quota follows the model selected in the composer. With a ChatGPT model it shows your ChatGPT plan, and with a Claude model it shows your Claude plan. For a model that does not run on a subscription (an API key, for example), the button shows only its icon and the panel says there is no quota to show.
 
 ## What it shows
 
-- The session age and the weekly quota in the button, for example `1d 9h · GPT 30%`.
+- The weekly quota in the button, for example `GPT 30%`. When the last reading is older than 15 minutes the percentage is dimmed.
 - In the panel, the 5-hour and weekly windows with a bar, the time until each one resets, and the reset date.
+- A marker on each bar showing where you would be if you spent the window evenly.
 - A warning color from 80% used and a danger color from 95%.
-- A switch for showing percentage used or remaining. The choice is stored.
+- Alerts when a window passes 80% or 95%, and when a window you had used up resets.
+- A Runway page in Settings with a switch for showing percentage used or remaining and another for the alerts. The choices are stored.
 
 ## Requirements
 
@@ -54,7 +56,7 @@ A reading appears after the first reply from that provider. Readings older than 
 ## Limits
 
 - The data reflects the last response from each provider. Usage from other apps shows up only after your next reply here.
-- Only the built-in local OpenCode server is read. Remote servers show the session age only.
+- Only the built-in local OpenCode server is read. Remote servers show no quota.
 - The 5-hour window can be absent: some plans report only a weekly limit.
 
 ## Development

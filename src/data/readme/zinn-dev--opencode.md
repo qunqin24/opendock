@@ -14,7 +14,7 @@ A kanban workflow in the terminal.
 npm i -g @zinn-dev/cli
 ```
 
-Requires [Node.js](https://nodejs.org/) 24.15.0 or newer. See [Install](https://zinn.sh/docs/installation) for setup options, upgrading, and uninstalling.
+Requires [Node.js](https://nodejs.org/) 24.16.0 or newer. See [Install](https://zinn.sh/docs/installation) for setup options, upgrading, and uninstalling.
 
 ## Quick start
 
@@ -45,7 +45,7 @@ bun run test:node
 bun run test:release
 ```
 
-`bun run test:release` runs the build and package checks, which need pnpm, Git, and Node.js 24.15.0 or newer on `PATH`. The [website](docs/README.md) has its own checks.
+`bun run test:release` runs the build and package checks, which need pnpm, Git, and Node.js 24.16.0 or newer on `PATH`. The [website](docs/README.md) has its own checks.
 
 Seed and use the isolated `.zinn-dev` database:
 

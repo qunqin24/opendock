@@ -47,10 +47,12 @@ npx -y @dibs.ai/dibs --help
 | `edit <id> [--name n] [--description d] [--blocked-by a,b] [--human u]` | Edit a task; `--human ""` clears the human |
 | `import <file>`, `export [file]` | Read or write todo.txt |
 | `sync` | Sync with the adapters enabled in config; an adapter that another process is syncing prints `skipped` and is not waited for |
-| `link <id>`, `resolve <url>` | Make or follow a `dibs://<project-id>/<task-id>` link |
+| `link <id>`, `resolve <url>` | Make or follow a `dibs://<project-id>/<task-id>` link; `resolve` also accepts the `[name](dibs://...)` Markdown that `link` prints |
 | `panel [current\|project\|completed] [--mine a,b]` | Print the task panel |
 | `mcp` | Serve the task tools over MCP (stdio) |
 | `scope project\|global`, `migrate .dibs\|.agents/dibs` | Move the store (see [Storage](#storage)) |
+
+To tie code or docs to a task, put the link in a one-line comment with a reason: `// @ref dibs://<project-id>/<task-id> - waits on the retry fix`. `dibs doctor` scans git-tracked files for `dibs://` links and warns about any link whose project or task is gone, whose project moved, or whose task is completed.
 
 Every command takes `--global` (use this project's store under `~/.dibs/projects/`) and `--json`. `--agent <host>` selects the host for init setup and doctor checks without changing `DIBS_AGENT` creator identity. Ids accept a unique prefix: `start a1b` works when only one id starts with `a1b`.
 

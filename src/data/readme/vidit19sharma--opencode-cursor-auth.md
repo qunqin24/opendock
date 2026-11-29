@@ -10,7 +10,7 @@ The plugin bridges opencode's OpenAI-style chat requests to the official [`@curs
 - **In-process bridge** — no local HTTP proxy, no port to collide on, no extra daemon
 - **Full tool loop** — opencode's native tools (read, edit, bash, MCP, …) work end-to-end via a held-run bridge: one Cursor run spans the whole tool exchange. Cursor's own built-in tools are disabled, so the model can only act through opencode
 - **Thinking blocks** — Cursor reasoning streams into opencode as proper thinking blocks (`reasoning_content`)
-- **Images** — attachments in a message are forwarded to Cursor (every model is advertised as image-capable; a model that cannot take images answers with Cursor's own error)
+- **Images** — attachments in a message are forwarded to Cursor, and an image a tool returns (e.g. `read` on a screenshot) is delivered inside that tool's result on the same run (every model is advertised as image-capable; a model that cannot take images answers with Cursor's own error)
 - **Session resume** — conversations map to native Cursor agents (`Agent.resume`), in-memory and persisted to disk for 7 days, scoped per opencode session so parallel sub-agents never share an agent
 - **System prompts** — delivered via `AGENTS.md` in a per-session workspace (the `--system-prompt` flag is server-gated by Cursor)
 - **Dynamic model list with variants** — fetched live from `Cursor.models.list()`, cached 24h; one id per model, with every reasoning-effort / thinking / fast / context variant on opencode's Ctrl+T variant picker
@@ -18,14 +18,14 @@ The plugin bridges opencode's OpenAI-style chat requests to the official [`@curs
 - **Real error statuses** — 400 / 401 / 402 / 403 / 409 / 429 / 502 instead of a 200 stream carrying an error
 - **Cancellation** — Esc or a sub-agent timeout cancels the Cursor run and closes the agent
 - **Concurrency cap and retry** — at most 4 Cursor runs at once (configurable); transient failures retried before the first byte
-- **Usage** — prompt, completion, cached-read, and reasoning tokens reported to opencode
+- **Usage** — prompt, completion, cached-read, and reasoning tokens of the last model call reported to opencode, so the context indicator and auto-compaction see the real prompt size
 - **Zero cost display** — models are marked cost-free since you're on subscription billing
 
 ## Requirements
 
 - Node >= 22.13 (opencode runs the plugin on its bundled Bun; Node is needed for the `npx` CLI)
-- opencode >= 1.19. Older versions lack the `chat.headers` hook and `session.status` events: sessions fall back to content-hash keys and a long tool call is cut off after 10 minutes.
-- A Cursor plan that includes agent usage
+- opencode >= 1.19 (1.x line) or >= 2.3 (2.x line, the new plugin API). On 1.x older than 1.19 the `chat.headers` hook and `session.status` events are missing: sessions fall back to content-hash keys and a long tool call is cut off after 10 minutes.
+- A paid Cursor plan. The free tier cannot use Cursor's agent API: every request fails with `402 Cloud Agent is not available for free users`.
 
 ## Install
 
@@ -109,6 +109,8 @@ rm -rf ~/.cache/opencode/packages/@vidit19sharma/opencode-cursor-auth@*
 
 **Pinning / rollback.** `"plugin": ["@vidit19sharma/opencode-cursor-auth@0.4.1"]` pins a version; `@latest` floats but is only resolved on first install (hence `update`). To roll back, change the pin, run `update`, restart opencode.
 
+**Pre-releases.** `"plugin": ["@vidit19sharma/opencode-cursor-auth@next"]` opts into the newest pre-release (changes that passed the offline suites but not yet a real-account e2e run). `latest` only ever points at an e2e-verified version.
+
 ## Models
 
 ```sh
@@ -162,6 +164,8 @@ opencode ──(OpenAI chat JSON)──> plugin fetch() ──> @cursor/sdk Agen
          <─(SSE stream)────────  bridge  <──(typed deltas: text / thinking / tool calls)
 ```
 
+One package serves both plugin APIs: opencode 1.x calls the entry's `server()` (V1 hooks, in-process `fetch`), 2.x calls `setup()` (provider + integration + `model.request` hook pointing at a 127.0.0.1 listener). The bridge behind them is the same code.
+
 - opencode calls the provider's `fetch` — the plugin intercepts it in-process; `http://cursor.local/v1` is a dummy URL that never resolves.
 - Each opencode tool is registered as a Cursor **custom tool** whose `execute()` parks a promise, emits an OpenAI `tool_calls` chunk, and resumes the *same* Cursor run when opencode sends the tool result back.
 - Each opencode session + agent (sent as headers via the `chat.headers` hook) maps to one Cursor agent ID, so follow-up turns use `Agent.resume` instead of replaying history — across restarts too. A hash of the non-system messages detects a diverged history (revert, edit) and starts a fresh agent. The map persists at `~/.cache/opencode-cursor-auth/sessions.json`; expired workspaces are swept at load and released when opencode deletes the session.
@@ -208,6 +212,7 @@ The e2e suite covers plain streaming, a full tool loop on one held run, in-memor
 - `limit.context` is per model, not per variant: picking a smaller-context variant (e.g. gpt-5.5 `272k`) keeps the base model's 1M limit in opencode's context indicator and auto-compaction.
 - A run parked waiting for a tool result is released after 10 minutes of silence from opencode; while opencode reports the session busy or retrying it is kept, up to a hard cap of exactly 2 hours. A tool result arriving later still works: the conversation is replayed into a fresh Cursor agent.
 - Usage/rate limits are whatever your Cursor plan enforces — the plugin adds none beyond the concurrency cap.
+- On opencode 2.x the provider cannot be given an in-process `fetch`, so the plugin listens on a random 127.0.0.1 port for the lifetime of the process (per-process bearer token, closed on unload). On 1.x everything stays in-process.
 
 ## License
 

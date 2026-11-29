@@ -36,8 +36,9 @@ takes about 10 ms per query. A fact keeps where and when it was learnt and where
 every repository are searched: what you learnt in one project is found in another. On equal scores a fact of the
 current host comes first, then one learnt in the session's project, then a global one; no fact is excluded, because
 working on a server from a laptop is normal. An uppercase
-ticket key such as `PROJ-1234`, `#123` or `!45` is kept as one exact term, so a query naming it finds that ticket
-and not another number; bare numbers, ports and versions are still left out of the index. A versioned name such as
+ticket key such as `PROJ-1234`, `#123` or `!45` is kept as one exact term. Versions (`v8.16.43`), dates
+(`2026-10-19`), numeric addresses and numeric IP:port pairs (`192.0.2.8:48131`) are exact terms by default.
+A standalone number (`48131`) or the port in `localhost:48131` is not an exact term. A versioned name such as
 `PostgreSQL-16` is not a ticket: it keeps `PostgreSQL` and drops `16`.
 
 The base can live in a git repository and be synced between machines; memcue ships a merge driver for it. Or one
@@ -58,13 +59,15 @@ not yet run for long in daily work.
 
 ## Compatibility
 
-This release candidate is `0.41.0`; the fact-base schema is **9**. Upgrading from 0.40.11 keeps existing fact history,
+This release candidate is `0.41.2`; the fact-base schema is **9**. Upgrading from 0.40.11 keeps existing fact history,
 but older writers can lose the new retirement reason. Stop external Dream schedules, back up the base, and update
 the sync server before replicas and writers. See [Removing Dream](#removing-dream) for rollout and rollback risks.
 All versioned plugin manifests carry the same release version.
 
 | memcue | schema | Claude Code plugin | DSH plugin | Hermes plugin |
 |---|---|---|---|---|
+| 0.41.2 | 9 | 0.41.2 | 0.41.2 (`dsh >=0.2.0-rc.2 <0.3.0`) | 0.41.2 (`hermes-agent` >=0.17.0) |
+| 0.41.1 | 9 | 0.41.1 | 0.41.1 (`dsh >=0.2.0-rc.2 <0.3.0`) | 0.41.1 (`hermes-agent` >=0.17.0) |
 | 0.41.0 | 9 | 0.41.0 | 0.41.0 (`dsh >=0.2.0-rc.2 <0.3.0`) | 0.41.0 (`hermes-agent` >=0.17.0) |
 | 0.40.11 | 9 | 0.40.11 | 0.40.11 (`dsh >=0.2.0-rc.2 <0.3.0`) | 0.40.11 (`hermes-agent` >=0.17.0) |
 | 0.40.10 | 9 | 0.40.10 | 0.40.10 (`dsh >=0.2.0-rc.2 <0.3.0`) | 0.40.10 (`hermes-agent` >=0.17.0) |
@@ -336,6 +339,21 @@ fact's `scope`, so a fact from the shelf can be told from the rest, and prints o
 included (#453); the Hermes and DSH plugins read both it and the bare array of an older binary.
 
 ## Upgrade
+
+### 0.41.2: clearer CLI help and more reliable tests
+
+- Search help distinguishes numeric IP:port terms from standalone ports (#843).
+- History and migration help describe current-version-only retention on remote backends (#844).
+- Helper socket fixtures work with long Linux temporary paths, and the PostgreSQL stale-write regression checks the current row (#845, #846).
+- No schema or runtime behavior changes; upgrading from 0.41.1 requires no migration.
+
+### 0.41.1: consistent recall and safer Hermes context
+
+- Hermes saves verified, reusable repository pitfalls while it has direct tool evidence (#834).
+- Hermes preserves user-authored text that looks like a context frame (#836).
+- Integrations use a conditional lookup rule: search when earlier context can change the next step (#837).
+- Automatic pitfall delivery remains complete and uncached; see [the benchmark](docs/research/hermes-snapshot-cost-831.md).
+- Upgrading from 0.40.x still requires the [Dream removal rollout order](#removing-dream).
 
 ### 0.41.0: working-model memory replaces Dream (#823)
 
@@ -1494,7 +1512,7 @@ Only explicit note migration calls a model. Search and direct writes make no inf
 | `MEMCUE_HOST` | name of this machine for fact scope and the search tie-break; set it where the host name is unstable, such as a container | `os.Hostname()` |
 | `MEMCUE_SEARCH_LOG` | `1` logs every search and the facts it found; the log keeps the query | off |
 | `MEMCUE_CALLER` | name of the hook or plugin that runs a search, recorded as `caller` in `search.log` | unset |
-| `MEMCUE_NUMBER_TERMS` | versions, dates, ports and addresses are indexed as one exact term (`1.27` becomes `nm1x27`, which never matches `1.20`), so a query that names a version finds the fact naming it: 0 of 11 version-shaped prompts before, 10 of 11 after, no change on 26 ordinary questions ([docs/research/number-terms-2026-10.md](docs/research/number-terms-2026-10.md)); `0` keeps the old word-only index, and a base indexed word-only is rebuilt on the first open without it | on |
+| `MEMCUE_NUMBER_TERMS` | versions, dates, numeric addresses and numeric IP:port pairs are indexed as exact terms (`1.27` never matches `1.20` as a numeric term); a standalone port or a port after a hostname is not an exact term. `0` keeps the old word-only index, and a base indexed word-only is rebuilt on the first open without it. See [the measurement](docs/research/number-terms-2026-10.md). | on |
 | `MEMCUE_EVENT_TTL_DAYS` | days a fact of `kind: event` stays recalled; `0` keeps event facts without an expiry | `7` |
 | `MEMCUE_MEMORY_DIR` | directory of the built-in memory notes `memcue notes` reads | `$CLAUDE_CONFIG_DIR/memory` |
 | `XDG_STATE_HOME` | where `memcue/search.log` is kept | `~/.local/state` |

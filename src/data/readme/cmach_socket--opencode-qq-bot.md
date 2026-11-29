@@ -119,27 +119,28 @@ NapCat 连接断开后机器人就不再响应。根治办法是在 `opencode.js
 
 模型只能操作当前会话绑定的群聊或私聊，工具都带 `qq_` 前缀：
 
-| 工具                       | 说明                                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| `qq_request_reply`         | 申请本轮的回复权限，必须说明为什么要回复；权限只在本轮有效                                  |
-| `qq_send_message`          | 发消息。`content` 文本，`reply=false` 表示已读不回，`unlimit_length=true` 解除长度告警      |
-| `qq_send_image`            | 发图片，`file` 传路径或 URL，`base64` 传 `base64://` 数据                                   |
-| `qq_send_record`           | 发语音                                                                                      |
-| `qq_send_sticker`          | 发收藏表情（表情包），`id` 填收藏表情编号，编号见 `qq_favorite_list` 或 `/emoji-label list` |
-| `qq_favorite_list`         | 列收藏表情（表情包）的编号与标签                                                            |
-| `qq_collect_sticker`       | 收藏聊天里最近收到的动画表情，`description` 填中文名字（最多 12 个字，只用文字和数字）      |
-| `qq_send_forward`          | 发合并转发，`nodes` 为节点列表                                                              |
-| `qq_send_poke`             | 戳一戳                                                                                      |
-| `qq_delete_message`        | 撤回机器人自己发送过的消息                                                                  |
-| `qq_get_group_member_info` | 查用户资料：群聊返回群名片与昵称，私聊返回昵称                                              |
-| `qq_fetch_ptt_text`        | 转写当前聊天最近收到的语音                                                                  |
-| `qq_get_login_info`        | 机器人自己的 QQ 号与昵称（要求当前会话已绑定 QQ 聊天）                                      |
-| `qq_send_file`             | 发文件，`file` 传路径，只能发白名单目录里的普通文件；member / proactive 只能取媒体目录      |
-| `qq_diary_write`           | 写日记，`content` 正文，`date` 省略即今天，`title` 标题；仅 owner 私聊                      |
-| `qq_diary_read`            | 读日记，`date` 省略即最近一篇；仅 owner 私聊                                                |
-| `qq_diary_list`            | 列日记，`days` 默认最近 7 篇，只列日期与标题；仅 owner 私聊                                 |
+| 工具                       | 说明                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `qq_request_reply`         | 申请本轮的回复权限，必须说明为什么要回复；权限只在本轮有效                                                     |
+| `qq_send_message`          | 发消息。`content` 文本列表，一条内容发一条消息，`reply=false` 表示已读不回，`unlimit_length=true` 解除长度告警 |
+| `qq_send_image`            | 发图片，`file` 传路径或 URL 列表，`base64` 传 `base64://` 数据列表，一条一个                                   |
+| `qq_send_record`           | 发语音，`file` 传路径、URL 或 `base64://` 数据列表，一条一个                                                   |
+| `qq_send_sticker`          | 发收藏表情（表情包），`id` 填收藏表情编号列表，编号见 `qq_favorite_list` 或 `/emoji-label list`                |
+| `qq_favorite_list`         | 列收藏表情（表情包）的编号与标签                                                                               |
+| `qq_collect_sticker`       | 收藏聊天里最近收到的动画表情，`description` 填中文名字（最多 12 个字，只用文字和数字）                         |
+| `qq_send_forward`          | 发合并转发，`nodes` 为节点列表                                                                                 |
+| `qq_send_poke`             | 戳一戳                                                                                                         |
+| `qq_delete_message`        | 撤回机器人自己发送过的消息                                                                                     |
+| `qq_get_group_member_info` | 查用户资料：群聊返回群名片与昵称，私聊返回昵称                                                                 |
+| `qq_fetch_ptt_text`        | 转写当前聊天最近收到的语音                                                                                     |
+| `qq_get_login_info`        | 机器人自己的 QQ 号与昵称（要求当前会话已绑定 QQ 聊天）                                                         |
+| `qq_send_file`             | 发文件，`file` 传路径列表，只能发白名单目录里的普通文件；member / proactive 只能取媒体目录                     |
+| `qq_diary_write`           | 写日记，`content` 正文，`date` 省略即今天，`title` 标题；仅 owner 私聊                                         |
+| `qq_diary_read`            | 读日记，`date` 省略即最近一篇；仅 owner 私聊                                                                   |
+| `qq_diary_list`            | 列日记，`days` 默认最近 7 篇，只列日期与标题；仅 owner 私聊                                                    |
 
 发送类工具（消息、图片、语音、收藏表情、转发、戳一戳）成功后都算本轮已回复，不会再触发补发提醒。
+要分多条发，把多条内容放进同一次调用的列表参数里（`content` / `file` / `id` 都是列表），一次发完。
 连续调用发送类工具会被拒绝，中间调用任意其它工具后即可再次发送。
 工具只在当前聊天配置仍启用、且会话正处理 QQ 消息轮次时可用。
 

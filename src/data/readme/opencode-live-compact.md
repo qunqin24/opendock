@@ -16,6 +16,14 @@ Long coding sessions accumulate file reads, command output, and intermediate exp
 
 **The problem: waiting until the context window is nearly full lets unnecessary history pile up, then interrupts work with a large compaction.** Live Compact aims to keep that growth under control throughout the conversation, making small, safe reductions after completed turns. Don't wait until the window is full to start compacting.
 
+## Terminal context and recall
+
+![OpenCode terminal showing context usage before and after a cut, followed by a recall in progress and its result.](https://raw.githubusercontent.com/Haoming9527/opencode-live-compact/v0.2.0/docs/assets/terminal-demo.gif)
+
+The bar above the prompt shows how much of the selected model’s context is in use. After a cut, `~` marks an estimate until OpenCode reports fresh usage. When the model calls `live_compact_recall`, the indicator shows the lookup and how many characters came back, or why it failed.
+
+Diagnostic cards keep Node TAP test counts and complete failure blocks. For plain TypeScript compiler output, they keep each reported error code, exact text, and file location when present. If a failure cannot be accounted for or its details won’t fit, Live Compact keeps the full result.
+
 ## How it works
 
 ```mermaid
@@ -43,7 +51,7 @@ The goal is **lower context growth with useful prompt-cache reuse**. Editing a s
 
 - User requirements, system instructions, active or interrupted work, and recent tool rounds.
 - Reasoning, tool-call arguments, identifiers, and valid call/result relationships.
-- Unsupported or ambiguous output, diagnostics, existing checkpoints, and their active recovery references.
+- Unsupported or ambiguous output, failure details, existing checkpoints, and their active recovery references.
 
 OpenCode's automatic compaction stays enabled. The plugin can resume after native compaction. Switching provider or model uses OpenCode's fallback to original history.
 
