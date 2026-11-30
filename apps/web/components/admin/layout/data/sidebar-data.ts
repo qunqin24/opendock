@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Download, LayoutDashboard, ListChecks, Package, ScrollText, Settings, Sparkles } from 'lucide-react'
+import { DatabaseZap, Download, LayoutDashboard, ListChecks, Package, ScrollText, Settings, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { jevStatusQueryOptions } from '@/lib/admin/admin-api'
 import { type SidebarData } from '../types'
@@ -20,6 +20,7 @@ export function useSidebarData(): SidebarData {
           { title: t('review'), url: '/admin/review', icon: ListChecks, badge: waiting > 0 ? String(waiting) : undefined },
           { title: t('jev'), url: '/admin/jev', icon: Sparkles },
           { title: t('jevLog'), url: '/admin/jev/log', icon: ScrollText },
+          { title: t('refresh'), url: '/admin/data', icon: DatabaseZap },
           { title: t('installs'), url: '/admin/installs', icon: Download },
           { title: t('settings'), url: '/admin/settings/account', icon: Settings },
         ],

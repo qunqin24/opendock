@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutGrid, List, Monitor, SlidersHorizontal, X } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CatIcon, HealthMark } from '@/components/icons';
@@ -7,7 +7,7 @@ import { PluginListItem } from '@/components/plugin-list-item';
 import { SortSelect } from '@/components/sort-select';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { getCategories, getCategory, getPlugins, searchPluginsDetailed, type SortKey } from '@/lib/data';
+import { dataVersion, getCategories, getCategory, getPlugins, isDesktop, searchPluginsDetailed, type CompatFilter, type SortKey } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
 import { categoryLabel } from '@/lib/localize';
 import { alternates } from '@/lib/seo';
@@ -27,28 +27,35 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t('metaTitle'), alternates: alternates(locale, '/plugins') };
 }
 
-let compatCounts: { v2: number; v1: number; maintained: number } | null = null;
+// Recounted whenever the data changes (a refresh, an admin override).
+let compatCounts: { version: number; v2: number; v1: number; desktop: number; maintained: number } | null = null;
 function counts() {
-  if (!compatCounts) {
+  if (!compatCounts || compatCounts.version !== dataVersion()) {
     const all = getPlugins();
     compatCounts = {
+      version: dataVersion(),
       v2: all.filter((p) => p.opencode === 'v2' || p.opencode === 'both').length,
       v1: all.filter((p) => p.opencode === 'v1' || p.opencode === 'both').length,
+      desktop: all.filter(isDesktop).length,
       maintained: all.filter((p) => p.healthLevel === 'ok').length,
     };
   }
   return compatCounts;
 }
 
+const COMPAT_FILTERS: CompatFilter[] = ['v2', 'v1', 'desktop'];
+
 export default async function PluginsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   await syncOverrides();
   const t = await getTranslations('list');
+  const common = await getTranslations('common');
   const sp = await searchParams;
   const q = one(sp.q);
   const category = one(sp.category);
-  const compat = one(sp.compat) === 'v1' || one(sp.compat) === 'v2' ? (one(sp.compat) as 'v1' | 'v2') : undefined;
+  // `opencode` is the legacy site's name for this parameter; old shared links keep working.
+  const compat = COMPAT_FILTERS.find((c) => c === (one(sp.compat) ?? one(sp.opencode)));
   const maintained = one(sp.maintained) === '1' ? '1' : undefined;
   const sort = SORT_IDS.find((s) => s === one(sp.sort));
   const view = one(sp.view) === 'list' ? 'list' : undefined;
@@ -105,10 +112,19 @@ export default async function PluginsPage({ params, searchParams }: Props) {
       <div>
         <p className={heading}>{t('opencode')}</p>
         <ul className="mt-2 grid gap-0.5">
-          {([['v2', t('worksOnV2'), n.v2], ['v1', t('worksOnV1'), n.v1]] as const).map(([id, label, total]) => (
+          {([['v2', t('worksOnV2'), n.v2], ['v1', t('worksOnV1'), n.v1], ['desktop', t('worksOnDesktop'), n.desktop]] as const).map(([id, label, total]) => (
             <li key={id}>
-              <Link href={toggle({ compat: compat === id ? undefined : id })} aria-current={compat === id ? 'true' : undefined} className={item(compat === id)}>
-                <span className="grid size-4 place-items-center font-[family-name:var(--font-site-mono)] text-[10px] font-semibold">{id.toUpperCase()}</span>
+              <Link
+                href={toggle({ compat: compat === id ? undefined : id })}
+                aria-current={compat === id ? 'true' : undefined}
+                className={item(compat === id)}
+                title={id === 'desktop' ? common('desktopTitle') : undefined}
+              >
+                {id === 'desktop' ? (
+                  <Monitor aria-hidden strokeWidth={1.75} className="size-4" />
+                ) : (
+                  <span className="grid size-4 place-items-center font-[family-name:var(--font-site-mono)] text-[10px] font-semibold">{id.toUpperCase()}</span>
+                )}
                 <span>{label}</span>
                 <span className={count(compat === id)}>{num(total)}</span>
               </Link>
@@ -134,7 +150,7 @@ export default async function PluginsPage({ params, searchParams }: Props) {
   const active = [
     q && { label: `“${q}”`, clear: toggle({ q: undefined }) },
     current && { label: categoryLabel(current, locale), clear: toggle({ category: undefined }) },
-    compat && { label: `OpenCode ${compat.toUpperCase()}`, clear: toggle({ compat: undefined }) },
+    compat && { label: compat === 'desktop' ? t('worksOnDesktop') : `OpenCode ${compat.toUpperCase()}`, clear: toggle({ compat: undefined }) },
     maintained && { label: t('maintained'), clear: toggle({ maintained: undefined }) },
   ].filter((x): x is { label: string; clear: string } => Boolean(x));
 

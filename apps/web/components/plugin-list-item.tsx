@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { getCategory, type Plugin } from '@/lib/data';
+import { getCategory, isDesktop, type Plugin } from '@/lib/data';
 import { COMPAT_LABEL, formatRelative } from '@/lib/format';
 import { categoryLabel, pluginDescription } from '@/lib/localize';
 import { CatIcon, Downloads, HealthMark, Stars } from './icons';
@@ -28,6 +28,7 @@ export function PluginListItem({ p }: { p: Plugin }) {
             <Stars n={p.starsCredited} />
             <span title={t('lastPushTitle')}>{formatRelative(p.pushedAt, locale)}</span>
             {p.opencode && <span title={t('compatTitle')}>{t('opencode', { versions: COMPAT_LABEL[p.opencode] })}</span>}
+            {isDesktop(p) && <span title={t('desktopTitle')}>{t('desktop')}</span>}
             <HealthMark level={p.healthLevel} withLabel className="size-3" />
           </span>
         </span>

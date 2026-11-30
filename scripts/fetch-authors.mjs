@@ -3,12 +3,12 @@
 // existing file and exits 0 so the daily refresh never fails because of this.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { graphql } from './lib/http.mjs';
+import { SNAPSHOT_DIR } from './lib/paths.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const pluginsFile = path.join(root, 'src/data/plugins.json');
-const outFile = path.join(root, 'src/data/authors.json');
+// The repo's src/data, or OPENDOCK_HOME / OPENDOCK_DATA_DIR on a server (scripts/lib/paths.mjs).
+const pluginsFile = path.join(SNAPSHOT_DIR, 'plugins.json');
+const outFile = path.join(SNAPSHOT_DIR, 'authors.json');
 const BATCH = 100;
 
 const clean = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);

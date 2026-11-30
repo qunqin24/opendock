@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { getCategory, type Plugin } from '@/lib/data';
+import { getCategory, isDesktop, type Plugin } from '@/lib/data';
 import { formatCount, formatNumber } from '@/lib/format';
 import { categoryLabel, pluginDescription } from '@/lib/localize';
 import { CatIcon } from './icons';
@@ -28,6 +28,7 @@ export function PluginCard({ p }: { p: Plugin }) {
             title={t('downloadsTitle', { count: formatNumber(p.downloadsMonth, locale) })}
           >
             {t('downloadsPerMonth', { count: formatCount(p.downloadsMonth, locale) })}
+            {isDesktop(p) && <span title={t('desktopTitle')}> · {t('desktop')}</span>}
           </span>
         </span>
       </Link>

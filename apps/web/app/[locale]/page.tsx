@@ -2,7 +2,9 @@ import { ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CatIcon } from '@/components/icons';
+import { InstallBox } from '@/components/install-box';
 import { Link } from '@/i18n/navigation';
+import { MCP_SNIPPETS } from '@/lib/mcp';
 import type { Locale } from '@/i18n/routing';
 import { getCategories, getCategory, getMeta, getPlugins, getTrending, type Plugin } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
@@ -119,6 +121,37 @@ export default async function HomePage({ params }: Props) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section id="mcp" aria-labelledby="mcp-title" className="mx-auto mt-20 max-w-6xl scroll-mt-24 px-5 sm:px-6">
+        <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] md:gap-12">
+          <div>
+            <p className="text-sm text-[var(--faint)]">{t('mcpLabel')}</p>
+            <h2 id="mcp-title" className="mt-2 text-[clamp(1.6rem,3vw,2rem)] leading-tight font-semibold tracking-[-0.03em]">{t('mcpTitle')}</h2>
+            <p className="mt-3 max-w-xl text-[15px] text-[var(--muted)]">{t('mcpBody', { count: formatNumber(meta.total, locale) })}</p>
+            <p className="mt-6 text-sm text-[var(--faint)]">{t('mcpAsk')}</p>
+            <ul className="mt-2 grid gap-2 text-[15px]">
+              {(['memory', 'install', 'compare'] as const).map((k) => (
+                <li key={k} className="flex gap-2">
+                  <span aria-hidden className="text-[var(--faint)]">›</span>
+                  {t(`mcpExample.${k}`)}
+                </li>
+              ))}
+            </ul>
+            <Link href="/about#mcp" className="mt-6 inline-flex items-center gap-1 text-[15px] font-medium hover:underline hover:underline-offset-4">
+              {t('mcpMore')} <ChevronRight aria-hidden strokeWidth={2} className="size-4" />
+            </Link>
+          </div>
+          <InstallBox
+            title={t('mcpConnect')}
+            note={null}
+            options={[
+              { id: 'opencode', label: 'OpenCode', where: 'opencode.json', hint: t('mcpHint.opencode'), code: MCP_SNIPPETS.opencode },
+              { id: 'claude', label: 'Claude Code', where: 'terminal', hint: t('mcpHint.claude'), code: MCP_SNIPPETS.claude },
+              { id: 'endpoint', label: t('mcpEndpoint'), where: 'URL', hint: t('mcpHint.endpoint'), code: MCP_SNIPPETS.endpoint },
+            ]}
+          />
+        </div>
       </section>
 
       <section id="dock" aria-labelledby="dock-title" className="mx-auto mt-20 max-w-6xl scroll-mt-24 px-5 sm:px-6">

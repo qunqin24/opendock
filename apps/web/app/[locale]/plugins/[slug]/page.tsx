@@ -9,7 +9,7 @@ import { ReadmeCollapse } from '@/components/readme-collapse';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { authorHref } from '@/lib/authors';
-import { getCategory, getLocalizedReadme, getPlugin, getPlugins, getVersions, type HealthLevel, type Plugin } from '@/lib/data';
+import { getCategory, getLocalizedReadme, getPlugin, getPlugins, getVersions, isDesktop, type HealthLevel, type Plugin } from '@/lib/data';
 import { COMPAT_LABEL, formatCount, formatDate, formatNumber, formatRelative } from '@/lib/format';
 import { installOptions } from '@/lib/install';
 import { categoryLabel, pluginDescription } from '@/lib/localize';
@@ -113,7 +113,10 @@ export default async function PluginPage({ params, searchParams }: Props) {
     [t('created'), rel(p.createdAt)],
     [t('downloads'), t('downloadsValue', { count: formatCount(p.downloadsMonth, locale) })],
     [t('stars'), p.starsInherited ? t('starsShared', { count: formatCount(p.stars, locale) }) : formatCount(p.stars, locale)],
-    [t('worksWith'), p.opencode ? common('opencode', { versions: COMPAT_LABEL[p.opencode] }) : t('notStated')],
+    [
+      t('worksWith'),
+      [p.opencode ? common('opencode', { versions: COMPAT_LABEL[p.opencode] }) : t('notStated'), isDesktop(p) && common('desktop')].filter(Boolean).join(' · '),
+    ],
     [t('license'), p.license ?? t('none')],
   ];
 

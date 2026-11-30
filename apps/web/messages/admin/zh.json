@@ -10,7 +10,8 @@
     "appearance": "外观",
     "jev": "自动分类",
     "review": "复审",
-    "jevLog": "Jev 记录"
+    "jevLog": "Jev 记录",
+    "refresh": "数据刷新"
   },
   "common": {
     "appName": "OpenDock 管理后台",
@@ -77,7 +78,12 @@
       "noSuchRequest": "这条申请已不存在。",
       "requestDecided": "这条申请已经处理过了。",
       "noSuchSubmission": "这条提交已不存在。",
-      "submissionDecided": "这条提交已经处理过了。"
+      "submissionDecided": "这条提交已经处理过了。",
+      "refreshRunning": "已经有一次刷新在运行。",
+      "refreshNotRunning": "当前没有正在运行的刷新。",
+      "refreshHour": "小时必须在 0 到 23 之间。",
+      "refreshMinute": "分钟必须在 0 到 59 之间。",
+      "githubTokenInvalid": "这个 GitHub token 看起来不对。"
     }
   },
   "nav": {
@@ -93,7 +99,8 @@
     "sidebarDescription": "显示移动端侧边栏。",
     "jev": "自动分类",
     "review": "复审",
-    "jevLog": "Jev 记录"
+    "jevLog": "Jev 记录",
+    "refresh": "数据刷新"
   },
   "header": {
     "search": "搜索",
@@ -605,6 +612,75 @@
       "attempts": "请求次数",
       "run": "所属运行",
       "ref": "申请 / 提交"
+    }
+  },
+  "refresh": {
+    "title": "数据刷新",
+    "description": "重新抓取 npm 和 GitHub，重建插件数据。在本服务器上运行，只有整次运行成功后才会替换线上数据。",
+    "trigger": {
+      "schedule": "定时",
+      "manual": "手动"
+    },
+    "step": {
+      "prepare": "准备中",
+      "crawl": "抓取 npm 和 GitHub",
+      "authors": "作者资料",
+      "check": "检查结果",
+      "publish": "发布"
+    },
+    "status": {
+      "running": "运行中",
+      "done": "已完成",
+      "failed": "失败",
+      "cancelled": "已取消",
+      "interrupted": "已中断"
+    },
+    "run": {
+      "title": "最近一次运行",
+      "dataFrom": "网站当前数据生成于{time}。",
+      "runningFor": "{time}开始",
+      "finished": "{time}结束",
+      "summary": "共 {plugins} 个插件（新增 {added}，移除 {removed}），耗时 {duration}。",
+      "error": "错误：{message}",
+      "log": "运行输出",
+      "noOutput": "还没有输出。",
+      "never": "这台服务器上还没有运行过刷新。",
+      "start": "立即刷新",
+      "cancel": "取消",
+      "started": "已开始刷新。",
+      "cancelling": "正在取消，线上数据保持不变。",
+      "duration": "完整跑一次大约 20 分钟。"
+    },
+    "schedule": {
+      "title": "定时",
+      "next": "下次运行：{time}",
+      "off": "每日定时运行已关闭。",
+      "enabled": "每天自动运行",
+      "time": "时间（UTC）",
+      "local": "即你所在时区的 {time}",
+      "translate": "翻译新描述",
+      "translateHint": "通过 Bing 为新插件生成中文描述，尽力而为。",
+      "token": "GitHub token",
+      "tokenPlaceholder": "粘贴 GitHub token",
+      "tokenReplace": "粘贴新的 token 以替换",
+      "tokenSaved": "已保存（{hint}）",
+      "tokenEnv": "正在使用服务器环境变量 GITHUB_TOKEN（{hint}）",
+      "tokenNone": "未设置",
+      "removeToken": "删除已保存的 token",
+      "tokenHint": "用于获取星数、活跃度和 README（GitHub GraphQL）。不勾选任何权限的 token 就够用。只保存在服务器上。",
+      "save": "保存",
+      "saved": "定时设置已保存。",
+      "tokenRemoved": "已删除保存的 token。"
+    },
+    "history": {
+      "title": "运行记录",
+      "started": "开始时间",
+      "trigger": "触发方式",
+      "status": "状态",
+      "plugins": "插件数",
+      "changes": "新增 / 移除",
+      "duration": "耗时",
+      "error": "错误"
     }
   }
 }

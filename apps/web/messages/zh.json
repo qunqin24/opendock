@@ -24,7 +24,8 @@
     "project": "项目",
     "dock": "OpenDock 插件",
     "categoryRequest": "申请修改分类",
-    "submit": "提交插件"
+    "submit": "提交插件",
+    "mcp": "MCP 服务"
   },
   "search": {
     "label": "搜索插件",
@@ -45,7 +46,9 @@
     "by": "作者 {owner}",
     "lastPushTitle": "仓库最近一次推送",
     "compatTitle": "支持的 OpenCode 版本",
-    "opencode": "OpenCode {versions}"
+    "opencode": "OpenCode {versions}",
+    "desktop": "桌面版",
+    "desktopTitle": "为 OpenCode 桌面版提供自己的界面（包含 ./gui-experimental 入口）"
   },
   "health": {
     "ok": "维护中",
@@ -74,7 +77,24 @@
     "dockStatus": "开发中",
     "dockTitle": "在 OpenCode 里直接安装和管理插件",
     "dockBody": "OpenDock 插件把这个目录做成 OpenCode 里的一个面板：搜索、安装、更新、卸载插件，不用再手动改配置文件。",
-    "dockPlanned": "计划中的命令，尚未发布"
+    "dockPlanned": "计划中的命令，尚未发布",
+    "mcpLabel": "MCP 服务 · 已上线",
+    "mcpTitle": "在智能体里直接找插件",
+    "mcpBody": "把 OpenDock 加为 MCP 服务后，OpenCode、Claude Code 或其他 MCP 客户端就能直接搜索这 {count} 个插件，并拿到适合你 OpenCode 版本的安装命令。只读，不需要账号或 key。",
+    "mcpAsk": "接入后可以直接问：",
+    "mcpExample": {
+      "memory": "“帮我找一个支持 OpenCode V2 的记忆插件。”",
+      "install": "“opencode-claude-memory 怎么安装？”",
+      "compare": "“哪些通知类插件用的人最多？”"
+    },
+    "mcpMore": "查看接入方式",
+    "mcpConnect": "接入",
+    "mcpEndpoint": "服务地址",
+    "mcpHint": {
+      "opencode": "加到 opencode.json，OpenCode 会自动连接。",
+      "claude": "在终端里运行。",
+      "endpoint": "其他支持 Streamable HTTP 的 MCP 客户端，填这个地址。"
+    }
   },
   "list": {
     "metaTitle": "插件",
@@ -112,7 +132,8 @@
     "pages": "分页",
     "submitLink": "没找到你的插件？提交收录",
     "emptySubmit": "如果这是你的插件、还没被收录，可以直接提交。",
-    "submitCta": "提交插件"
+    "submitCta": "提交插件",
+    "worksOnDesktop": "OpenCode 桌面版"
   },
   "plugin": {
     "downloadsAMonth": "月下载 {count}",
@@ -252,7 +273,20 @@
     "removeBody": "去掉 <keyword></keyword> 关键词，或者提 issue 申请加入屏蔽名单，下一次更新就会移除。",
     "removeCta": "申请移除",
     "submitCta": "直接提交插件",
-    "categoryCta": "申请修改分类"
+    "categoryCta": "申请修改分类",
+    "mcpTitle": "在智能体里使用 OpenDock",
+    "mcpIntro": "OpenDock 也是一个远程 MCP 服务：你的编码智能体可以直接搜索插件目录、查看插件详情，并拿到适合当前 OpenCode 版本的安装命令。只读，不需要账号或 key。",
+    "mcp": {
+      "endpoint": "服务地址（Streamable HTTP）",
+      "opencode": "OpenCode：加到 opencode.json",
+      "claude": "Claude Code"
+    },
+    "mcpTools": "提供的工具",
+    "mcpTool": {
+      "search_plugins": "按关键词、分类和 OpenCode 版本搜索插件",
+      "get_plugin": "插件详情、安装命令、健康度和 README 开头",
+      "list_categories": "所有分类及各分类的插件数量"
+    }
   },
   "author": {
     "metaDescription": "{login} 的 {count} 个 OpenCode 插件。",

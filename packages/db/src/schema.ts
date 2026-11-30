@@ -224,3 +224,32 @@ export const jevLog = pgTable(
     index('jev_log_run_idx').on(t.runId),
   ],
 );
+
+export const refreshRunStatus = pgEnum('refresh_run_status', ['running', 'done', 'failed', 'cancelled', 'interrupted']);
+
+/**
+ * Data refreshes run by the web app itself (crawl npm + GitHub, rebuild the
+ * snapshot), on its schedule or started from the admin. Replaces the daily
+ * GitHub Actions job once the site is served by this app.
+ */
+export const refreshRuns = pgTable(
+  'refresh_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    status: refreshRunStatus('status').notNull().default('running'),
+    /** 'schedule' or 'manual'. */
+    trigger: text('trigger').notNull(),
+    /** Current step: crawl, authors, publish. */
+    step: text('step'),
+    /** Output of the crawl, capped (see lib/refresh). */
+    log: text('log').notNull().default(''),
+    /** Counts after a successful run: plugins, readmes, categories, changes. */
+    summary: jsonb('summary'),
+    error: text('error'),
+    startedBy: uuid('started_by').references(() => users.id, { onDelete: 'set null' }),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    heartbeatAt: timestamp('heartbeat_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [index('refresh_runs_started_idx').on(t.startedAt)],
+);

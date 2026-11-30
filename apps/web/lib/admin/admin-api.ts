@@ -466,3 +466,72 @@ export function jevLogEntryQueryOptions(id: number | null) {
     staleTime: Infinity,
   })
 }
+
+// ---------------------------------------------------------------- data refresh
+
+export type RefreshSettings = {
+  enabled: boolean
+  hourUtc: number
+  minuteUtc: number
+  translate: boolean
+  hasGithubToken: boolean
+  githubTokenSource: 'settings' | 'env' | null
+  githubTokenHint: string | null
+}
+
+export type RefreshRun = {
+  id: string
+  status: 'running' | 'done' | 'failed' | 'cancelled' | 'interrupted'
+  trigger: 'schedule' | 'manual'
+  step: string | null
+  summary: {
+    plugins?: number
+    previous?: number
+    addedCount?: number
+    removedCount?: number
+    added?: string[]
+    removed?: string[]
+    durationMs?: number
+  } | null
+  error: string | null
+  startedAt: string
+  heartbeatAt: string
+  finishedAt: string | null
+  active: boolean
+}
+
+export type RefreshStatus = {
+  latest: (RefreshRun & { log: string }) | null
+  history: RefreshRun[]
+  settings: RefreshSettings
+  nextRun: string | null
+  dataGeneratedAt: string
+}
+
+export type RefreshSettingsInput = {
+  enabled?: boolean
+  hourUtc?: number
+  minuteUtc?: number
+  translate?: boolean
+  githubToken?: string | null
+}
+
+export const refreshStatusQueryKey = ['admin', 'refresh', 'status'] as const
+
+export const refreshStatusQueryOptions = queryOptions({
+  queryKey: refreshStatusQueryKey,
+  queryFn: () => api<RefreshStatus>('/api/admin/refresh/status'),
+  refetchInterval: (query) => (query.state.data?.latest?.status === 'running' ? 2000 : 60_000),
+})
+
+export function saveRefreshSettings(input: RefreshSettingsInput) {
+  return api<RefreshSettings>('/api/admin/refresh/settings', { method: 'PUT', body: input })
+}
+
+export function startRefresh() {
+  return api<{ id: string }>('/api/admin/refresh/run', { method: 'POST' })
+}
+
+export function cancelRefresh() {
+  return api('/api/admin/refresh/run', { method: 'DELETE' })
+}

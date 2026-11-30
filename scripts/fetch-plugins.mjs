@@ -29,7 +29,6 @@
 import { writeFile, readFile, mkdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { getJSON, graphql, mapLimit } from './lib/http.mjs';
 import { JSONCache } from './lib/cache.mjs';
@@ -41,23 +40,26 @@ import { TranslationCache, translateDescriptions, formatStats } from './lib/desc
 import { findReadmeVariants, guessLang } from './lib/readme-langs.mjs';
 import { detectCompat, detectSurfaces, recentVersions } from './lib/compat.mjs';
 import { fetchNpmReadme } from './lib/npm-readme.mjs';
+import { CACHE_DIR, SNAPSHOT_DIR, STATE_DIR } from './lib/paths.mjs';
 import { JEV_MODEL, jevApiKey, jevCategory, pluginVerdict, runJev } from './lib/jev.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DATA_DIR = path.join(ROOT, 'data');
-const OUT_FILE = path.join(ROOT, 'src', 'data', 'plugins.json');
+// Where things go (scripts/lib/paths.mjs): the repo by default (GitHub
+// Actions, local runs), or OPENDOCK_HOME / OPENDOCK_*_DIR on a server.
+//   SNAPSHOT_DIR  the published snapshot (plugins.json, readme/, details/)
+//   DATA_DIR      inputs and history kept between runs (curated.json, history.json, translations.json)
+const DATA_DIR = STATE_DIR;
+const OUT_FILE = path.join(SNAPSHOT_DIR, 'plugins.json');
 // READMEs are large and only needed on detail pages, so they live as
 // individual files instead of bloating the dataset every page imports.
-const README_DIR = path.join(ROOT, 'src', 'data', 'readme');
+const README_DIR = path.join(SNAPSHOT_DIR, 'readme');
 // Changelog and community data, also per plugin and only read by detail pages.
-const DETAILS_DIR = path.join(ROOT, 'src', 'data', 'details');
+const DETAILS_DIR = path.join(SNAPSHOT_DIR, 'details');
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
 const CURATED_FILE = path.join(DATA_DIR, 'curated.json');
 // Packages Jev judged not to be OpenCode plugins, kept in git for review.
 // To bring one back, set `"isPlugin": true` on it in curated.json.
 const JEV_DROPPED_FILE = path.join(DATA_DIR, 'jev-dropped.json');
 const TRANSLATIONS_FILE = path.join(DATA_DIR, 'translations.json');
-const CACHE_DIR = path.join(ROOT, '.cache');
 
 // `--fresh` bypasses the caches entirely.
 const NO_CACHE = process.argv.includes('--fresh');
@@ -330,15 +332,22 @@ function starsDelta(points, stars, days, today) {
  * Names of packages listed through the site's submission form
  * (GET /api/submissions/accepted). Best effort: the site may be down or
  * still the static build, and the crawl must not depend on it.
- * OPENDOCK_SUBMISSIONS_URL='' turns this off.
+ * The web app's own refresh hands the list over in OPENDOCK_SUBMITTED_FILE
+ * instead; OPENDOCK_SUBMISSIONS_URL='' turns this off.
  */
+const validName = (n) => typeof n === 'string' && /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/.test(n);
+
 async function fetchSubmitted() {
+  if (process.env.OPENDOCK_SUBMITTED_FILE) {
+    const names = await loadJSON(process.env.OPENDOCK_SUBMITTED_FILE, []);
+    return Array.isArray(names) ? names.filter(validName) : [];
+  }
   const url = process.env.OPENDOCK_SUBMISSIONS_URL ?? 'https://www.opendock.net/api/submissions/accepted';
   if (!url) return [];
   try {
     const data = await getJSON(url, { retries: 0, timeoutMs: 15_000 });
     const names = Array.isArray(data?.packages) ? data.packages : [];
-    return names.filter((n) => typeof n === 'string' && /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/.test(n));
+    return names.filter(validName);
   } catch (err) {
     log(`  submitted packages skipped: ${err?.message ?? err}`);
     return [];

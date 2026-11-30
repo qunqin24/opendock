@@ -23,6 +23,13 @@ const REPO = 'https://github.com/qunqin24/opendock';
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 
+/**
+ * Pages without request data (home, about, submit) are prerendered. Rebuild
+ * them at most every 5 minutes so the daily data refresh, admin overrides
+ * and newly listed plugins reach them without a redeploy.
+ */
+export const revalidate = 300;
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -35,6 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { default: t('title'), template: '%s · OpenDock' },
     description: t('description'),
     alternates: alternates(locale as Locale, '/'),
+    openGraph: { siteName: 'OpenDock', type: 'website', images: ['/og.png'] },
+    twitter: { card: 'summary_large_image', images: ['/og.png'] },
   };
 }
 
@@ -72,6 +81,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       title: t('project'),
       links: [
         { href: '/#dock', label: t('dock') },
+        { href: '/about#mcp', label: t('mcp') },
         { href: REPO, label: 'GitHub', external: true },
       ],
     },

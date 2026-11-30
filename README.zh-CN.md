@@ -2,53 +2,46 @@
 
 # OpenDock
 
-**OpenCode 插件目录与排行榜** —— 自动收录、自动排名、自动更新
+**OpenCode 插件目录与排行榜**：自动收录、自动排名、每天更新
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-[opendock.net](https://www.opendock.net) · [提交插件](https://www.opendock.net/submit) · [报告问题](https://github.com/qunqin24/opendock/issues/new)
+[opendock.net](https://www.opendock.net) · [提交插件](https://www.opendock.net/zh/submit) · [报告问题](https://github.com/qunqin24/opendock/issues/new)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)](https://astro.build)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 
 </div>
 
----
+## 它做什么
 
-## 它解决什么问题
+OpenDock 每天从 npm 和 GitHub 重新抓取数据，给 OpenCode 插件排名、标出健康问题，不靠人工维护列表。
 
-现有的 OpenCode 插件发现方式都是人工维护的 awesome-list：更新滞后、无法比较、
-看不出哪些已经废弃。OpenDock 每天从 npm 与 GitHub 重新抓取全量数据，
-给出多维度排名和明确的健康度提示——没有需要人工维护的列表。
-
-- **自动收录插件** —— 来源是 npm 上带 `opencode-plugin` 关键词的全部包
-- **五个排行榜** —— 综合评分、星标、本周飙升、下载量、最新收录
-- **健康度徽章** —— 已归档 / 半年未更新 / 缺少文档 / 无协议
-- **一键安装配置** —— 每个详情页提供可复制的 `opencode.json` 片段
-- **双语站点** —— 中英文界面与 SEO（hreflang、JSON-LD、RSS）
-- **纯静态** —— 无后端、无数据库、无追踪
+- **自动收录**：npm 上带 `opencode-plugin` 关键词的包都会被收录；没有关键词的，作者可以在 `/submit` 提交。
+- **排名和健康度**：按真实使用情况排名（下载量、星数、活跃度、增长），并标出已归档、长期不更新、缺少文档的项目。
+- **安装命令**：每个插件页给出适合它所用 OpenCode 版本的命令或配置（V1、V2、OpenCode 桌面版）。
+- **Jev 分类**：决策模型 Jev 给插件分类，并判断一个包到底是不是 OpenCode 插件；拿不准的交给人工复审。
+- **MCP 服务**：智能体可以通过 `https://www.opendock.net/api/mcp` 直接搜索插件。
+- **中英双语**。
 
 ## 工作原理
 
-```
-npm 全量搜索 ──▶ GitHub 元数据 ──▶ 评分 & 健康度 ──▶ 静态数据集 ──▶ Astro 构建
- (keyword)      (GraphQL 批量)     (score.mjs)      plugins.json    静态页面
-                                        ▲
-                              每日 03:00 UTC 自动重跑
+```text
+npm 搜索 → GitHub 元数据 → 评分、健康度、Jev → 快照（plugins.json、README）→ Next.js 网站
 ```
 
-评分算法、分类规则、健康度判定全部是公开代码，见下方「目录结构」。
+Next.js 服务端每天自己跑一次抓取，整次运行成功后才替换线上快照。人工修正、Jev 的结果、复审决定和作者提交都存在 PostgreSQL 里，在快照之上生效。
 
 ## 技术栈
 
-| | |
+| 方面 | 工具 |
 |---|---|
-| 框架 | Astro 7（静态输出 + ClientRouter 软导航） |
-| 交互 | React 19 island（仅 `/plugins` 与分类页的搜索筛选水合） |
-| 样式 | Tailwind CSS v4 + shadcn/ui 设计令牌 |
-| 搜索 | Fuse.js —— 页内筛选，以及全站 ⌘K 命令面板（索引按需加载） |
-| 部署 | 自托管服务器（Nginx） |
-| 数据刷新 | GitHub Actions 每日 cron |
+| 网站 | Next.js 16（App Router）、React 19、next-intl |
+| 数据库 | PostgreSQL + Drizzle ORM（`packages/db`） |
+| 后台 | `/admin`，基于 shadcn-admin 改造 |
+| 样式 | Tailwind CSS v4、shadcn/ui 设计变量 |
+| 分类 | 通过 OpenCode Go 调用 Jev（`packages/core`） |
+| 数据刷新 | 内置在网站服务端，在 `/admin/data` 设置定时 |
 
 ## 本地开发
 
@@ -57,116 +50,69 @@ pnpm install
 pnpm dev
 ```
 
-数据快照已提交在仓库里，克隆后即可直接起服务，无需任何 token。
-
-### 重新抓取数据
+仓库里带有数据快照，前台不需要任何 token 就能跑起来。后台、复审、作者提交和数据刷新需要 PostgreSQL：把 `DATABASE_URL` 写进 `apps/web/.env.local`。服务启动时会自动执行数据库迁移，第一次启动会创建 `admin` 账号，密码只在服务端日志里打印一次。
 
 ```bash
-pnpm data        # 全量抓取（约 10–20 分钟）
-pnpm data:dev    # 只抓 120 个包，快速验证管线
+pnpm test     # 数据管线和工具函数的测试
+pnpm check    # 类型检查（网站和数据库包）
+pnpm build    # 网站的生产构建
 ```
 
-抓取结果缓存在 `.cache/`（20 小时过期），中断后重跑只补缺失的部分；
-强制全量重抓加 `--fresh`。
+### 刷新数据
 
-下载量是可选增强数据：单次请求最多 10 秒，月/周下载量各有 3 分钟预算。
-超时、限流或部分响应会保留缓存或上次已提交快照里的下载量（不把失败记成新鲜的 0）；
-首次发现且没有历史值的包才回退到 0。日志会汇总更新、缓存、保留及不可用数量。
-`--fresh` 会绕过请求缓存，但在下载接口故障时仍保留已提交快照中的历史值。
+在后台 `/admin/data` 点“立即刷新”，或者在命令行运行：
 
 ```bash
-pnpm test         # HTTP 超时、重试、下载回退与预算回归测试
-pnpm check        # 类型检查
-pnpm build        # 静态构建
+pnpm data        # 完整抓取，通常 10 到 20 分钟
+pnpm data:dev    # 只抓 120 个包，快速检查管线
 ```
 
-抓取脚本需要 GitHub token 才能用 GraphQL API。本地自动读取 `gh auth token`，
-CI 里用 `GITHUB_TOKEN`。没装 `gh` 的话手动导出：
-
-```bash
-export GITHUB_TOKEN=ghp_xxx
-```
+抓取结果在 `.cache/` 里缓存 20 小时，`pnpm data --fresh` 可以跳过缓存。GitHub GraphQL 需要 token：本地会用 `gh auth token`，也可以设置 `GITHUB_TOKEN`，或者在 `/admin/data` 里保存。
 
 ## 目录结构
 
-```
+```text
+apps/web/              Next.js 网站、后台和 API（MCP、作者提交、安装统计）
+packages/db/           Drizzle 表结构和迁移
+packages/core/         数据管线和网站共用的逻辑（Jev、README 读取）
 scripts/
-  fetch-plugins.mjs      抓取管线入口
-  lib/categories.mjs     分类规则（改这里调整分类）
-  lib/score.mjs          评分算法与健康度判定
-  lib/http.mjs           带重试的 fetch / GraphQL / 并发控制
+  fetch-plugins.mjs    抓取入口
+  lib/categories.mjs   分类规则（Jev 未开启或拿不准时使用）
+  lib/score.mjs        排名和健康度
 data/
-  curated.json           人工层：精选、黑名单、分类覆盖
-  history.json           每日星标快照，用于计算增长（自动生成）
-src/
-  data/plugins.json      生成的数据集（自动生成）
-  data/readme/*.md       各插件 README（自动生成，独立文件避免拖慢构建）
-  lib/plugins.ts         类型定义 + 排序视图
-  lib/readme.ts          README 渲染与消毒
-  components/            UI 组件
-  pages/                 路由
+  curated.json         精选、屏蔽和单个插件的修正
+  history.json         每日星数记录，用于计算增长
+src/data/              提交到仓库的快照：plugins.json、README、详情
+docs/rewrite/          设计文档
 ```
 
-## 调整数据
+## 维护目录
 
-| 想改什么 | 改哪里 |
+大部分维护工作在后台完成：修改分类、设为精选、屏蔽，以及处理复审队列。仓库层面的规则：
+
+| 要改什么 | 改哪里 |
 |---|---|
 | 分类规则 | `scripts/lib/categories.mjs` |
 | 排名权重 | `scripts/lib/score.mjs` |
-| 精选 / 拉黑 / 手动修正某个包 | `data/curated.json` |
-
-```jsonc
-{
-  "featured": ["oh-my-opencode-slim"],    // 首页精选
-  "include": ["some-package"],            // 强制收录（即使没有关键词）
-  "blocklist": ["spam-package"],          // 永久排除
-  "overrides": {                          // 覆盖自动推断的字段
-    "some-package": { "category": "memory", "title": "更好的名字" }
-  }
-}
-```
-
-改完重跑 `pnpm data`。
+| 精选、屏蔽、没有关键词也要收录的包 | `data/curated.json` |
 
 ## 部署
 
-将 `astro.config.mjs` 里的 `site` 设为你的站点地址。canonical URL、
-sitemap 和 RSS 都由它派生。
+Next.js 的生产部署还在准备中。在服务器上需要设置：
 
-数据刷新走 `.github/workflows/refresh.yml`：每天 03:00 UTC 重新抓取、
-运行类型检查和测试、构建、提交快照，再通过受限 SSH 密钥直接发布到生产服务器。
-也可以在 GitHub Actions 页面手动运行该工作流。
+- `DATABASE_URL`：PostgreSQL 连接地址；
+- `OPENDOCK_HOME`：一个可写目录（比如数据卷）。快照、抓取状态和缓存都放在它下面，目录为空时首次启动会用仓库里的数据填充。
 
-### 自托管自动部署
+## 已知限制
 
-- 工作流需要仓库 Secrets：`OPENDOCK_DEPLOY_HOST`、`OPENDOCK_DEPLOY_KEY`、
-  `OPENDOCK_DEPLOY_KNOWN_HOSTS`（固定服务器 SSH 主机公钥，禁止跳过校验）。
-- 服务器使用专用 `opendock-deploy` 用户；密钥通过 `restrict,command=...`
-  仅允许执行 `scripts/deploy-receive.py`，不能使用交互 shell、端口转发或执行任意命令。
-- 将该脚本安装为 `/usr/local/bin/opendock-deploy-receive`，由 root 持有；
-  发布用户需拥有 `/srv/opendock` 和 `/srv/opendock/releases` 的写权限。
-- Nginx 只读挂载 `/srv/opendock:/site:ro`，站点根目录为 `/site/current`。
-  上传完成并验证必要文件后，原子切换 `current`；线上检查失败自动回退。
-  保留最近版本以便回滚，部署过程不需要重启服务。
-- 工作流无数据变化时仍会部署，可用手动运行恢复线上版本。
+- **monorepo 的星数**：同一仓库里的多个包共用仓库的总星数。
+- **增长榜需要历史数据**：增长按每日快照计算，新部署一开始没有增长数据。
+- **只收录 npm 上的包**：没有发布到 npm 的插件无法收录。
 
-## 已知偏差
+详见[关于页](https://www.opendock.net/zh/about)。
 
-- **monorepo 星标继承** —— 发布自大型 monorepo 的包会继承整个仓库的星标，数字虚高
-- **飙升榜需要历史** —— 增长指标靠对比每日快照，刚上线时是空的
-- **只覆盖 npm** —— 纯本地插件无法被自动发现
+## 许可
 
-详见站内 [/about](https://www.opendock.net/about) 页。
+[MIT](LICENSE)。`src/data/` 里的快照来自公开的 npm 和 GitHub 元数据，各插件的 README 和代码归其作者所有。
 
-## 协议
-
-[MIT](LICENSE)
-
-`src/data/` 下的数据快照来自 npm 与 GitHub 的公开元数据，
-各插件的 README 与代码版权归其各自作者所有。
-
----
-
-<div align="center">
-<sub>OpenDock 是社区项目，与 OpenCode 官方无隶属关系。</sub>
-</div>
+OpenDock 是社区项目，与 OpenCode 官方无关。

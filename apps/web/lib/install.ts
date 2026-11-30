@@ -1,6 +1,6 @@
 /**
  * Where a plugin goes depends on the OpenCode major and on which hosts load
- * it (same rules as the legacy InstallSnippet.astro):
+ * it:
  *
  *   V1  server → opencode.json "plugin"    TUI only → tui.json "plugin"
  *   V2  server → opencode.json "plugins"   TUI only → cli.json "plugins"

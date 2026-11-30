@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { HealthMark, STROKE } from '@/components/icons';
 import { Link } from '@/i18n/navigation';
+import { MCP_SNIPPETS } from '@/lib/mcp';
 import type { Locale } from '@/i18n/routing';
 import { alternates } from '@/lib/seo';
 
@@ -118,6 +119,30 @@ export default async function AboutPage({ params }: Props) {
               </a>
             </div>
           </li>
+        </ul>
+      </Section>
+
+      <Section id="mcp" title={t('mcpTitle')}>
+        <p className="text-[var(--muted)]">{t('mcpIntro')}</p>
+        <div className="mt-6 grid gap-6">
+          {[
+            { id: 'endpoint' as const, code: MCP_SNIPPETS.endpoint },
+            { id: 'opencode' as const, code: MCP_SNIPPETS.opencode },
+            { id: 'claude' as const, code: MCP_SNIPPETS.claude },
+          ].map(({ id, code }) => (
+            <div key={id}>
+              <h3 className="font-medium">{t(`mcp.${id}`)}</h3>
+              <pre className="mt-2 overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 font-[family-name:var(--font-site-mono)] text-[13px] leading-relaxed">{code}</pre>
+            </div>
+          ))}
+        </div>
+        <h3 className="mt-8 font-medium">{t('mcpTools')}</h3>
+        <ul className="mt-3 grid gap-2 text-[var(--muted)]">
+          {(['search_plugins', 'get_plugin', 'list_categories'] as const).map((tool) => (
+            <li key={tool}>
+              <code className="font-[family-name:var(--font-site-mono)] text-[14px] text-[var(--fg)]">{tool}</code> — {t(`mcpTool.${tool}`)}
+            </li>
+          ))}
         </ul>
       </Section>
     </div>

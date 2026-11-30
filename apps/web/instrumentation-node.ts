@@ -1,6 +1,6 @@
 /**
- * Server start (Node only): apply database migrations, then make sure an
- * admin account exists. The public site runs on the JSON snapshot alone when
+ * Server start (Node only): apply database migrations, make sure an admin
+ * account exists and start the data refresh scheduler. The public site runs on the JSON snapshot alone when
  * no database is configured, so this only runs with DATABASE_URL set.
  */
 import path from 'node:path';
@@ -11,6 +11,9 @@ const folder = process.env.OPENDOCK_MIGRATIONS_DIR ?? path.resolve(process.cwd()
 try {
   await runMigrations(folder);
   await ensureAdmin();
+  // The daily data refresh (replaces the GitHub Actions crawl once this app serves the site).
+  const { startRefreshScheduler } = await import('./lib/refresh/scheduler');
+  startRefreshScheduler();
 } catch (error) {
   console.error('[opendock] database setup failed:', error);
 }

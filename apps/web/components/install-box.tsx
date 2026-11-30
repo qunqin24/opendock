@@ -2,7 +2,7 @@
 
 import { Check, Copy, FileJson, Terminal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { InstallOption } from '@/lib/install';
 
 type CopyState = 'idle' | 'copied' | 'manual';
@@ -12,11 +12,12 @@ type CopyState = 'idle' | 'copied' | 'manual';
  * words; copying always gives feedback, and when the clipboard is blocked the
  * text is selected so ⌘C / Ctrl+C still works.
  */
-export function InstallBox({ options, note }: { options: InstallOption[]; note: string | null }) {
+export function InstallBox({ options, note, title }: { options: InstallOption[]; note: string | null; title?: string }) {
   const t = useTranslations('install');
   const [active, setActive] = useState(options[0].id);
   const [copy, setCopy] = useState<CopyState>('idle');
   const codeRef = useRef<HTMLElement>(null);
+  const titleId = useId();
   const option = options.find((o) => o.id === active) ?? options[0];
   const terminal = option.where === 'terminal';
 
@@ -39,9 +40,9 @@ export function InstallBox({ options, note }: { options: InstallOption[]; note: 
   }
 
   return (
-    <section aria-labelledby="install-title" className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]">
+    <section aria-labelledby={titleId} className="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--card)]">
       <div className="flex items-center justify-between gap-3 px-4 pt-4">
-        <h2 id="install-title" className="text-[15px] font-semibold">{t('title')}</h2>
+        <h2 id={titleId} className="text-[15px] font-semibold">{title ?? t('title')}</h2>
         {options.length > 1 && (
           <div role="tablist" aria-label={t('method')} className="flex rounded-full bg-[var(--pill)] p-0.5 text-[12px]">
             {options.map((o) => (

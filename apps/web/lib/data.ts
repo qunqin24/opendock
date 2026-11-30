@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { JEV_DEFAULTS, jevCategory, pluginVerdict, type JevThresholds, type PluginVerdict } from '@opendock/core/jev';
+import { dataDir } from './paths';
 import { parseQuery } from './search-terms';
 
 export type HealthLevel = 'ok' | 'warn' | 'danger';
@@ -84,14 +85,32 @@ interface Snapshot {
   plugins: Plugin[];
 }
 
-const DATA_DIR = process.env.OPENDOCK_DATA_DIR ?? path.resolve(process.cwd(), '../../src/data');
 
 let cache: { snapshot: Snapshot } | null = null;
 let haystacks: Map<string, string> | null = null;
 
+/**
+ * Bumped when the data refresh (lib/refresh) publishes a new snapshot. Kept
+ * on globalThis because the refresh may run in another copy of this module
+ * (the scheduler starts from instrumentation, requests from route bundles).
+ */
+const shared = globalThis as typeof globalThis & { __opendockSnapshotGen?: number };
+export const snapshotGeneration = () => shared.__opendockSnapshotGen ?? 0;
+export function publishSnapshot() {
+  shared.__opendockSnapshotGen = snapshotGeneration() + 1;
+}
+let loadedGen = -1;
+
 function load() {
-  if (cache) return cache;
-  const snapshot = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'plugins.json'), 'utf8')) as Snapshot;
+  if (cache && loadedGen === snapshotGeneration()) return cache;
+  if (cache) {
+    // A new snapshot was published: everything built from the old one goes.
+    version++;
+    view = null;
+    haystacks = null;
+  }
+  loadedGen = snapshotGeneration();
+  const snapshot = JSON.parse(fs.readFileSync(path.join(dataDir(), 'plugins.json'), 'utf8')) as Snapshot;
   snapshot.plugins.sort((a, b) => b.score - a.score);
   cache = { snapshot };
   return cache;
@@ -170,7 +189,7 @@ export function setOverrides(next: Map<string, Override>) {
 export const dataVersion = () => version;
 
 function build() {
-  if (view) return view;
+  if (view && loadedGen === snapshotGeneration()) return view;
   const { snapshot } = load();
   const listed = new Set(snapshot.plugins.map((p) => p.name));
   const base = [...snapshot.plugins, ...extras.filter((e) => !listed.has(e.name))];
@@ -315,7 +334,7 @@ export function getReadme(slug: string): string | null {
   const extra = extraReadmes.get(slug);
   if (extra !== undefined) return extra;
   try {
-    return fs.readFileSync(path.join(DATA_DIR, 'readme', `${slug}.md`), 'utf8');
+    return fs.readFileSync(path.join(dataDir(), 'readme', `${slug}.md`), 'utf8');
   } catch {
     return null;
   }
@@ -328,7 +347,7 @@ export function getReadme(slug: string): string | null {
 export function getLocalizedReadme(slug: string, locale: string): { markdown: string; translated: boolean } | null {
   if (locale === 'zh') {
     try {
-      return { markdown: fs.readFileSync(path.join(DATA_DIR, 'readme', `${slug}@zh-CN.md`), 'utf8'), translated: true };
+      return { markdown: fs.readFileSync(path.join(dataDir(), 'readme', `${slug}@zh-CN.md`), 'utf8'), translated: true };
     } catch {
       /* fall through to the main README */
     }
@@ -340,7 +359,7 @@ export function getLocalizedReadme(slug: string, locale: string): { markdown: st
 /** Published versions, newest first. */
 export function getVersions(slug: string): { v: string; t: string }[] {
   try {
-    const details = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'details', `${slug}.json`), 'utf8'));
+    const details = JSON.parse(fs.readFileSync(path.join(dataDir(), 'details', `${slug}.json`), 'utf8'));
     return details.versions ?? [];
   } catch {
     return [];
@@ -349,10 +368,19 @@ export function getVersions(slug: string): { v: string; t: string }[] {
 
 export type SortKey = 'score' | 'stars' | 'downloads' | 'trending' | 'updated';
 
+/**
+ * Adds its own UI to OpenCode Desktop: the published package exports
+ * `./gui-experimental` (detected by the crawler as the `gui` surface).
+ * Desktop notifications or a README mention do not count (issue #7).
+ */
+export const isDesktop = (p: Pick<Plugin, 'surfaces'>) => Boolean(p.surfaces?.includes('gui'));
+
+export type CompatFilter = 'v1' | 'v2' | 'desktop';
+
 export interface Query {
   q?: string;
   category?: string;
-  compat?: 'v1' | 'v2';
+  compat?: CompatFilter;
   sort?: SortKey;
 }
 
@@ -403,7 +431,8 @@ export interface SearchResult {
 export function searchPluginsDetailed({ q, category, compat, sort, includeBlocked }: Query & { includeBlocked?: boolean }): SearchResult {
   let list = includeBlocked ? getAllPlugins() : getPlugins();
   if (category) list = list.filter((p) => p.category === category);
-  if (compat) list = list.filter((p) => p.opencode === compat || p.opencode === 'both');
+  if (compat === 'desktop') list = list.filter(isDesktop);
+  else if (compat) list = list.filter((p) => p.opencode === compat || p.opencode === 'both');
   const groups = parseQuery(q ?? '');
   if (!groups.length) return { items: sort && sort !== 'score' ? list.toSorted(SORTERS[sort]) : list, exact: true };
 

@@ -10,7 +10,8 @@
     "appearance": "Appearance",
     "jev": "Auto-classify",
     "review": "Review",
-    "jevLog": "Jev log"
+    "jevLog": "Jev log",
+    "refresh": "Data refresh"
   },
   "common": {
     "appName": "OpenDock Admin",
@@ -77,7 +78,12 @@
       "noSuchRequest": "That request no longer exists.",
       "requestDecided": "This request was already decided.",
       "noSuchSubmission": "That submission no longer exists.",
-      "submissionDecided": "This submission was already decided."
+      "submissionDecided": "This submission was already decided.",
+      "refreshRunning": "A refresh is already running.",
+      "refreshNotRunning": "No refresh is running.",
+      "refreshHour": "The hour must be from 0 to 23.",
+      "refreshMinute": "The minute must be from 0 to 59.",
+      "githubTokenInvalid": "The GitHub token does not look valid."
     }
   },
   "nav": {
@@ -93,7 +99,8 @@
     "sidebarDescription": "Displays the mobile sidebar.",
     "jev": "Auto-classify",
     "review": "Review",
-    "jevLog": "Jev log"
+    "jevLog": "Jev log",
+    "refresh": "Data refresh"
   },
   "header": {
     "search": "Search",
@@ -605,6 +612,75 @@
       "attempts": "Attempts",
       "run": "Run",
       "ref": "Request / submission"
+    }
+  },
+  "refresh": {
+    "title": "Data refresh",
+    "description": "Re-crawls npm and GitHub and rebuilds the plugin data. Runs on this server: the published data is only replaced once a run succeeds.",
+    "trigger": {
+      "schedule": "Scheduled",
+      "manual": "Manual"
+    },
+    "step": {
+      "prepare": "Preparing",
+      "crawl": "Crawling npm and GitHub",
+      "authors": "Author profiles",
+      "check": "Checking",
+      "publish": "Publishing"
+    },
+    "status": {
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "interrupted": "Interrupted"
+    },
+    "run": {
+      "title": "Latest run",
+      "dataFrom": "The site's data is from {time}.",
+      "runningFor": "started {time}",
+      "finished": "finished {time}",
+      "summary": "{plugins} plugins (+{added} / −{removed}) in {duration}.",
+      "error": "Error: {message}",
+      "log": "Run output",
+      "noOutput": "No output yet.",
+      "never": "No refresh has run on this server yet.",
+      "start": "Refresh now",
+      "cancel": "Cancel",
+      "started": "Refresh started.",
+      "cancelling": "Cancelling. The published data stays as it was.",
+      "duration": "A full run takes about 20 minutes."
+    },
+    "schedule": {
+      "title": "Schedule",
+      "next": "Next run: {time}",
+      "off": "The daily run is off.",
+      "enabled": "Run every day",
+      "time": "Time (UTC)",
+      "local": "{time} your time",
+      "translate": "Translate new descriptions",
+      "translateHint": "Chinese descriptions for new plugins, through Bing. Best effort.",
+      "token": "GitHub token",
+      "tokenPlaceholder": "Paste a GitHub token",
+      "tokenReplace": "Paste a new token to replace it",
+      "tokenSaved": "Saved ({hint})",
+      "tokenEnv": "Using GITHUB_TOKEN from the server environment ({hint})",
+      "tokenNone": "Not set",
+      "removeToken": "Remove saved token",
+      "tokenHint": "For stars, activity and READMEs (GitHub GraphQL). A token without any scopes is enough. Stays on the server.",
+      "save": "Save",
+      "saved": "Schedule saved.",
+      "tokenRemoved": "Saved token removed."
+    },
+    "history": {
+      "title": "Recent runs",
+      "started": "Started",
+      "trigger": "Trigger",
+      "status": "Status",
+      "plugins": "Plugins",
+      "changes": "Added / removed",
+      "duration": "Duration",
+      "error": "Error"
     }
   }
 }

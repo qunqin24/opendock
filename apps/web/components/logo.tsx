@@ -1,6 +1,5 @@
 /**
- * OpenDock logo, ported from the legacy site's Logo.astro: a pixel wordmark
- * on a 6-unit grid (after the opencode logotype), or the square glyph alone.
+ * OpenDock logo: a pixel wordmark on a 6-unit grid (after the opencode logotype), or the square glyph alone.
  * Colours come from `currentColor`, so it follows light and dark themes.
  */
 export function Logo({ withText = true, className = '' }: { withText?: boolean; className?: string }) {

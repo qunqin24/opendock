@@ -5,8 +5,7 @@
  * links point at; the detail page renders them and turns the links into an
  * in-page language switch instead of a trip to GitHub.
  *
- * Shared by scripts/fetch-plugins.mjs and src/lib/readme.ts, so it stays
- * dependency-free plain JS.
+ * Used by scripts/fetch-plugins.mjs; kept dependency-free plain JS.
  */
 
 /** Languages we can label. A code outside this list is not a language ("README.dev.md"). */

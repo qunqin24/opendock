@@ -24,7 +24,8 @@
     "project": "Project",
     "dock": "OpenDock for OpenCode",
     "categoryRequest": "Request a category change",
-    "submit": "Submit a plugin"
+    "submit": "Submit a plugin",
+    "mcp": "MCP server"
   },
   "search": {
     "label": "Search plugins",
@@ -45,7 +46,9 @@
     "by": "by {owner}",
     "lastPushTitle": "Last push to the repository",
     "compatTitle": "OpenCode versions it supports",
-    "opencode": "OpenCode {versions}"
+    "opencode": "OpenCode {versions}",
+    "desktop": "Desktop",
+    "desktopTitle": "Adds its own UI to OpenCode Desktop (ships a ./gui-experimental entry)"
   },
   "health": {
     "ok": "Maintained",
@@ -74,7 +77,24 @@
     "dockStatus": "In development",
     "dockTitle": "Install and manage plugins from inside OpenCode",
     "dockBody": "The OpenDock plugin brings this directory into OpenCode as a panel: search, install, update and remove plugins without editing config files.",
-    "dockPlanned": "Planned command, not published yet"
+    "dockPlanned": "Planned command, not published yet",
+    "mcpLabel": "MCP server · available now",
+    "mcpTitle": "Find plugins from inside your agent",
+    "mcpBody": "Add OpenDock as an MCP server and OpenCode, Claude Code or any other MCP client can search all {count} plugins and get the right install command for your OpenCode version. Read-only, no account or key.",
+    "mcpAsk": "Then just ask:",
+    "mcpExample": {
+      "memory": "\"Find a memory plugin that works with OpenCode V2.\"",
+      "install": "\"How do I install opencode-claude-memory?\"",
+      "compare": "\"Which notification plugins are the most used?\""
+    },
+    "mcpMore": "How to connect",
+    "mcpConnect": "Connect",
+    "mcpEndpoint": "Endpoint",
+    "mcpHint": {
+      "opencode": "Add this to opencode.json. OpenCode connects on its own.",
+      "claude": "Run this in your terminal.",
+      "endpoint": "For any other client that speaks MCP over Streamable HTTP."
+    }
   },
   "list": {
     "metaTitle": "Plugins",
@@ -112,7 +132,8 @@
     "pages": "Pages",
     "submitLink": "Missing a plugin? Submit it",
     "emptySubmit": "If it is your plugin and not listed yet, submit it.",
-    "submitCta": "Submit a plugin"
+    "submitCta": "Submit a plugin",
+    "worksOnDesktop": "OpenCode Desktop"
   },
   "plugin": {
     "downloadsAMonth": "{count} downloads a month",
@@ -252,7 +273,20 @@
     "removeBody": "Drop the <keyword></keyword> keyword, or open an issue asking to be blocklisted. The next refresh removes it.",
     "removeCta": "Request removal",
     "submitCta": "Submit a plugin",
-    "categoryCta": "Request a category change"
+    "categoryCta": "Request a category change",
+    "mcpTitle": "Use OpenDock from your agent",
+    "mcpIntro": "OpenDock is also a remote MCP server: your coding agent can search the directory, read a plugin's details and get the right install command for its OpenCode version. Read-only, no account or key.",
+    "mcp": {
+      "endpoint": "Endpoint (Streamable HTTP)",
+      "opencode": "OpenCode: add to opencode.json",
+      "claude": "Claude Code"
+    },
+    "mcpTools": "Tools",
+    "mcpTool": {
+      "search_plugins": "search by words, category and OpenCode version",
+      "get_plugin": "details, install command, health and the start of the README",
+      "list_categories": "the categories and how many plugins each has"
+    }
   },
   "author": {
     "metaDescription": "{count, plural, one {# OpenCode plugin} other {# OpenCode plugins}} by {login}.",

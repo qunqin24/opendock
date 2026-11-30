@@ -6,7 +6,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { dataVersion, getPlugins, type Plugin } from './data';
+import { dataVersion, getPlugins, snapshotGeneration, type Plugin } from './data';
+import { dataDir } from './paths';
 
 const SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -26,11 +27,13 @@ export interface AuthorProfile {
 }
 
 let profiles: Record<string, AuthorProfile> | null = null;
+let profilesGen = -1;
 
 /** GitHub profiles written by `scripts/fetch-authors.mjs`; empty when the file is missing. */
 function loadProfiles(): Record<string, AuthorProfile> {
-  if (profiles) return profiles;
-  const dir = process.env.OPENDOCK_DATA_DIR ?? path.resolve(process.cwd(), '../../src/data');
+  if (profiles && profilesGen === snapshotGeneration()) return profiles;
+  profilesGen = snapshotGeneration();
+  const dir = dataDir();
   try {
     profiles = JSON.parse(fs.readFileSync(path.join(dir, 'authors.json'), 'utf8')).authors ?? {};
   } catch {
@@ -83,9 +86,18 @@ function build(): Map<string, Author> {
   return out;
 }
 
-export function getAuthor(key: string): Author | undefined {
+function authors(): Map<string, Author> {
   if (cache?.version !== dataVersion()) cache = { version: dataVersion(), authors: build() };
-  return cache.authors.get(key.toLowerCase());
+  return cache.authors;
+}
+
+export function getAuthor(key: string): Author | undefined {
+  return authors().get(key.toLowerCase());
+}
+
+/** Every author key (for the sitemap). */
+export function getAuthorKeys(): string[] {
+  return [...authors().keys()];
 }
 
 export function authorHref(owner: string | null | undefined): string | null {
