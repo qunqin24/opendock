@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowUpRight,
+  CircleArrowUp,
   DatabaseZap,
   Download,
   Inbox,
@@ -31,9 +32,11 @@ import {
   overviewQueryOptions,
   publicPluginUrl,
   refreshStatusQueryOptions,
+  updateStatusQueryOptions,
 } from '@/lib/admin/admin-api'
 import { categoryName } from '@/lib/admin/category'
 import { useFormat } from '@/lib/admin/format'
+import { Alert, AlertDescription, AlertTitle } from '@/components/admin/ui/alert'
 import { Badge } from '@/components/admin/ui/badge'
 import {
   Card,
@@ -231,6 +234,7 @@ export function Dashboard() {
   const { data, error, isError, refetch } = useQuery(overviewQueryOptions)
   const { data: jev } = useQuery(jevStatusQueryOptions)
   const { data: refresh } = useQuery(refreshStatusQueryOptions)
+  const { data: update } = useQuery(updateStatusQueryOptions)
 
   const communityWaiting = jev ? jev.review.submissions + jev.review.requests : 0
   const communityHref = jev && jev.review.submissions === 0 && jev.review.requests > 0
@@ -258,6 +262,21 @@ export function Dashboard() {
         </div>
 
         {isError && <QueryError error={error} onRetry={() => refetch()} />}
+
+        {update?.updateAvailable && update.latest && (
+          <Alert>
+            <CircleArrowUp />
+            <AlertTitle>{t('update.title', { version: update.latest.version })}</AlertTitle>
+            <AlertDescription>
+              <p>
+                {t('update.description', { current: update.current.version })}{' '}
+                <Link href='/admin/settings/about' className='font-medium text-foreground underline underline-offset-4'>
+                  {t('update.link')}
+                </Link>
+              </p>
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
           <HubCard

@@ -1,0 +1,78 @@
+name: Release
+
+# Versioning runs on Conventional Commits (feat:, fix:, …) via release-please:
+#   1. Every push to main updates one release PR ("chore: release x.y.z")
+#      that bumps package.json and CHANGELOG.md.
+#   2. Merging that PR tags vX.Y.Z and creates the GitHub release.
+#   3. The same run publishes the Docker image :X.Y.Z, :X.Y and :latest,
+#      then deploys it (when deploy.yml is configured).
+#
+# Tags and PRs created with the default GITHUB_TOKEN do not trigger other
+# workflows, which is why the image build and the deploy are called from
+# here. It also means CI does not run on the release PR by itself; set a
+# RELEASE_PLEASE_TOKEN secret (a fine-grained PAT with contents and pull
+# requests write on this repository) to get CI checks on it.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.rp.outputs.release_created }}
+      tag: ${{ steps.rp.outputs.tag_name }}
+      version: ${{ steps.rp.outputs.version }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  image:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      version: ${{ needs.release-please.outputs.version }}
+      ref: ${{ needs.release-please.outputs.tag }}
+
+  notes:
+    name: Add the image to the release notes
+    needs: [release-please, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+          VERSION: ${{ needs.release-please.outputs.version }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/opendock"
+          body="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body)"
+          printf '%s\n\n### Docker image\n\n```\ndocker pull %s:%s\n```\n\nUpgrade a docker compose install with `docker compose pull web && docker compose up -d`.\n' \
+            "$body" "$image" "$VERSION" > notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+
+  deploy:
+    needs: image
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

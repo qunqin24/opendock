@@ -81,11 +81,22 @@ snapshot and admin/API routes return 503.
   them two levels above `apps/web`. Add new runtime files there too.
   `OPENDOCK_HOME=/data` is the volume. `docker-compose.yml` adds PostgreSQL.
 - **CI** (`.github/workflows/`) — `ci.yml`: tests, typecheck, build and a
-  start-up check on every PR and push to `main`. `docker.yml`: builds the
-  image on PRs (and runs it), publishes it to GHCR from `main` and `v*`
-  tags (a tag also creates a GitHub release). `deploy.yml`: after a
-  publish from `main`, SSHes to the server and runs `docker compose pull
-  && up -d`; it does nothing until the `DEPLOY_HOST` variable is set.
+  start-up check on every PR and push to `main`. `docker.yml`: builds and
+  runs the image on PRs, publishes `:main` from `main`, and is called by
+  `release.yml` to publish release images. `deploy.yml`: `docker compose
+  pull && up -d` over SSH, called after a release or run by hand; inactive
+  until the `DEPLOY_HOST` variable is set. `main` requires the CI and both
+  Docker builds to pass.
+- **Releases** — release-please (`release.yml`, `release-please-config.json`,
+  `.release-please-manifest.json`) keeps a release PR open from Conventional
+  Commit messages; merging it bumps the root `package.json`, writes
+  `CHANGELOG.md`, tags `vX.Y.Z` and publishes `:X.Y.Z`, `:X.Y` and `:latest`.
+  So commit messages must follow `feat:` / `fix:` / `chore:` …; `feat!:` or a
+  `BREAKING CHANGE:` footer marks a breaking change. Do not edit the version
+  by hand. The version and commit are baked in at build time
+  (`next.config.ts` → `lib/version.ts`); `lib/updates.ts` compares them with
+  the latest GitHub release for `/admin/settings/about`
+  (`OPENDOCK_UPDATE_CHECK=0` turns that off).
 
 ## Conventions
 

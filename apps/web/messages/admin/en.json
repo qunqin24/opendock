@@ -12,7 +12,8 @@
     "review": "Review",
     "jevLog": "Jev log",
     "refresh": "Data refresh",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "about": "About & updates"
   },
   "common": {
     "appName": "OpenDock Admin",
@@ -108,7 +109,8 @@
     "review": "Review",
     "jevLog": "Jev log",
     "refresh": "Data refresh",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "updateAvailable": "Update available: v{version}"
   },
   "header": {
     "search": "Search",
@@ -195,7 +197,12 @@
       "title": "Trending",
       "description": "Star growth over the last 7 days"
     },
-    "noData": "No data yet."
+    "noData": "No data yet.",
+    "update": {
+      "title": "OpenDock {version} is available",
+      "description": "This server runs v{current}.",
+      "link": "See what changed and how to update"
+    }
   },
   "health": {
     "ok": "Healthy",
@@ -362,10 +369,11 @@
   },
   "settings": {
     "title": "Settings",
-    "description": "Manage your admin account and the look of this app.",
+    "description": "Manage your admin account, the look of the admin and updates.",
     "nav": {
       "account": "Account",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "about": "About & updates"
     },
     "navPlaceholder": "Settings",
     "account": {
@@ -408,6 +416,29 @@
       "themeDescription": "Select the theme for the dashboard.",
       "submit": "Update preferences",
       "updated": "Preferences updated."
+    },
+    "about": {
+      "title": "About & updates",
+      "description": "The version this server runs and whether a newer release is out.",
+      "version": "Version",
+      "commit": "Commit",
+      "builtAt": "Built",
+      "checkNow": "Check for updates",
+      "checkedAt": "Checked {when}",
+      "checkFailed": "Could not check: {error}",
+      "available": "Version {version} is available",
+      "upToDate": "Up to date",
+      "unknown": "Status unknown",
+      "noReleases": "No release published yet",
+      "latestTitle": "Latest release: v{version}",
+      "viewOnGithub": "Release on GitHub",
+      "noNotes": "This release has no notes.",
+      "howTitle": "How to update",
+      "howDocker": "Docker Compose (in the folder with docker-compose.yml):",
+      "howSource": "From a git checkout:",
+      "howNote": "Database migrations run when the new version starts. The data directory is kept.",
+      "disabledTitle": "Update check is off",
+      "disabledDescription": "OPENDOCK_UPDATE_CHECK=0 is set on this server, so it does not ask GitHub for new releases."
     }
   },
   "config": {

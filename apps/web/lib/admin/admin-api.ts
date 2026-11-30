@@ -628,3 +628,36 @@ export const sessionsQueryOptions = queryOptions({
 export function revokeOtherSessions() {
   return api<{ revoked: number }>('/api/admin/sessions', { method: 'DELETE' })
 }
+
+// ---------------------------------------------------------------- updates
+
+export type UpdateStatus = {
+  enabled: boolean
+  repo: string
+  current: { version: string; commit: string | null; builtAt: string | null }
+  latest: {
+    version: string
+    tag: string
+    name: string
+    url: string
+    publishedAt: string | null
+    notesHtml: string
+  } | null
+  updateAvailable: boolean
+  checkedAt: string | null
+  error: string | null
+}
+
+export const updateStatusQueryKey = ['admin', 'updates'] as const
+
+export const updateStatusQueryOptions = queryOptions({
+  queryKey: updateStatusQueryKey,
+  queryFn: () => api<UpdateStatus>('/api/admin/updates'),
+  // The server caches GitHub's answer for hours; this only picks it up.
+  staleTime: 30 * 60_000,
+  refetchInterval: 60 * 60_000,
+})
+
+export function checkForUpdates() {
+  return api<UpdateStatus>('/api/admin/updates?force=1')
+}

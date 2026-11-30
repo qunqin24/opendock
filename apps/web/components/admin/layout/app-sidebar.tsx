@@ -10,6 +10,7 @@ import { AppTitle } from './app-title'
 import { useSidebarData } from './data/sidebar-data'
 import { NavGroup } from './nav-group'
 import { NavUser } from './nav-user'
+import { UpdateNotice } from './update-notice'
 
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()
@@ -25,6 +26,7 @@ export function AppSidebar() {
         ))}
       </SidebarContent>
       <SidebarFooter>
+        <UpdateNotice />
         <NavUser />
       </SidebarFooter>
       <SidebarRail />
