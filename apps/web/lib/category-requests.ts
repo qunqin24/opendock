@@ -223,7 +223,12 @@ export async function listPendingRequests(page: number, pageSize: number, q?: st
 }
 
 /** A reviewer accepts (applies the requested category) or rejects a waiting request. */
-export async function decideRequest(id: string, decision: 'accept' | 'reject', userId: string): Promise<RequestError | null> {
+export async function decideRequest(
+  id: string,
+  decision: 'accept' | 'reject',
+  userId: string | null,
+  via?: Record<string, string>,
+): Promise<RequestError | null> {
   const db = getDb();
   const [row] = await db.select().from(categoryAppeals).where(eq(categoryAppeals.id, id));
   if (!row) return { error: 'No such request.', status: 404 };
@@ -231,6 +236,6 @@ export async function decideRequest(id: string, decision: 'accept' | 'reject', u
   const status = decision === 'accept' ? 'accepted' : 'rejected';
   await db.update(categoryAppeals).set({ status, decidedAt: new Date(), decidedBy: userId }).where(eq(categoryAppeals.id, id));
   if (status === 'accepted') await applyCategory(row.packageName, row.requestedCategory, id, userId);
-  await db.insert(auditLog).values({ userId, action: `category-request.${status}`, target: row.packageName, detail: { id, to: row.requestedCategory } });
+  await db.insert(auditLog).values({ userId, action: `category-request.${status}`, target: row.packageName, detail: { id, to: row.requestedCategory, ...via } });
   return null;
 }

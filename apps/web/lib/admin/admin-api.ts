@@ -661,3 +661,30 @@ export const updateStatusQueryOptions = queryOptions({
 export function checkForUpdates() {
   return api<UpdateStatus>('/api/admin/updates?force=1')
 }
+
+// ---------------------------------------------------------------- API keys
+
+export type ApiKeyItem = {
+  id: string
+  name: string
+  prefix: string
+  scopes: string[]
+  createdAt: string
+  lastUsedAt: string | null
+  revokedAt: string | null
+}
+
+export const apiKeysQueryKey = ['admin', 'api-keys'] as const
+
+export const apiKeysQueryOptions = queryOptions({
+  queryKey: apiKeysQueryKey,
+  queryFn: () => api<{ items: ApiKeyItem[] }>('/api/admin/api-keys'),
+})
+
+export function createApiKey(name: string) {
+  return api<{ key: string; item: ApiKeyItem }>('/api/admin/api-keys', { method: 'POST', body: { name, scopes: ['review'] } })
+}
+
+export function revokeApiKey(id: string) {
+  return api<null>(`/api/admin/api-keys/${id}`, { method: 'DELETE' })
+}

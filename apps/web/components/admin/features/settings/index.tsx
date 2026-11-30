@@ -1,7 +1,7 @@
 'use client'
 
 import type * as React from 'react'
-import { Info, Palette, Wrench } from 'lucide-react'
+import { Info, KeyRound, Palette, Wrench } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Separator } from '@/components/admin/ui/separator'
 import { ConfigDrawer } from '@/components/admin/config-drawer'
@@ -24,6 +24,11 @@ export function Settings({ children }: { children: React.ReactNode }) {
       title: t('nav.appearance'),
       href: '/admin/settings/appearance',
       icon: <Palette size={18} />,
+    },
+    {
+      title: t('nav.apiKeys'),
+      href: '/admin/settings/api-keys',
+      icon: <KeyRound size={18} />,
     },
     {
       title: t('nav.about'),

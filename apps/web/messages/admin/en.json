@@ -13,7 +13,8 @@
     "jevLog": "Jev log",
     "refresh": "Data refresh",
     "audit": "Audit log",
-    "about": "About & updates"
+    "about": "About & updates",
+    "apiKeys": "API keys"
   },
   "common": {
     "appName": "OpenDock Admin",
@@ -87,7 +88,10 @@
       "refreshMinute": "The minute must be from 0 to 59.",
       "githubTokenInvalid": "The GitHub token does not look valid.",
       "noSuchRefreshRun": "No such refresh run.",
-      "githubTokenMissing": "Set a GitHub token first."
+      "githubTokenMissing": "Set a GitHub token first.",
+      "apiKeyName": "Give the key a name.",
+      "noSuchApiKey": "This key does not exist.",
+      "apiKeyScope": "Unknown scope."
     }
   },
   "nav": {
@@ -374,7 +378,8 @@
     "nav": {
       "account": "Account",
       "appearance": "Appearance",
-      "about": "About & updates"
+      "about": "About & updates",
+      "apiKeys": "API keys"
     },
     "navPlaceholder": "Settings",
     "account": {
@@ -440,6 +445,31 @@
       "howNote": "Database migrations run when the new version starts. The data directory is kept.",
       "disabledTitle": "Update check is off",
       "disabledDescription": "OPENDOCK_UPDATE_CHECK=0 is set on this server, so it does not ask GitHub for new releases."
+    },
+    "apiKeys": {
+      "title": "API keys",
+      "description": "Keys for the external review API, for scripts or your own agent.",
+      "docs": "The API lets a key read the review queues and decide them like you do here. Decisions are logged under your account with the key's name. <link>API description (OpenAPI)</link>",
+      "name": "Key name",
+      "namePlaceholder": "What uses it, e.g. My review agent",
+      "create": "Create key",
+      "createdTitle": "Key “{name}” created",
+      "createdHint": "Copy it now: it is shown only once. Anyone with it can review plugins.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "example": "Try it:",
+      "done": "Done",
+      "empty": "No keys yet.",
+      "createdAt": "created {when}",
+      "lastUsed": "last used {when}",
+      "neverUsed": "never used",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke “{name}”?",
+      "revokeBody": "It stops working at once. Whatever uses it will get 401 errors.",
+      "cancel": "Cancel",
+      "revoked": "Revoked “{name}”.",
+      "revokedBadge": "Revoked",
+      "revokedCount": "{count} revoked"
     }
   },
   "config": {

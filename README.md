@@ -130,6 +130,10 @@ Versions follow [semver](https://semver.org) and come from commit messages ([Con
 
 The admin shows the running version under **Settings → About & updates** and checks GitHub for a newer release every few hours; a banner on the overview and an entry in the sidebar appear when one is out. The check is one request to the GitHub API with nothing about the install attached; set `OPENDOCK_UPDATE_CHECK=0` to turn it off. To update a compose install: `docker compose pull web && docker compose up -d` (migrations run on start).
 
+### Review API
+
+Hand the review queue to a script or your own agent: create a key under **Settings → API keys** in the admin, then call `/api/v1/review/...` with `Authorization: Bearer odk_…`. The endpoints are described at `/api/v1/openapi.json`. Decisions take effect right away and the audit log records which key made them.
+
 ## Known limitations
 
 - **Monorepo stars:** Packages in a monorepo inherit the repository's total stars.
