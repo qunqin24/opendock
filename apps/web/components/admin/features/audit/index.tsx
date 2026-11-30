@@ -69,7 +69,7 @@ export function AuditLog() {
         <div className='flex flex-wrap items-center gap-2'>
           <Select
             value={action ?? ALL}
-            onValueChange={(v) => navigate({ search: { action: v === ALL ? undefined : v, page: undefined } })}
+            onValueChange={(v) => navigate({ search: (prev) => ({ ...prev, action: v === ALL ? undefined : v, page: undefined }) })}
           >
             <SelectTrigger className='w-52' aria-label={t('filters.action')}>
               <SelectValue />
@@ -87,7 +87,7 @@ export function AuditLog() {
             className='w-full sm:w-72'
             onSubmit={(e) => {
               e.preventDefault()
-              navigate({ search: { q: search.trim() || undefined, page: undefined } })
+              navigate({ search: (prev) => ({ ...prev, q: search.trim() || undefined, page: undefined }) })
             }}
           >
             <Input
@@ -95,7 +95,7 @@ export function AuditLog() {
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
-                if (!e.target.value && q) navigate({ search: { q: undefined, page: undefined } })
+                if (!e.target.value && q) navigate({ search: (prev) => ({ ...prev, q: undefined, page: undefined }) })
               }}
               placeholder={t('filters.search')}
               aria-label={t('filters.search')}
@@ -164,7 +164,7 @@ export function AuditLog() {
               variant='outline'
               size='sm'
               disabled={page <= 1}
-              onClick={() => navigate({ search: { page: page - 1 === 1 ? undefined : page - 1 } })}
+              onClick={() => navigate({ search: (prev) => ({ ...prev, page: page - 1 === 1 ? undefined : page - 1 }) })}
             >
               {t('prev')}
             </Button>
@@ -172,7 +172,7 @@ export function AuditLog() {
               variant='outline'
               size='sm'
               disabled={page >= pages}
-              onClick={() => navigate({ search: { page: page + 1 } })}
+              onClick={() => navigate({ search: (prev) => ({ ...prev, page: page + 1 }) })}
             >
               {t('next')}
             </Button>

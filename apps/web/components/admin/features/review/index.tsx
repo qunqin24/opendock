@@ -110,7 +110,7 @@ export function Review() {
         <div className='flex flex-wrap items-end justify-between gap-3'>
           <Tabs
             value={tab}
-            onValueChange={(v) => navigate({ search: { type: v === 'plugin' ? undefined : v, page: undefined, q: undefined } })}
+            onValueChange={(v) => navigate({ search: (prev) => ({ ...prev, type: v === 'plugin' ? undefined : v, page: undefined, q: undefined }) })}
             className='w-full lg:w-auto'
           >
             <div className='flex flex-wrap items-end gap-3'>
@@ -132,7 +132,7 @@ export function Review() {
             className='w-full sm:w-72'
             onSubmit={(e) => {
               e.preventDefault()
-              navigate({ search: { q: search.trim() || undefined, page: undefined } })
+              navigate({ search: (prev) => ({ ...prev, q: search.trim() || undefined, page: undefined }) })
             }}
           >
             <Input
@@ -140,7 +140,7 @@ export function Review() {
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
-                if (!e.target.value && q) navigate({ search: { q: undefined, page: undefined } })
+                if (!e.target.value && q) navigate({ search: (prev) => ({ ...prev, q: undefined, page: undefined }) })
               }}
               placeholder={t('search')}
               aria-label={t('search')}
@@ -150,11 +150,11 @@ export function Review() {
         <p className='text-sm text-muted-foreground'>{t(`hints.${tab}`)}</p>
 
         {tab === 'requests' ? (
-          <RequestQueue q={q} page={page} onPage={(n) => navigate({ search: { page: n === 1 ? undefined : n } })} />
+          <RequestQueue q={q} page={page} onPage={(n) => navigate({ search: (prev) => ({ ...prev, page: n === 1 ? undefined : n }) })} />
         ) : tab === 'submissions' ? (
-          <SubmissionQueue q={q} page={page} onPage={(n) => navigate({ search: { page: n === 1 ? undefined : n } })} />
+          <SubmissionQueue q={q} page={page} onPage={(n) => navigate({ search: (prev) => ({ ...prev, page: n === 1 ? undefined : n }) })} />
         ) : (
-          <PluginQueue type={tab} q={q} page={page} onPage={(n) => navigate({ search: { page: n === 1 ? undefined : n } })} />
+          <PluginQueue type={tab} q={q} page={page} onPage={(n) => navigate({ search: (prev) => ({ ...prev, page: n === 1 ? undefined : n }) })} />
         )}
       </Main>
     </>

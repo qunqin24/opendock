@@ -92,7 +92,7 @@ export function JevLog() {
         </div>
 
         <div className='flex flex-wrap items-center gap-2'>
-          <Select value={kind ?? ALL} onValueChange={(v) => navigate({ search: { kind: v === ALL ? undefined : v, page: undefined } })}>
+          <Select value={kind ?? ALL} onValueChange={(v) => navigate({ search: (prev) => ({ ...prev, kind: v === ALL ? undefined : v, page: undefined }) })}>
             <SelectTrigger className='w-40' aria-label={t('filters.kind')}>
               <SelectValue />
             </SelectTrigger>
@@ -103,7 +103,7 @@ export function JevLog() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={outcome ?? ALL} onValueChange={(v) => navigate({ search: { outcome: v === ALL ? undefined : v, page: undefined } })}>
+          <Select value={outcome ?? ALL} onValueChange={(v) => navigate({ search: (prev) => ({ ...prev, outcome: v === ALL ? undefined : v, page: undefined }) })}>
             <SelectTrigger className='w-44' aria-label={t('filters.outcome')}>
               <SelectValue />
             </SelectTrigger>
@@ -118,7 +118,7 @@ export function JevLog() {
             className='w-full sm:w-64'
             onSubmit={(e) => {
               e.preventDefault()
-              navigate({ search: { q: search.trim() || undefined, page: undefined } })
+              navigate({ search: (prev) => ({ ...prev, q: search.trim() || undefined, page: undefined }) })
             }}
           >
             <Input type='search' value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('filters.search')} aria-label={t('filters.search')} />
@@ -126,7 +126,7 @@ export function JevLog() {
           {run && (
             <Badge variant='secondary' className='gap-1.5'>
               {t('filters.run', { id: run.slice(0, 8) })}
-              <button type='button' className='hover:text-foreground' onClick={() => navigate({ search: { run: undefined, page: undefined } })} aria-label={t('filters.clearRun')}>
+              <button type='button' className='hover:text-foreground' onClick={() => navigate({ search: (prev) => ({ ...prev, run: undefined, page: undefined }) })} aria-label={t('filters.clearRun')}>
                 ×
               </button>
             </Badge>
@@ -178,10 +178,10 @@ export function JevLog() {
         {data && pages > 1 && (
           <div className='flex items-center justify-end gap-3 text-sm'>
             <span className='whitespace-nowrap text-muted-foreground'>{t('page', { page, total: pages })}</span>
-            <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => navigate({ search: { page: page - 1 === 1 ? undefined : page - 1 } })}>
+            <Button variant='outline' size='sm' disabled={page <= 1} onClick={() => navigate({ search: (prev) => ({ ...prev, page: page - 1 === 1 ? undefined : page - 1 }) })}>
               {t('prev')}
             </Button>
-            <Button variant='outline' size='sm' disabled={page >= pages} onClick={() => navigate({ search: { page: page + 1 } })}>
+            <Button variant='outline' size='sm' disabled={page >= pages} onClick={() => navigate({ search: (prev) => ({ ...prev, page: page + 1 }) })}>
               {t('next')}
             </Button>
           </div>
