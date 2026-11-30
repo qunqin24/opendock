@@ -23,13 +23,28 @@ function sizeStyle(attribs: Record<string, string>): string {
 
 const absolute = (url: string) => /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(url);
 
-/** README Markdown → safe HTML, with repo-relative links resolved on GitHub. */
-export function renderReadme(markdown: string, repoSlug: string | null): string {
+/**
+ * A link inside the README → its path from the repository root, the way
+ * GitHub resolves it: relative to the folder the README sits in (`baseDir`,
+ * e.g. `docs` for `docs/README.zh-CN.md`), a leading slash meaning the root,
+ * and `..` never climbing above the root.
+ */
+export function repoRelative(url: string, baseDir = ''): string {
+  const base = `https://repo.invalid/${baseDir.replace(/^\/+|\/+$/g, '')}${baseDir ? '/' : ''}`;
+  const u = new URL(url, base);
+  return u.pathname.slice(1) + u.search + u.hash;
+}
+
+/**
+ * README Markdown → safe HTML, with repo-relative links resolved on GitHub.
+ * `baseDir` is the README's folder in the repository ('' for the root).
+ */
+export function renderReadme(markdown: string, repoSlug: string | null, baseDir = ''): string {
   const html = marked.parse(markdown, { async: false, gfm: true });
   const raw = repoSlug ? `https://raw.githubusercontent.com/${repoSlug}/HEAD/` : null;
   const blob = repoSlug ? `https://github.com/${repoSlug}/blob/HEAD/` : null;
   const resolve = (url: string | undefined, base: string | null) =>
-    !url || absolute(url) || !base ? url : base + url.replace(/^\.?\//, '');
+    !url || absolute(url) || !base ? url : base + repoRelative(url, baseDir);
 
   return sanitizeHtml(html, {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'h1', 'h2', 'details', 'summary', 'picture', 'source']),

@@ -288,7 +288,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
               (readme ? (
                 <>
                   {readme.translated && <p className="mb-5 text-[13px] text-[var(--faint)]">{t('readmeLanguage', { language: '简体中文' })}</p>}
-                  <ReadmeCollapse html={renderReadme(readme.markdown, p.repoSlug)} />
+                  <ReadmeCollapse html={renderReadme(readme.markdown, p.repoSlug, readme.dir)} />
                 </>
               ) : (
                 <p className="text-[var(--muted)]">{t(p.repoUrl ? 'noReadme' : 'noReadmeNoRepo')}</p>

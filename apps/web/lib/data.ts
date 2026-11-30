@@ -349,18 +349,27 @@ export function getReadme(slug: string): string | null {
 
 /**
  * The README in the reader's language when the repository ships one
- * (`README.zh-CN.md` and friends, saved as `<slug>@zh-CN.md`), else the main one.
+ * (`README.zh-CN.md` and friends, saved as `<slug>@zh-CN.md`), else the main
+ * one. `dir` is the folder the file sits in on GitHub, which relative image
+ * and link paths are resolved against: the crawler records the source path
+ * on the first line (`<!-- opendock:source docs/README.zh-CN.md -->`).
  */
-export function getLocalizedReadme(slug: string, locale: string): { markdown: string; translated: boolean } | null {
+export function getLocalizedReadme(slug: string, locale: string): { markdown: string; translated: boolean; dir: string } | null {
   if (locale === 'zh') {
     try {
-      return { markdown: fs.readFileSync(path.join(dataDir(), 'readme', `${slug}@zh-CN.md`), 'utf8'), translated: true };
+      const text = fs.readFileSync(path.join(dataDir(), 'readme', `${slug}@zh-CN.md`), 'utf8');
+      const source = text.match(/^<!-- opendock:source (.+?) -->\n/);
+      return {
+        markdown: source ? text.slice(source[0].length) : text,
+        translated: true,
+        dir: source ? path.posix.dirname(source[1]).replace(/^\.$/, '') : '',
+      };
     } catch {
       /* fall through to the main README */
     }
   }
   const markdown = getReadme(slug);
-  return markdown ? { markdown, translated: false } : null;
+  return markdown ? { markdown, translated: false, dir: '' } : null;
 }
 
 /** Published versions, newest first. */
