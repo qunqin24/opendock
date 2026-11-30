@@ -13,7 +13,8 @@
     "jevLog": "Jev 记录",
     "refresh": "数据刷新",
     "audit": "操作记录",
-    "about": "关于与更新"
+    "about": "关于与更新",
+    "apiKeys": "API 密钥"
   },
   "common": {
     "appName": "OpenDock 管理后台",
@@ -87,7 +88,10 @@
       "refreshMinute": "分钟必须在 0 到 59 之间。",
       "githubTokenInvalid": "这个 GitHub token 看起来不对。",
       "noSuchRefreshRun": "找不到这次刷新记录。",
-      "githubTokenMissing": "请先设置 GitHub token。"
+      "githubTokenMissing": "请先设置 GitHub token。",
+      "apiKeyName": "请给密钥起个名字。",
+      "noSuchApiKey": "这个密钥不存在。",
+      "apiKeyScope": "未知的权限范围。"
     }
   },
   "nav": {
@@ -374,7 +378,8 @@
     "nav": {
       "account": "账户",
       "appearance": "外观",
-      "about": "关于与更新"
+      "about": "关于与更新",
+      "apiKeys": "API 密钥"
     },
     "navPlaceholder": "设置",
     "account": {
@@ -440,6 +445,31 @@
       "howNote": "新版本启动时会自动执行数据库迁移，数据目录会保留。",
       "disabledTitle": "已关闭检查更新",
       "disabledDescription": "服务器设置了 OPENDOCK_UPDATE_CHECK=0，不会向 GitHub 查询新版本。"
+    },
+    "apiKeys": {
+      "title": "API 密钥",
+      "description": "外部复审接口用的密钥，给脚本或你自己的 Agent 使用。",
+      "docs": "持有密钥就能读取复审队列，并像你在这里一样做决定。每个决定都会记在你的账号下，并注明用的是哪个密钥。<link>接口说明（OpenAPI）</link>",
+      "name": "密钥名称",
+      "namePlaceholder": "用在哪里，例如：我的复审 Agent",
+      "create": "生成密钥",
+      "createdTitle": "已生成密钥“{name}”",
+      "createdHint": "现在就复制保存：它只显示这一次。拿到它的人都能审核插件。",
+      "copy": "复制",
+      "copied": "已复制",
+      "example": "试一下：",
+      "done": "完成",
+      "empty": "还没有密钥。",
+      "createdAt": "{when}创建",
+      "lastUsed": "{when}用过",
+      "neverUsed": "还没用过",
+      "revoke": "撤销",
+      "revokeTitle": "撤销“{name}”？",
+      "revokeBody": "撤销后立即失效，用它的程序会收到 401 错误。",
+      "cancel": "取消",
+      "revoked": "已撤销“{name}”。",
+      "revokedBadge": "已撤销",
+      "revokedCount": "已撤销 {count} 个"
     }
   },
   "config": {

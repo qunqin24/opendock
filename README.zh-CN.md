@@ -130,6 +130,10 @@ docker compose logs web   # 首次启动会在日志里打印一次管理员密�
 
 后台的 **设置 → 关于与更新** 显示当前运行的版本，并每隔几个小时向 GitHub 查询有没有新版本；有的话，概览页顶部和侧边栏会出现提示。检查只是对 GitHub API 发一次请求，不带任何部署信息；设置 `OPENDOCK_UPDATE_CHECK=0` 可以关闭。用 compose 部署的升级方法：`docker compose pull web && docker compose up -d`（启动时会自动执行数据库迁移）。
 
+### 复审接口
+
+可以把复审交给脚本或你自己的 Agent：在后台 **设置 → API 密钥** 生成一个密钥，然后带上 `Authorization: Bearer odk_…` 调用 `/api/v1/review/...`。接口说明见 `/api/v1/openapi.json`。决定会立即生效，操作记录里会写明是哪个密钥做的。
+
 ## 已知限制
 
 - **monorepo 的星数**：同一仓库里的多个包共用仓库的总星数。

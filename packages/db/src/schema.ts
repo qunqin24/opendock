@@ -69,6 +69,28 @@ export const installEvents = pgTable(
   (t) => [index('install_events_day_idx').on(t.day), index('install_events_package_idx').on(t.packageName)],
 );
 
+/**
+ * Keys for the external API (/api/v1), created by an admin for scripts and
+ * agents. Only the SHA-256 of the key is stored; the key is shown once.
+ * Actions taken with a key are recorded under its creator, with the key
+ * named in the audit detail.
+ */
+export const apiKeys = pgTable(
+  'api_keys',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    /** First characters of the key (`odk_ab12…`), to tell keys apart. */
+    prefix: text('prefix').notNull(),
+    hash: text('hash').notNull().unique(),
+    scopes: text('scopes').array().notNull().default(sql`'{review}'::text[]`),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+);
+
 export const auditLog = pgTable('audit_log', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),

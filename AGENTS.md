@@ -72,6 +72,15 @@ snapshot and admin/API routes return 503.
 - **Jev** — classification runs, the review queues, category requests and
   submissions are in `apps/web/lib/jev/`, `lib/category-requests.ts` and
   `lib/submissions.ts`; every Jev call is logged to `jev_log`.
+- **External API** — `/api/v1` (`app/api/v1/`), for scripts and agents:
+  the review queues (`/api/v1/review/{plugins,categories,excluded,submissions,category-requests}`)
+  and their decisions, described at `/api/v1/openapi.json`. Callers send
+  `Authorization: Bearer odk_…`; admins create and revoke keys in
+  `/admin/settings/api-keys` (`lib/api-keys.ts`, table `api_keys`, only the
+  SHA-256 is stored). Actions run as the key's creator and the audit log
+  names the key. Decision logic is shared with the admin
+  (`lib/override-actions.ts`, `lib/review.ts`, `decideSubmission`,
+  `decideRequest`); keep the two in step.
 - **Styling** — Tailwind CSS v4 with shadcn/ui tokens. Public site styles in
   `app/[locale]/site.css`; the admin has its own entry.
 - **Production** — `pnpm build` runs `next build` and then
