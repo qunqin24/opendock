@@ -258,7 +258,7 @@ async function fetchReadmeVariants(plugins, cache) {
   const result = new Map();
   for (const { p, variants } of wanted) {
     const texts = variants
-      .map((v) => ({ lang: v.lang, text: cache.get(key(p, v)) }))
+      .map((v) => ({ lang: v.lang, path: v.path, text: cache.get(key(p, v)) }))
       .filter((v) => v.text && v.text.length > 200);
     if (texts.length) result.set(p.slug, texts);
   }
@@ -696,7 +696,9 @@ async function main() {
     await writeFile(path.join(README_DIR, `${p.slug}.md`), p.readme);
     // `@` never appears in a slug, so these can't collide with a plugin's own file.
     for (const v of variants.get(p.slug) ?? []) {
-      await writeFile(path.join(README_DIR, `${p.slug}@${v.lang}.md`), v.text);
+      // First line: where the file lives in the repo, so the site resolves its
+      // relative links and images from that folder (lib/data.ts getLocalizedReadme).
+      await writeFile(path.join(README_DIR, `${p.slug}@${v.lang}.md`), `<!-- opendock:source ${v.path} -->\n${v.text}`);
       variantCount++;
     }
     readmeCount++;
