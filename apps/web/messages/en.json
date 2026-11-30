@@ -218,7 +218,8 @@
       "homepage": "Homepage",
       "report": "Report wrong data"
     },
-    "wrongCategory": "Wrong category?"
+    "wrongCategory": "Wrong category?",
+    "republish": "Republished by {publisher} from the same repository as <original></original>. Stars stay with the original."
   },
   "actions": {
     "copy": "Copy install command",

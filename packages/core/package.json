@@ -11,6 +11,10 @@
     "./npm-readme": {
       "types": "./src/npm-readme.d.mts",
       "default": "./src/npm-readme.mjs"
+    },
+    "./republish": {
+      "types": "./src/republish.d.mts",
+      "default": "./src/republish.mjs"
     }
   }
 }

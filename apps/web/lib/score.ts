@@ -44,3 +44,9 @@ export function scoreParts(p: Plugin): ScorePart[] {
     },
   ];
 }
+
+/** The stored score recomputed from the parts (0..100, 2dp), as the pipeline does. */
+export function totalScore(p: Plugin): number {
+  const score = scoreParts(p).reduce((sum, part) => sum + part.weight * part.value, 0) * (p.archived ? 0.35 : 1);
+  return Math.round(score * 10_000) / 100;
+}
