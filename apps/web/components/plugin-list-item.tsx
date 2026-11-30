@@ -4,7 +4,8 @@ import type { Locale } from '@/i18n/routing';
 import { getCategory, isDesktop, type Plugin } from '@/lib/data';
 import { COMPAT_LABEL, formatRelative } from '@/lib/format';
 import { categoryLabel, pluginDescription } from '@/lib/localize';
-import { CatIcon, Downloads, HealthMark, Stars } from './icons';
+import { Downloads, HealthMark, Stars } from './icons';
+import { PluginAvatar } from './plugin-avatar';
 
 /** One plugin in a list: category tile, name, description, and the numbers that decide a pick. */
 export function PluginListItem({ p }: { p: Plugin }) {
@@ -14,9 +15,13 @@ export function PluginListItem({ p }: { p: Plugin }) {
   return (
     <li className="border-b border-[var(--line)] last:border-b-0">
       <Link href={`/plugins/${p.slug}`} className="group flex gap-4 py-4">
-        <span className="tile grid size-11 shrink-0 place-items-center rounded-xl" title={cat ? categoryLabel(cat, locale) : undefined}>
-          <CatIcon name={cat?.icon ?? 'package'} className="size-5" />
-        </span>
+        <PluginAvatar
+          avatar={p.ownerAvatar}
+          categoryId={p.category}
+          categoryIcon={cat?.icon}
+          title={cat ? categoryLabel(cat, locale) : undefined}
+          ringClass="ring-[var(--bg)]"
+        />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-[15px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">{p.title || p.name}</span>

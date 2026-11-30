@@ -2,7 +2,7 @@ import { ArrowUpRight, AtSign, Download, Globe, Link2, Package, Star } from 'luc
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { CatIcon, HealthMark, STROKE } from '@/components/icons';
+import { HealthMark, STROKE } from '@/components/icons';
 import { Link, permanentRedirect } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { getAuthor } from '@/lib/authors';
@@ -11,8 +11,15 @@ import { formatCount, formatNumber } from '@/lib/format';
 import { categoryLabel, pluginDescription } from '@/lib/localize';
 import { alternates } from '@/lib/seo';
 import { syncOverrides } from '@/lib/overrides';
+import { Pager } from '@/components/pager';
+import { PluginAvatar } from '@/components/plugin-avatar';
 
-type Props = { params: Promise<{ locale: Locale; author: string }> };
+type Props = {
+  params: Promise<{ locale: Locale; author: string }>;
+  searchParams: Promise<{ page?: string }>;
+};
+
+const PAGE_SIZE = 20;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, author } = await params;
@@ -27,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function AuthorPage({ params }: Props) {
+export default async function AuthorPage({ params, searchParams }: Props) {
   const { locale, author } = await params;
   setRequestLocale(locale);
   await syncOverrides();
@@ -39,7 +46,11 @@ export default async function AuthorPage({ params }: Props) {
 
   const t = await getTranslations('author');
   const common = await getTranslations('common');
-  const plugins = a.plugins.toSorted((x, y) => y.score - x.score);
+  const sorted = a.plugins.toSorted((x, y) => y.score - x.score);
+  const pages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, Number((await searchParams).page) || 1));
+  const plugins = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageHref = (n: number) => (n === 1 ? `/authors/${a.key}` : `/authors/${a.key}?page=${n}`);
   const profile = a.profile;
   const blurb = profile?.bio ?? ([profile?.company, profile?.location].filter(Boolean).join(' · ') || null);
   const website = profile?.website ? (/^https?:\/\//i.test(profile.website) ? profile.website : `https://${profile.website}`) : null;
@@ -120,9 +131,7 @@ export default async function AuthorPage({ params }: Props) {
                     href={`/plugins/${p.slug}`}
                     className="group flex items-center gap-4 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3.5 transition-colors hover:bg-[var(--card-hover)]"
                   >
-                    <span className="tile grid size-10 shrink-0 place-items-center rounded-lg" title={cat ? categoryLabel(cat, locale) : undefined}>
-                      <CatIcon name={cat?.icon ?? 'package'} className="size-5" />
-                    </span>
+                    <PluginAvatar avatar={p.ownerAvatar} categoryId={p.category} categoryIcon={cat?.icon} title={cat ? categoryLabel(cat, locale) : undefined} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-semibold">{p.title || p.name}</span>
                       <span className="mt-0.5 line-clamp-1 text-[14px] text-[var(--muted)]">{pluginDescription(p, locale) ?? common('noDescription')}</span>
@@ -143,6 +152,7 @@ export default async function AuthorPage({ params }: Props) {
               );
             })}
           </ul>
+          <Pager page={page} pages={pages} href={pageHref} />
         </section>
       </div>
     </div>

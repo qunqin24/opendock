@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { CatIcon, STROKE } from '@/components/icons';
 import { InstallBox } from '@/components/install-box';
 import { PluginActions } from '@/components/plugin-actions';
+import { PluginAvatar } from '@/components/plugin-avatar';
 import { ReadmeCollapse } from '@/components/readme-collapse';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -162,9 +163,14 @@ export default async function PluginPage({ params, searchParams }: Props) {
       <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
         <header className="lg:col-start-1">
           <div className="flex items-center gap-4 sm:gap-5">
-            <span className="tile grid size-16 shrink-0 place-items-center rounded-2xl sm:size-[72px]" title={catLabel ?? undefined}>
-              <CatIcon name={category?.icon ?? 'package'} className="size-8" />
-            </span>
+            <PluginAvatar
+              avatar={p.ownerAvatar}
+              categoryId={p.category}
+              categoryIcon={category?.icon}
+              title={catLabel ?? undefined}
+              size="lg"
+              ringClass="ring-[var(--bg)]"
+            />
             <div className="min-w-0">
               <h1 className="text-[clamp(1.8rem,3.6vw,2.6rem)] leading-tight font-semibold tracking-[-0.04em] break-words">{title}</h1>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px]">
@@ -380,9 +386,13 @@ export default async function PluginPage({ params, searchParams }: Props) {
             {others.map((r) => (
               <li key={r.name} className="border-b border-[var(--line)]">
                 <Link href={`/plugins/${r.slug}`} className="group flex gap-4 py-3.5">
-                  <span className="tile grid size-11 shrink-0 place-items-center rounded-xl">
-                    <CatIcon name={category?.icon ?? 'package'} className="size-5" />
-                  </span>
+                  <PluginAvatar
+                    avatar={r.ownerAvatar}
+                    categoryId={r.category}
+                    categoryIcon={getCategory(r.category)?.icon}
+                    title={catLabel ?? undefined}
+                    ringClass="ring-[var(--bg)]"
+                  />
                   <span className="min-w-0">
                     <span className="block truncate text-[15px] font-semibold group-hover:underline group-hover:underline-offset-4">{r.title || r.name}</span>
                     <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{pluginDescription(r, locale) ?? common('noDescription')}</span>

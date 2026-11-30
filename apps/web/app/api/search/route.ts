@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
           description: pluginDescription(p, locale),
           title: p.title,
           owner: p.owner,
+          ownerAvatar: p.ownerAvatar ?? null,
           categoryLabel: cat ? categoryLabel(cat, locale) : null,
           categoryIcon: cat?.icon ?? 'package',
         };
