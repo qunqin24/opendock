@@ -112,7 +112,7 @@ docker compose logs web   # 首次启动会在日志里打印一次管理员密�
 
 ### 不用 Docker
 
-`pnpm build` 会在 `apps/web/.next/standalone` 生成可以独立运行的服务（静态资源已一并复制进去），`pnpm start` 启动它，端口用 `PORT`（默认 3000）。构建时要从 Google Fonts 下载字体，构建机器需要能访问它。在服务器上需要设置：
+`pnpm build` 会在 `apps/web/.next/standalone` 生成可以独立运行的服务（静态资源已一并复制进去），`pnpm start` 启动它，端口用 `PORT`（默认 3000）。构建时要从 Google Fonts 下载字体，构建机器需要能访问它。在服务器上需要设置（写进环境变量，或写进 `apps/web/.env.local`，`pnpm start` 会读取它）：
 
 - `DATABASE_URL`：PostgreSQL 连接地址；
 - `OPENDOCK_HOME`：一个可写目录（比如数据卷）。快照、抓取状态和缓存都放在它下面，目录为空时首次启动会用仓库里的数据填充。
