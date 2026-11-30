@@ -102,7 +102,7 @@
     }
   },
   "list": {
-    "metaTitle": "Плагины",
+    "metaTitle": "Все плагины OpenCode",
     "title": "Плагины",
     "searchTitle": "Результаты поиска",
     "results": "{count, plural, one {# результат} few {# результата} many {# результатов} other {# результата}}",
@@ -138,7 +138,8 @@
     "submitLink": "Нет нужного плагина? Отправьте его",
     "emptySubmit": "Если это ваш плагин и его ещё нет в каталоге, отправьте его.",
     "submitCta": "Отправить плагин",
-    "worksOnDesktop": "OpenCode Desktop"
+    "worksOnDesktop": "OpenCode Desktop",
+    "categoryMetaTitle": "Плагины OpenCode: {category}"
   },
   "plugin": {
     "downloadsAMonth": "{count} загрузок в месяц",
@@ -218,7 +219,9 @@
       "report": "Сообщить о неверных данных"
     },
     "wrongCategory": "Неверная категория?",
-    "republish": "Опубликован заново автором {publisher} из того же репозитория, что и <original></original>. Звёзды остаются у оригинала."
+    "republish": "Опубликован заново автором {publisher} из того же репозитория, что и <original></original>. Звёзды остаются у оригинала.",
+    "metaTitle": "{title} — плагин для OpenCode",
+    "metaDescription": "{title} — плагин для OpenCode. Здесь его загрузки, состояние поддержки и как его установить."
   },
   "actions": {
     "copy": "Скопировать команду установки",

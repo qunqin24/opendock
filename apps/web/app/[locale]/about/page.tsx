@@ -5,7 +5,7 @@ import { HealthMark, STROKE } from '@/components/icons';
 import { Link } from '@/i18n/navigation';
 import { MCP_SNIPPETS } from '@/lib/mcp';
 import type { Locale } from '@/i18n/routing';
-import { alternates } from '@/lib/seo';
+import { pageMetadata } from '@/lib/seo';
 
 type Props = { params: Promise<{ locale: Locale }> };
 
@@ -23,7 +23,7 @@ const LEVELS = ['ok', 'warn', 'danger'] as const;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'about' });
-  return { title: t('metaTitle'), description: t('metaDescription'), alternates: alternates(locale, '/about') };
+  return pageMetadata({ locale, path: '/about', title: t('metaTitle'), description: t('metaDescription') });
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {

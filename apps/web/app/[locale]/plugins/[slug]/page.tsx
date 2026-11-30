@@ -17,8 +17,9 @@ import { categoryLabel } from '@/lib/localize';
 import { pluginDescription } from '@/lib/plugin-description';
 import { renderReadme } from '@/lib/readme';
 import { scoreParts } from '@/lib/score';
-import { alternates } from '@/lib/seo';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
 import { syncOverrides } from '@/lib/overrides';
+import { JsonLd } from '@/components/json-ld';
 
 type Props = {
   params: Promise<{ locale: Locale; slug: string }>;
@@ -36,11 +37,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await syncOverrides();
   const p = getPlugin(slug);
   if (!p) return {};
-  return {
-    title: p.title || p.name,
-    description: pluginDescription(p, locale) ?? undefined,
-    alternates: alternates(locale, `/plugins/${p.slug}`),
-  };
+  const t = await getTranslations({ locale, namespace: 'plugin' });
+  const title = p.title || p.name;
+  return pageMetadata({
+    locale,
+    path: `/plugins/${p.slug}`,
+    title: t('metaTitle', { title }),
+    description: pluginDescription(p, locale) ?? t('metaDescription', { title }),
+    type: 'article',
+    // The image comes from opengraph-image.tsx next to this page.
+    image: false,
+  });
 }
 
 /** Four-segment meter; filled segments are ink, the rest are hairlines. */
@@ -161,6 +168,41 @@ export default async function PluginPage({ params, searchParams }: Props) {
 
   return (
     <article className="mx-auto max-w-6xl px-5 pt-10 sm:px-6 sm:pt-14">
+      <JsonLd
+        data={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareApplication',
+            name: title,
+            alternateName: p.name,
+            description: description ?? undefined,
+            url: absoluteUrl(locale, `/plugins/${p.slug}`),
+            applicationCategory: 'DeveloperApplication',
+            applicationSubCategory: category?.labelEn,
+            operatingSystem: 'Windows, macOS, Linux',
+            softwareVersion: p.version ?? undefined,
+            license: p.license ?? undefined,
+            dateModified: p.pushedAt ?? undefined,
+            downloadUrl: p.npmUrl,
+            sameAs: [p.npmUrl, p.repoUrl].filter(Boolean),
+            isAccessibleForFree: true,
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            ...(p.owner ? { author: { '@type': 'Person', name: p.owner, ...(owner ? { url: absoluteUrl(locale, owner) } : {}) } } : {}),
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'OpenDock', item: absoluteUrl(locale, '/') },
+              { '@type': 'ListItem', position: 2, name: t('plugins'), item: absoluteUrl(locale, '/plugins') },
+              ...(category && catLabel
+                ? [{ '@type': 'ListItem', position: 3, name: catLabel, item: absoluteUrl(locale, `/plugins?category=${category.id}`) }]
+                : []),
+              { '@type': 'ListItem', position: category ? 4 : 3, name: title },
+            ],
+          },
+        ]}
+      />
       {/* The sidebar spans both rows. With auto rows, a short tab panel lets the
           sidebar's height stretch the header row and opens a gap above the tabs;
           a 1fr second row takes that extra height instead. */}

@@ -102,7 +102,7 @@
     }
   },
   "list": {
-    "metaTitle": "플러그인",
+    "metaTitle": "OpenCode 플러그인 전체",
     "title": "플러그인",
     "searchTitle": "검색 결과",
     "results": "{count, plural, other {결과 #개}}",
@@ -138,7 +138,8 @@
     "submitLink": "찾는 플러그인이 없나요? 제출하기",
     "emptySubmit": "직접 만든 플러그인인데 아직 등록되지 않았다면 제출해 주세요.",
     "submitCta": "플러그인 제출",
-    "worksOnDesktop": "OpenCode Desktop"
+    "worksOnDesktop": "OpenCode Desktop",
+    "categoryMetaTitle": "OpenCode {category} 플러그인"
   },
   "plugin": {
     "downloadsAMonth": "월 다운로드 {count}회",
@@ -218,7 +219,9 @@
       "report": "잘못된 데이터 신고"
     },
     "wrongCategory": "카테고리가 잘못되었나요?",
-    "republish": "{publisher}이(가) <original></original>와(과) 같은 저장소에서 다시 배포한 패키지입니다. 스타는 원본에 귀속됩니다."
+    "republish": "{publisher}이(가) <original></original>와(과) 같은 저장소에서 다시 배포한 패키지입니다. 스타는 원본에 귀속됩니다.",
+    "metaTitle": "{title} — OpenCode 플러그인",
+    "metaDescription": "{title}은(는) OpenCode 플러그인입니다. 다운로드 수, 유지 관리 상태, 설치 방법을 확인하세요."
   },
   "actions": {
     "copy": "설치 명령어 복사",

@@ -11,15 +11,16 @@ import { getCategories, getCategory, getMeta, getPlugins, getTrending, type Plug
 import { formatCount, formatNumber, formatRelative } from '@/lib/format';
 import { categoryDescription, categoryLabel } from '@/lib/localize';
 import { pluginDescription } from '@/lib/plugin-description';
-import { alternates } from '@/lib/seo';
 import { syncOverrides } from '@/lib/overrides';
+import { pageMetadata } from '@/lib/seo';
 
 type Props = { params: Promise<{ locale: Locale }> };
 type ColumnKey = 'mostUsed' | 'trending' | 'updated';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return { alternates: alternates(locale, '/') };
+  const t = await getTranslations({ locale, namespace: 'meta' });
+  return pageMetadata({ locale, path: '/', title: t('title'), description: t('description') });
 }
 
 /** Leaves out packages that only ride on a big repository or that nobody installs. */

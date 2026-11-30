@@ -102,7 +102,7 @@
     }
   },
   "list": {
-    "metaTitle": "外掛",
+    "metaTitle": "全部 OpenCode 外掛",
     "title": "外掛",
     "searchTitle": "搜尋結果",
     "results": "{count, plural, other {# 個結果}}",
@@ -138,7 +138,8 @@
     "submitLink": "找不到外掛？提交收錄",
     "emptySubmit": "如果這是你的外掛但尚未收錄，請提交收錄。",
     "submitCta": "提交外掛",
-    "worksOnDesktop": "OpenCode Desktop"
+    "worksOnDesktop": "OpenCode Desktop",
+    "categoryMetaTitle": "OpenCode {category}外掛"
   },
   "plugin": {
     "downloadsAMonth": "每月下載 {count} 次",
@@ -218,7 +219,9 @@
       "report": "回報錯誤資料"
     },
     "wrongCategory": "分類不對？",
-    "republish": "由 {publisher} 從與 <original></original> 相同的儲存庫重新發布。星標仍歸原外掛所有。"
+    "republish": "由 {publisher} 從與 <original></original> 相同的儲存庫重新發布。星標仍歸原外掛所有。",
+    "metaTitle": "{title} — OpenCode 外掛",
+    "metaDescription": "{title} 是一個 OpenCode 外掛。在這裡查看它的下載量、維護情況和安裝方式。"
   },
   "actions": {
     "copy": "複製安裝指令",
