@@ -66,11 +66,12 @@ function build(): Map<string, Author> {
   }
   const out = new Map<string, Author>();
   for (const [key, plugins] of groups) {
-    const github = plugins.some((p) => p.repoSlug);
+    // A republished fork keeps the original's repoSlug but its owner is the npm publisher.
+    const github = plugins.some((p) => p.repoSlug && !p.republishOf);
     const login = plugins[0].owner as string;
     // Stars belong to repositories; count each repository once.
     const repos = new Map<string, number>();
-    for (const p of plugins) repos.set(p.repoSlug?.toLowerCase() ?? `npm:${p.slug}`, p.starsCredited);
+    for (const p of plugins) repos.set((p.republishOf ? null : p.repoSlug?.toLowerCase()) ?? `npm:${p.slug}`, p.starsCredited);
     out.set(key, {
       key,
       login,

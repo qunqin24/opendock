@@ -271,9 +271,14 @@ export default async function PluginPage({ params, searchParams }: Props) {
                     ) : (
                       <p className="font-medium">{p.owner}</p>
                     )}
-                    {p.repoSlug && (
+                    {p.repoSlug && !p.republishOf && (
                       <a href={`https://github.com/${p.owner}`} rel="nofollow noopener" className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[var(--muted)] hover:text-[var(--fg)]">
                         <Link2 aria-hidden strokeWidth={STROKE} className="size-3.5" /> github.com/{p.owner}
+                      </a>
+                    )}
+                    {p.republishOf && (
+                      <a href={`https://www.npmjs.com/~${p.owner}`} rel="nofollow noopener" className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[var(--muted)] hover:text-[var(--fg)]">
+                        <Link2 aria-hidden strokeWidth={STROKE} className="size-3.5" /> npmjs.com/~{p.owner}
                       </a>
                     )}
                   </div>
