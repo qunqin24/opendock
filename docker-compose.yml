@@ -1,0 +1,38 @@
+# OpenDock with PostgreSQL. Copy .env.example to .env, fill it in, then:
+#   docker compose up -d
+#   docker compose logs web   # the first start prints the admin password once
+services:
+  web:
+    image: ${OPENDOCK_IMAGE:-ghcr.io/qunqin24/opendock:latest}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${OPENDOCK_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://opendock:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/opendock
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      OPENCODE_API_KEY: ${OPENCODE_API_KEY:-}
+    volumes:
+      - opendock-data:/data
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: opendock
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: opendock
+    volumes:
+      - opendock-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opendock -d opendock"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  opendock-data:
+  opendock-db:

@@ -98,10 +98,26 @@ docs/rewrite/          设计文档
 
 ## 部署
 
-Next.js 的生产部署还在准备中。在服务器上需要设置：
+### Docker（推荐）
+
+每次推送到 `main` 都会发布镜像 `ghcr.io/qunqin24/opendock`（amd64 和 arm64）。带 PostgreSQL 一起跑：
+
+```bash
+cp .env.example .env   # 填上 POSTGRES_PASSWORD 和 GITHUB_TOKEN
+docker compose up -d
+docker compose logs web   # 首次启动会在日志里打印一次管理员密码
+```
+
+站点数据放在数据卷 `opendock-data`（容器里的 `/data`）。数据卷为空时会用镜像里自带的快照填充，之后由每日刷新更新。`/api/health` 在站点和数据库都正常时返回 200。想自己构建镜像：`docker build -t opendock .`。
+
+### 不用 Docker
+
+`pnpm build` 会在 `apps/web/.next/standalone` 生成可以独立运行的服务（静态资源已一并复制进去），`pnpm start` 启动它，端口用 `PORT`（默认 3000）。构建时要从 Google Fonts 下载字体，构建机器需要能访问它。在服务器上需要设置：
 
 - `DATABASE_URL`：PostgreSQL 连接地址；
 - `OPENDOCK_HOME`：一个可写目录（比如数据卷）。快照、抓取状态和缓存都放在它下面，目录为空时首次启动会用仓库里的数据填充。
+
+放在反向代理后面时，要转发 `Host`、`X-Forwarded-Proto` 和 `X-Real-IP`（限流按它识别访客）。
 
 ## 已知限制
 
