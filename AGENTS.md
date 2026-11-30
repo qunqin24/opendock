@@ -142,8 +142,10 @@ an open PR.
 1. Work on a branch (in a worktree if the main checkout is busy), commit
    with a Conventional Commit message (release-please reads them).
 2. Run `pnpm check` and `pnpm test`; check the change in the browser.
-3. Push, open the PR, and merge it at once:
-   `gh pr merge <n> --merge --admin`. `--admin` skips the required checks
+3. Push, open the PR with a Conventional Commit title (`feat(web): …`), and
+   merge it at once: `gh pr merge <n> --squash --admin`. Squash, so each PR
+   lands as one commit titled like the PR and the changelog lists it once
+   (a merge commit plus the branch commits listed every change twice). `--admin` skips the required checks
    that are still running (the full refresh smoke test takes ~25 minutes);
    do not wait for them. Without `--delete-branch` (it would switch the
    local checkout); delete the remote branch with
