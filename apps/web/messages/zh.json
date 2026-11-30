@@ -218,7 +218,8 @@
       "homepage": "主页",
       "report": "报告数据错误"
     },
-    "wrongCategory": "分类不对？"
+    "wrongCategory": "分类不对？",
+    "republish": "这是 {publisher} 用同一个源码仓库重新发布的版本，原包是 <original></original>。星标只计入原包。"
   },
   "actions": {
     "copy": "复制安装命令",

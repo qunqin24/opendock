@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight, Download, Link2, TriangleAlert } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, Download, Info, Link2, TriangleAlert } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -9,7 +9,7 @@ import { ReadmeCollapse } from '@/components/readme-collapse';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { authorHref } from '@/lib/authors';
-import { getCategory, getLocalizedReadme, getPlugin, getPlugins, getVersions, isDesktop, type HealthLevel, type Plugin } from '@/lib/data';
+import { getAnyPlugin, getCategory, getLocalizedReadme, getPlugin, getPlugins, getVersions, isDesktop, type HealthLevel, type Plugin } from '@/lib/data';
 import { COMPAT_LABEL, formatCount, formatDate, formatNumber, formatRelative } from '@/lib/format';
 import { installOptions } from '@/lib/install';
 import { categoryLabel, pluginDescription } from '@/lib/localize';
@@ -76,6 +76,9 @@ export default async function PluginPage({ params, searchParams }: Props) {
   await syncOverrides();
   const p = getPlugin(slug);
   if (!p) notFound();
+  // A republished fork links to the original when that one is listed.
+  const originalAny = p.republishOf ? getAnyPlugin(p.republishOf) : undefined;
+  const original = originalAny ? getPlugin(originalAny.slug) : undefined;
   const sp = await searchParams;
   const tab: Tab = TABS.find((x) => x === sp.tab) ?? 'overview';
 
@@ -192,6 +195,21 @@ export default async function PluginPage({ params, searchParams }: Props) {
             <p className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--fg)] px-4 py-3 text-[14px]">
               <TriangleAlert aria-hidden strokeWidth={STROKE} className="size-4 shrink-0" />
               {p.deprecated ? t('deprecated') : t('archived')}
+            </p>
+          )}
+          {original && (
+            <p className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--line)] px-4 py-3 text-[14px] text-[var(--muted)]">
+              <Info aria-hidden strokeWidth={STROKE} className="size-4 shrink-0" />
+              <span>
+                {t.rich('republish', {
+                  publisher: p.owner ?? '',
+                  original: () => (
+                    <Link href={`/plugins/${original.slug}`} className="font-medium text-[var(--fg)] underline underline-offset-4">
+                      {original.name}
+                    </Link>
+                  ),
+                })}
+              </span>
             </p>
           )}
         </header>

@@ -7,7 +7,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { JEV_DEFAULTS, jevCategory, pluginVerdict, type JevThresholds, type PluginVerdict } from '@opendock/core/jev';
+import { findRepublishes } from '@opendock/core/republish';
 import { dataDir } from './paths';
+import { totalScore } from './score';
 import { parseQuery } from './search-terms';
 
 export type HealthLevel = 'ok' | 'warn' | 'danger';
@@ -33,6 +35,8 @@ export interface Plugin {
   stars: number;
   starsCredited: number;
   starsInherited: boolean;
+  /** Set on a fork republished under another npm scope: the original package's name. */
+  republishOf?: string | null;
   forks: number;
   openIssues: number;
   archived: boolean;
@@ -104,6 +108,31 @@ export function publishSnapshot() {
 }
 let loadedGen = -1;
 
+/**
+ * Forks republished under another npm scope that still link the original
+ * repository (packages/core/src/republish.mjs): show them under their
+ * publisher, without the original's avatar and stars, ranked on their own
+ * numbers. The crawler does the same; this covers snapshots written before
+ * it did, and is a no-op on newer ones.
+ */
+function creditRepublishes(plugins: Plugin[]) {
+  for (const [name, info] of findRepublishes(plugins)) {
+    const p = plugins.find((x) => x.name === name);
+    if (!p || p.republishOf) continue;
+    Object.assign(p, {
+      republishOf: info.original,
+      owner: info.publisher,
+      ownerAvatar: null,
+      stars: 0,
+      starsDelta7d: 0,
+      starsDelta30d: 0,
+      starsCredited: 0,
+      starsInherited: false,
+    });
+    p.score = totalScore(p);
+  }
+}
+
 function load() {
   if (cache && loadedGen === snapshotGeneration()) return cache;
   if (cache) {
@@ -114,6 +143,7 @@ function load() {
   }
   loadedGen = snapshotGeneration();
   const snapshot = JSON.parse(fs.readFileSync(path.join(dataDir(), 'plugins.json'), 'utf8')) as Snapshot;
+  creditRepublishes(snapshot.plugins);
   snapshot.plugins.sort((a, b) => b.score - a.score);
   cache = { snapshot };
   return cache;

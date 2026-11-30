@@ -42,6 +42,7 @@ import { detectCompat, detectSurfaces, recentVersions } from './lib/compat.mjs';
 import { fetchNpmReadme } from './lib/npm-readme.mjs';
 import { CACHE_DIR, SNAPSHOT_DIR, STATE_DIR } from './lib/paths.mjs';
 import { JEV_MODEL, jevApiKey, jevCategory, pluginVerdict, runJev } from './lib/jev.mjs';
+import { findRepublishes } from '@opendock/core/republish';
 
 // Where things go (scripts/lib/paths.mjs): the repo by default (GitHub
 // Actions, local runs), or OPENDOCK_HOME / OPENDOCK_*_DIR on a server.
@@ -604,6 +605,27 @@ async function main() {
 
     return base;
   });
+
+  // Forks republished under another npm scope with the original's repository
+  // link: credit them to whoever published them, not to the original's author
+  // and stars (packages/core/src/republish.mjs).
+  const republishes = findRepublishes(plugins.map((p, i) => ({ name: p.name, repoSlug: p.repoSlug, publisher: records[i].publisher })));
+  for (const p of plugins) {
+    const info = republishes.get(p.name);
+    if (!info) continue;
+    Object.assign(p, {
+      republishOf: info.original,
+      owner: info.publisher,
+      ownerAvatar: null,
+      stars: 0,
+      starsDelta7d: 0,
+      starsDelta30d: 0,
+      starsCredited: 0,
+      starsInherited: false,
+    });
+    p.score = computeScore({ ...p, now });
+  }
+  if (republishes.size) log(`  ${republishes.size} republished forks credited to their publishers`);
 
   // Jev: a category where the rules guessed, and whether OpenCode loads the
   // package at all. Off without OPENCODE_API_KEY; answers are cached per
