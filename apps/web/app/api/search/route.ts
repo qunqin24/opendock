@@ -2,7 +2,8 @@ import { hasLocale } from 'next-intl';
 import { type NextRequest } from 'next/server';
 import { routing } from '@/i18n/routing';
 import { getCategory, searchPluginsDetailed, toCard } from '@/lib/data';
-import { categoryLabel, pluginDescription } from '@/lib/localize';
+import { categoryLabel } from '@/lib/localize';
+import { pluginDescription } from '@/lib/plugin-description';
 import { syncOverrides } from '@/lib/overrides';
 
 /**

@@ -7,6 +7,7 @@ import { CatIcon, STROKE } from '@/components/icons';
 import { Link } from '@/i18n/navigation';
 import { localePrefix, type Locale } from '@/i18n/routing';
 import { hasChineseContent } from '@/lib/localize';
+import { CATEGORY_I18N } from '@/lib/category-i18n';
 
 type CategoryOption = { id: string; label: string; icon: string };
 type ApiCategory = { id: string; label: string; labelZh?: string; icon: string } | null;
@@ -74,7 +75,8 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
   const options = categories.filter((c) => c.id !== resolved?.category?.id);
   const reasonOk = reason.trim().length >= REASON_MIN && reason.trim().length <= REASON_MAX;
   const ready = Boolean(resolved && category && reasonOk) && !sending;
-  const catName = (c: ApiCategory) => (c ? (hasChineseContent(locale) ? (c.labelZh ?? c.label) : c.label) : '');
+  const catName = (c: ApiCategory) =>
+    c ? (CATEGORY_I18N[locale]?.[c.id]?.label ?? (hasChineseContent(locale) ? (c.labelZh ?? c.label) : c.label)) : '';
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

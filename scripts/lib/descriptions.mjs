@@ -1,5 +1,6 @@
 /**
- * Chinese descriptions for the plugin snapshot.
+ * Translated descriptions for the plugin snapshot: Simplified Chinese
+ * (`descriptionZh`) and the other site languages (description-locales.mjs).
  *
  * `data/translations.json` is a committed, append-only cache:
  *     sha256(provider | target | normalised source)  →  translated text
@@ -36,15 +37,17 @@ const URL_RE = /\b(?:https?:\/\/|www\.)\S+/gi;
  * Whether `text` is worth sending to the translator.
  * @returns {{ ok: true, text: string } | { ok: false, reason: 'empty'|'too-long'|'chinese'|'not-prose' }}
  */
-export function classifyText(raw) {
+export function classifyText(raw, { target = DEFAULT_TARGET } = {}) {
   const text = normalizeSource(raw);
   if (!text) return { ok: false, reason: 'empty' };
   if (text.length > MAX_CHARS) return { ok: false, reason: 'too-long' };
 
   const cjk = text.match(CJK)?.length ?? 0;
   const latin = text.match(LATIN)?.length ?? 0;
-  // Already Chinese (or mostly): nothing to gain, and Bing may mangle mixed text.
-  if (cjk >= 8 || (cjk > 0 && cjk / (cjk + latin) >= 0.25)) return { ok: false, reason: 'chinese' };
+  // Already Chinese (or mostly): nothing to gain for Simplified Chinese, and
+  // Bing may mangle mixed text. Other targets (Traditional Chinese, Japanese…)
+  // still translate it.
+  if (target === DEFAULT_TARGET && (cjk >= 8 || (cjk > 0 && cjk / (cjk + latin) >= 0.25))) return { ok: false, reason: 'chinese' };
 
   const withoutUrls = text.replace(URL_RE, ' ').trim();
   const letters = withoutUrls.match(/\p{L}/gu)?.length ?? 0;
@@ -103,7 +106,10 @@ export class TranslationCache {
 }
 
 /**
- * Resolves a Chinese description for every plugin.
+ * Resolves a translated description (into `target`, a Bing language code)
+ * for every plugin. Several short descriptions go into one request, one per
+ * line; when Bing returns a different number of lines, that batch is
+ * translated one description at a time instead.
  *
  * @param {{name:string, description:string|null}[]} plugins  in priority order (best-ranked first)
  * @param {object} o
@@ -112,11 +118,15 @@ export class TranslationCache {
  * @param {TranslationCache} o.cache
  * @param {number} [o.maxNew]      cap on new translations this run
  * @param {number} [o.budgetMs]    wall-clock cap for the translation phase
+ * @param {string} [o.target]      Bing target language (default Simplified Chinese)
+ * @param {number} [o.batchChars]  max characters per request; 0 = one description per request
  * @returns {Promise<{ result: Map<string, string|null>, stats: object }>} result is keyed by plugin name
  */
 export async function translateDescriptions(plugins, {
   translator,
   cache,
+  target = DEFAULT_TARGET,
+  batchChars = MAX_CHARS,
   maxNew = Infinity,
   budgetMs = Infinity,
   concurrency = 2,
@@ -141,13 +151,13 @@ export async function translateDescriptions(plugins, {
   const pending = new Map();
 
   for (const p of plugins) {
-    const c = classifyText(p.description);
+    const c = classifyText(p.description, { target });
     if (!c.ok) {
       stats.skipped[c.reason]++;
       result.set(p.name, null);
       continue;
     }
-    const key = cacheKey(c.text);
+    const key = cacheKey(c.text, { target });
     const hit = cache.get(key);
     if (hit !== undefined) {
       stats.cached++;
@@ -169,25 +179,67 @@ export async function translateDescriptions(plugins, {
   const canContinue = () =>
     translator && !translator.stopped && attempted < maxNew && Date.now() < deadline && cursor < queue.length;
 
+  const done = async (key, entry, out) => {
+    const text = out.trim();
+    cache.set(key, text);
+    const same = text === entry.text;
+    if (same) stats.unchanged += entry.names.length;
+    else stats.translated += entry.names.length;
+    for (const n of entry.names) result.set(n, same ? null : text);
+    if (++sinceSave >= saveEvery) {
+      sinceSave = 0;
+      await cache.save().catch(() => {});
+      log(`  ${target}: translated ${stats.translated + stats.unchanged}/${queue.length} (${stats.failed} failed)`);
+    }
+  };
+
+  /** Next descriptions that fit in one request (newline-joined, at most MAX_CHARS). */
+  const takeBatch = () => {
+    const batch = [];
+    let size = 0;
+    while (cursor < queue.length && attempted < maxNew) {
+      const len = queue[cursor][1].text.length;
+      if (batch.length && size + 1 + len > Math.min(batchChars, MAX_CHARS)) break;
+      batch.push(queue[cursor++]);
+      attempted++;
+      size += len + 1;
+    }
+    return batch;
+  };
+
   const worker = async () => {
     while (canContinue()) {
-      const [key, entry] = queue[cursor++];
-      attempted++;
+      const batch = takeBatch();
+      if (!batch.length) break;
       try {
-        const zh = (await translator.translate(entry.text)).trim();
-        cache.set(key, zh);
-        const same = zh === entry.text;
-        if (same) stats.unchanged += entry.names.length;
-        else stats.translated += entry.names.length;
-        for (const n of entry.names) result.set(n, same ? null : zh);
-        if (++sinceSave >= saveEvery) {
-          sinceSave = 0;
-          await cache.save().catch(() => {});
-          log(`  translated ${stats.translated + stats.unchanged}/${queue.length} (${stats.failed} failed)`);
+        let lines = null;
+        if (batch.length > 1) {
+          try {
+            const out = await translator.translate(batch.map(([, e]) => e.text).join('\n'), { to: target });
+            const parts = out.split('\n').map((l) => l.trim());
+            if (parts.length === batch.length && parts.every(Boolean)) lines = parts;
+          } catch (err) {
+            if (err instanceof TranslatorStopped) throw err;
+            // Fall through to one request per description.
+          }
+        }
+        if (lines) {
+          for (let i = 0; i < batch.length; i++) await done(batch[i][0], batch[i][1], lines[i]);
+          continue;
+        }
+        // One description, or Bing merged/split lines: one request each.
+        for (const [key, entry] of batch) {
+          try {
+            await done(key, entry, await translator.translate(entry.text, { to: target }));
+          } catch (err) {
+            if (err instanceof TranslatorStopped) throw err;
+            stats.failed += entry.names.length;
+          }
         }
       } catch (err) {
+        // Only TranslatorStopped gets here; what was not reached counts as deferred.
         if (err instanceof TranslatorStopped) break;
-        stats.failed += entry.names.length;
+        throw err;
       }
     }
   };

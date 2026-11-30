@@ -9,7 +9,8 @@ import { MCP_SNIPPETS } from '@/lib/mcp';
 import type { Locale } from '@/i18n/routing';
 import { getCategories, getCategory, getMeta, getPlugins, getTrending, type Plugin } from '@/lib/data';
 import { formatCount, formatNumber, formatRelative } from '@/lib/format';
-import { categoryDescription, categoryLabel, pluginDescription } from '@/lib/localize';
+import { categoryDescription, categoryLabel } from '@/lib/localize';
+import { pluginDescription } from '@/lib/plugin-description';
 import { alternates } from '@/lib/seo';
 import { syncOverrides } from '@/lib/overrides';
 

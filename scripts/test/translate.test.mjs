@@ -289,7 +289,7 @@ test('cache miss translates and stores; cache hit does not call the translator',
     { name: 'f', description: '把会话同步到 Notion 的插件' },
   ];
   const tr = fakeTranslator((s) => `ZH(${s})`);
-  const first = await translateDescriptions(plugins, { translator: tr, cache });
+  const first = await translateDescriptions(plugins, { translator: tr, cache, batchChars: 0 });
   assert.deepEqual(tr.calls.sort(), ['Lint on save.', 'Sync sessions to Notion.']);
   assert.equal(first.result.get('a'), 'ZH(Sync sessions to Notion.)');
   assert.equal(first.result.get('b'), 'ZH(Sync sessions to Notion.)');
@@ -360,7 +360,7 @@ test('maxNew caps new requests (best-ranked first) and counts the rest as deferr
   const { cache } = await tmpCache(t);
   const plugins = ['one', 'two', 'three', 'four'].map((w) => ({ name: w, description: `The ${w} plugin.` }));
   const tr = fakeTranslator((s) => `ZH(${s})`);
-  const r = await translateDescriptions(plugins, { translator: tr, cache, maxNew: 2, concurrency: 1 });
+  const r = await translateDescriptions(plugins, { translator: tr, cache, maxNew: 2, concurrency: 1, batchChars: 0 });
   assert.deepEqual(tr.calls, ['The one plugin.', 'The two plugin.']);
   assert.equal(r.stats.translated, 2);
   assert.equal(r.stats.deferred, 2);
@@ -391,11 +391,45 @@ test('breaker tripping mid-run keeps earlier results and stops asking', async (t
     }
     return `ZH(${s})`;
   });
-  const r = await translateDescriptions(plugins, { translator: tr, cache, concurrency: 1 });
+  const r = await translateDescriptions(plugins, { translator: tr, cache, concurrency: 1, batchChars: 0 });
   assert.equal(tr.calls.length, 3);
   assert.equal(r.stats.translated, 2);
   assert.equal(r.stats.failed, 0);
   assert.equal(r.stats.deferred, 3);
   assert.match(r.stats.stopReason, /429/);
   assert.equal(Object.keys(JSON.parse(await readFile(file, 'utf8'))).length, 2);
+});
+
+// ------------------------------------------------------------- batching and targets
+
+test('short descriptions share one request, one per line', async (t) => {
+  const { cache } = await tmpCache(t);
+  const plugins = ['one', 'two', 'three'].map((w) => ({ name: w, description: `The ${w} plugin.` }));
+  const tr = fakeTranslator((s) => s.split('\n').map((l) => `JA(${l})`).join('\n'));
+  const r = await translateDescriptions(plugins, { translator: tr, cache, target: 'ja', concurrency: 1 });
+  assert.equal(tr.calls.length, 1);
+  assert.equal(r.result.get('two'), 'JA(The two plugin.)');
+  assert.equal(r.stats.translated, 3);
+  // Cached under the target, not under Simplified Chinese.
+  assert.equal(cache.get(cacheKey('The two plugin.', { target: 'ja' })), 'JA(The two plugin.)');
+  assert.equal(cache.get(cacheKey('The two plugin.')), undefined);
+});
+
+test('a batch that comes back with the wrong number of lines is redone one by one', async (t) => {
+  const { cache } = await tmpCache(t);
+  const plugins = ['one', 'two'].map((w) => ({ name: w, description: `The ${w} plugin.` }));
+  const tr = fakeTranslator((s) => (s.includes('\n') ? 'merged into one line' : `FR(${s})`));
+  const r = await translateDescriptions(plugins, { translator: tr, cache, target: 'fr', concurrency: 1 });
+  assert.equal(tr.calls.length, 3);
+  assert.equal(r.result.get('one'), 'FR(The one plugin.)');
+  assert.equal(r.result.get('two'), 'FR(The two plugin.)');
+});
+
+test('Chinese descriptions are skipped for Simplified Chinese but translated for other targets', async (t) => {
+  const { cache } = await tmpCache(t);
+  const plugins = [{ name: 'a', description: '把会话同步到 Notion 的插件' }];
+  const tr = fakeTranslator((s) => `TW(${s})`);
+  assert.equal((await translateDescriptions(plugins, { translator: tr, cache })).stats.skipped.chinese, 1);
+  const r = await translateDescriptions(plugins, { translator: tr, cache, target: 'zh-Hant' });
+  assert.equal(r.result.get('a'), 'TW(把会话同步到 Notion 的插件)');
 });
