@@ -509,7 +509,10 @@ async function main() {
   // The committed snapshot survives expired/missing Actions caches. Never turn a
   // temporary downloads outage into zero adoption scores for existing packages.
   const previous = await loadJSON(OUT_FILE, { plugins: [] });
-  const fallback = (field) => new Map(previous.plugins.map((p) => [p.name, p[field]]));
+  // A count the previous run could not fetch was stored as 0 with an
+  // `…Unknown` flag; it is not a last-known value to carry forward.
+  const fallback = (field) =>
+    new Map(previous.plugins.filter((p) => !p[`${field}Unknown`]).map((p) => [p.name, p[field]]));
   const monthly = await fetchDownloads(names, 'last-month', dlCache, { fallback: fallback('downloadsMonth'), log });
   const weekly = await fetchDownloads(names, 'last-week', dlCache, { fallback: fallback('downloadsWeek'), log });
 
@@ -565,8 +568,11 @@ async function main() {
       isFork: Boolean(repo?.isFork),
       pushedAt: repo?.pushedAt ?? r.modifiedAt ?? null,
       createdAt: repo?.createdAt ?? r.createdAt ?? null,
+      // 0 keeps sorting and scoring simple; the flag says the 0 is "could not fetch", not a real count.
       downloadsMonth: monthly.get(r.name) ?? 0,
       downloadsWeek: weekly.get(r.name) ?? 0,
+      ...(monthly.has(r.name) ? {} : { downloadsMonthUnknown: true }),
+      ...(weekly.has(r.name) ? {} : { downloadsWeekUnknown: true }),
       readme,
       hasReadme: Boolean(readme && readme.length > README_MIN),
       featured: featured.has(r.name),

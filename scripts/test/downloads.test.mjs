@@ -80,7 +80,26 @@ test('budget cancels in-flight requests and skips hundreds of queued packages', 
       });
     },
   });
-  assert.equal(requests, 2);
+  // Default scoped concurrency: six requests in flight when the budget runs out.
+  assert.equal(requests, 6);
   assert.equal(result.size, 500);
   assert.ok(Date.now() - started < 1000);
+});
+
+test('scoped packages with no known count are fetched before ones that have a value', async (t) => {
+  const c = await cache(t);
+  const names = ['@a/known-1', '@a/known-2', '@a/new', '@a/known-3'];
+  const order = [];
+  const result = await fetchDownloads(names, 'last-week', c, {
+    ...quiet,
+    scopedConcurrency: 1,
+    fallback: new Map([['@a/known-1', 5], ['@a/known-2', 6], ['@a/known-3', 7]]),
+    request: async (url) => {
+      const name = decodeURIComponent(url.split('/last-week/')[1]);
+      order.push(name);
+      return { package: name, downloads: 1 };
+    },
+  });
+  assert.equal(order[0], '@a/new');
+  assert.equal(result.get('@a/new'), 1);
 });
