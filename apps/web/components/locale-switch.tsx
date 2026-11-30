@@ -87,6 +87,8 @@ function Switch() {
               <NextLink
                 href={href(l)}
                 onClick={(e) => onSwitch(e, l)}
+                data-umami-event="language-switch"
+                data-umami-event-to={l}
                 hrefLang={LANG_TAG[l]}
                 lang={LANG_TAG[l]}
                 aria-current={l === current ? 'true' : undefined}

@@ -217,6 +217,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
         <button
           type="submit"
           disabled={!ready}
+          data-umami-event="category-request"
           className="inline-flex items-center gap-2 rounded-full bg-[var(--fg)] px-5 py-2.5 text-[15px] font-medium text-[var(--bg)] disabled:opacity-40"
         >
           {sending && <LoaderCircle aria-hidden className="size-4 animate-spin" />}

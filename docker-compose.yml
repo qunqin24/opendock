@@ -16,6 +16,9 @@ services:
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       OPENCODE_API_KEY: ${OPENCODE_API_KEY:-}
       OPENDOCK_UPDATE_CHECK: ${OPENDOCK_UPDATE_CHECK:-1}
+      UMAMI_SCRIPT_URL: ${UMAMI_SCRIPT_URL:-}
+      UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
+      UMAMI_DOMAINS: ${UMAMI_DOMAINS:-}
     volumes:
       - opendock-data:/data
 

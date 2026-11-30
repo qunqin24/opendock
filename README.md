@@ -130,6 +130,10 @@ Versions follow [semver](https://semver.org) and come from commit messages ([Con
 
 The admin shows the running version under **Settings → About & updates** and checks GitHub for a newer release every few hours; a banner on the overview and an entry in the sidebar appear when one is out. The check is one request to the GitHub API with nothing about the install attached; set `OPENDOCK_UPDATE_CHECK=0` to turn it off. To update a compose install: `docker compose pull web && docker compose up -d` (migrations run on start).
 
+### Analytics
+
+The public pages can report to your [Umami](https://umami.is): paste Umami's tracking code under **Settings → Analytics** in the admin (or set `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID` and `UMAMI_DOMAINS`). The admin is never tracked. Besides page views, Umami receives the events `install-copy`, `language-switch`, `plugin-submit` and `category-request`.
+
 ### Review API
 
 Hand the review queue to a script or your own agent: create a key under **Settings → API keys** in the admin, then call `/api/v1/review/...` with `Authorization: Bearer odk_…`. Decisions take effect right away and the audit log records which key made them. See the **[Review API guide](docs/review-api.md)** for every endpoint, examples and notes for agents; `/api/v1/openapi.json` has the same in OpenAPI form.

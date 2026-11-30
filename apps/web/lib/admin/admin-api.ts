@@ -688,3 +688,22 @@ export function createApiKey(name: string) {
 export function revokeApiKey(id: string) {
   return api<null>(`/api/admin/api-keys/${id}`, { method: 'DELETE' })
 }
+
+// ---------------------------------------------------------------- analytics
+
+export type AnalyticsSettings = {
+  umamiScriptUrl: string | null
+  umamiWebsiteId: string | null
+  umamiDomains: string | null
+}
+
+export const analyticsQueryKey = ['admin', 'analytics'] as const
+
+export const analyticsQueryOptions = queryOptions({
+  queryKey: analyticsQueryKey,
+  queryFn: () => api<AnalyticsSettings>('/api/admin/analytics'),
+})
+
+export function saveAnalytics(input: Partial<AnalyticsSettings> & { snippet?: string }) {
+  return api<AnalyticsSettings>('/api/admin/analytics', { method: 'PUT', body: input })
+}
