@@ -416,5 +416,14 @@
       "network": "连接不到服务器，请检查网络。",
       "generic": "出了点问题，请重试。"
     }
+  },
+  "submitHub": {
+    "tabsLabel": "你想做什么？",
+    "tabs": {
+      "listing": "收录插件",
+      "category": "修改分类"
+    },
+    "notListed": "插件还没被收录？",
+    "notListedLink": "先提交收录"
   }
 }

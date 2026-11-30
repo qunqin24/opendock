@@ -219,7 +219,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
                   <CatIcon name={category.icon} className="size-4" /> {catLabel}
                 </Link>
                 <Link
-                  href={`/category-request?plugin=${encodeURIComponent(p.slug)}`}
+                  href={`/submit?type=category&plugin=${encodeURIComponent(p.slug)}`}
                   className="mt-2 block text-[13px] text-[var(--muted)] underline-offset-4 hover:text-[var(--fg)] hover:underline"
                 >
                   {t('wrongCategory')}

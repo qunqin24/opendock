@@ -17,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority,
     alternates: { languages: { en: `${SITE}${path === '/' ? '' : path}` || SITE, 'zh-CN': `${SITE}/zh${path === '/' ? '' : path}` } },
   });
-  const pages = ['/', '/plugins', '/about', '/submit', '/category-request'].map((p) => entry(p, generated, p === '/' ? 1 : 0.8));
+  const pages = ['/', '/plugins', '/about', '/submit'].map((p) => entry(p, generated, p === '/' ? 1 : 0.8));
   const plugins = getPlugins().map((p) => entry(`/plugins/${p.slug}`, p.pushedAt ? new Date(p.pushedAt) : generated, 0.6));
   const authors = getAuthorKeys().map((key) => entry(`/authors/${key}`, generated, 0.4));
   return [...pages, ...plugins, ...authors];

@@ -100,7 +100,7 @@ export default async function AboutPage({ params }: Props) {
               <h3 className="font-medium">{t('fixTitle')}</h3>
               <p className="mt-1 text-[var(--muted)]">{t('fixBody')}</p>
               <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-                <Link href="/category-request" className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
+                <Link href="/submit?type=category" className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
                   {t('categoryCta')} <ArrowRight aria-hidden strokeWidth={STROKE} className="size-4" />
                 </Link>
                 <a href={`${REPO}/issues/new?template=data-correction.yml`} className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
