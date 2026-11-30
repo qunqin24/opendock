@@ -1,6 +1,8 @@
 # Changelog
 
-## [0.1.0](https://github.com/qunqin24/opendock/compare/v0.0.1...v0.1.0) (2026-11-30)
+## 0.1.0 (2026-11-30)
+
+First release of the Next.js site.
 
 
 ### Features
@@ -8,7 +10,6 @@
 * **admin:** show the running version and check GitHub for new releases ([b346f2e](https://github.com/qunqin24/opendock/commit/b346f2eeab602636e9b5e15df7a77d3c33c11e88))
 * **deploy:** Docker image, compose setup and CI/CD workflows ([4a19876](https://github.com/qunqin24/opendock/commit/4a1987608f58268cc7fb12bb2d88854db86dee6f))
 * **i18n:** add 8 interface languages and a language menu that keeps your place ([e6f0faa](https://github.com/qunqin24/opendock/commit/e6f0faa3d14023e82b1941685b0abfa2aa3b5a38))
-* **i18n:** add 8 interface languages and a language menu that keeps your place ([bce5670](https://github.com/qunqin24/opendock/commit/bce5670c5fa1cb18cc91fed5de1f06e3b6e7c02c))
 * **i18n:** category names and plugin descriptions in every site language ([c598df8](https://github.com/qunqin24/opendock/commit/c598df8cdbbc49c041327934eecb7c28704e687c))
 * **web,admin:** redesigned home and plugin cards, admin audit log and sessions ([243334e](https://github.com/qunqin24/opendock/commit/243334e5953922659b0f3ab0f59770e348b7c68b))
 * **web:** one submit page for listing a plugin and changing its category ([4972891](https://github.com/qunqin24/opendock/commit/49728915bcf69aabf611e17d1f26dc9033769fa9))
