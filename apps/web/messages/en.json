@@ -7,8 +7,7 @@
     "skip": "Skip to content",
     "home": "OpenDock home",
     "github": "GitHub",
-    "language": "中文",
-    "languageLabel": "切换到中文"
+    "languageLabel": "Language"
   },
   "footer": {
     "tagline": "An independent directory of OpenCode plugins. Not affiliated with OpenCode.",

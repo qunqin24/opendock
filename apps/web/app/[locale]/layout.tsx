@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Geist_Mono, Inter } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { BackToTop } from '@/components/back-to-top';
+import { ScrollRestore } from '@/components/scroll-restore';
 import { LocaleSwitch } from '@/components/locale-switch';
 import { Logo } from '@/components/logo';
 import { SiteSearch } from '@/components/site-search';
@@ -113,6 +114,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               {children}
             </main>
             <BackToTop />
+            <ScrollRestore />
             <footer className="mt-28 border-t border-[var(--line)]">
               <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
                 <div>

@@ -27,7 +27,8 @@ snapshot and admin/API routes return 503.
 ## Layout
 
 - `apps/web` — the Next.js app. Public pages under `app/[locale]/`
-  (English unprefixed, Chinese under `/zh`, next-intl), admin under
+  (English unprefixed; `/zh`, `/zh-tw`, `/ja`, `/ko`, `/es`, `/fr`, `/de`,
+  `/pt-br`, `/ru`; next-intl), admin under
   `app/admin/`, API routes under `app/api/` (auth, admin, MCP at
   `/api/mcp`, maintainer submissions and category requests, telemetry).
 - `packages/db` — Drizzle schema (`src/schema.ts`) and SQL migrations
@@ -106,6 +107,11 @@ snapshot and admin/API routes return 503.
   `data/curated.json`, or use an override in the admin.
 - Admin message files (`apps/web/messages/admin/{en,zh}.json`) must have
   the same keys; `pnpm test` checks it.
+- Public message files (`apps/web/messages/<locale>.json`, one per locale in
+  `i18n/routing.ts`) must match `en.json` key for key, with the same ICU
+  arguments and rich-text tags; `pnpm test` checks it. Adding a language means
+  a new locale in `routing.ts` (`LANG_TAG`, `LOCALE_LABEL`, URL prefix) and a
+  message file. The admin stays English and Chinese (`ADMIN_LOCALES`).
 - After changes, run `pnpm check` and `pnpm test`.
 
 ## Documentation

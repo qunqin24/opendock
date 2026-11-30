@@ -1,0 +1,429 @@
+{
+  "meta": {
+    "title": "OpenDock — OpenCode プラグイン",
+    "description": "OpenCode プラグインを探して、比較して、インストール。npm 上のすべてのパッケージを、実際の利用状況でランキング。"
+  },
+  "nav": {
+    "skip": "本文へスキップ",
+    "home": "OpenDock ホーム",
+    "github": "GitHub",
+    "languageLabel": "言語"
+  },
+  "footer": {
+    "tagline": "OpenCode プラグインの独立したディレクトリです。OpenCode とは無関係です。",
+    "status": "{count} 件のプラグイン · データは毎日更新",
+    "directory": "ディレクトリ",
+    "allPlugins": "すべてのプラグイン",
+    "categories": "カテゴリ",
+    "trending": "トレンド",
+    "authors": "作者向け",
+    "ranking": "ランキングの仕組み",
+    "listing": "掲載されるには",
+    "report": "データの誤りを報告",
+    "project": "プロジェクト",
+    "dock": "OpenCode 用 OpenDock",
+    "categoryRequest": "カテゴリ変更を申請",
+    "submit": "プラグインを登録",
+    "mcp": "MCP サーバー"
+  },
+  "search": {
+    "label": "プラグインを検索",
+    "placeholder": "{count} 件のプラグインから検索…",
+    "clear": "検索をクリア",
+    "results": "検索結果",
+    "none": "「{query}」に一致するプラグインはありません。",
+    "viewAll": "すべての結果を表示"
+  },
+  "common": {
+    "noDescription": "説明はありません。",
+    "perMonth": "/月",
+    "downloadsTitle": "先月の npm ダウンロード数 {count}",
+    "starsTitle": "GitHub スター {count}",
+    "downloadsSr": "月間ダウンロード数",
+    "starsSr": "スター",
+    "downloadsPerMonth": "月間ダウンロード {count}",
+    "by": "作者: {owner}",
+    "lastPushTitle": "リポジトリへの最終プッシュ",
+    "compatTitle": "対応する OpenCode のバージョン",
+    "opencode": "OpenCode {versions}",
+    "desktop": "デスクトップ",
+    "desktopTitle": "OpenCode Desktop に独自の UI を追加します（./gui-experimental エントリを含みます）",
+    "downloadsUnknown": "npm のダウンロード数はまだ取得できていません"
+  },
+  "health": {
+    "ok": "メンテナンス中",
+    "warn": "利用前に要確認",
+    "danger": "メンテナンス終了",
+    "reason": {
+      "healthy": "最近の更新があり、ソース、README、ライセンスが揃っています",
+      "archived": "リポジトリはアーカイブされています",
+      "deprecated": "npm で非推奨に指定されています",
+      "stale-year": "1 年以上更新がありません",
+      "stale": "半年間更新がありません",
+      "no-repo": "npm にソースリポジトリがリンクされていません",
+      "no-readme": "README がありません",
+      "no-license": "ライセンスが宣言されていません",
+      "pending-sync": "毎日の同期待ち: スター数、スコア、ヘルスはその時に反映されます"
+    }
+  },
+  "home": {
+    "title": "OpenCode のためのプラグイン。",
+    "lead": "コミュニティの {count} 件のプラグインを、実際の利用状況の順に見られます。",
+    "browseAll": "すべてのプラグインを見る",
+    "submitPlugin": "プラグインを登録",
+    "statPlugins": "{count} 件のプラグイン",
+    "statDownloads": "月間ダウンロード {count}",
+    "statMaintainers": "メンテナー {count} 人",
+    "plugins": "プラグイン",
+    "mostUsed": "よく使われている",
+    "trending": "トレンド",
+    "updated": "最近更新",
+    "categories": "カテゴリ",
+    "dockStatus": "開発中",
+    "dockTitle": "OpenCode の中からプラグインをインストール・管理",
+    "dockBody": "OpenDock プラグインは、このディレクトリを OpenCode のパネルとして表示します。設定ファイルを編集せずに、プラグインの検索、インストール、更新、削除ができます。",
+    "dockPlanned": "予定しているコマンドです（未公開）",
+    "mcpLabel": "MCP サーバー · 利用可能",
+    "mcpTitle": "エージェントの中からプラグインを探す",
+    "mcpBody": "OpenDock を MCP サーバーとして追加すると、OpenCode、Claude Code、その他の MCP クライアントから {count} 件すべてのプラグインを検索でき、お使いの OpenCode バージョンに合ったインストールコマンドも取得できます。読み取り専用で、アカウントもキーも不要です。",
+    "mcpAsk": "あとはこう聞くだけです:",
+    "mcpExample": {
+      "memory": "「OpenCode V2 で使えるメモリープラグインを探して。」",
+      "install": "「opencode-claude-memory はどうやってインストールする？」",
+      "compare": "「よく使われている通知系のプラグインはどれ？」"
+    },
+    "mcpMore": "接続方法",
+    "mcpConnect": "接続",
+    "mcpEndpoint": "エンドポイント",
+    "mcpHint": {
+      "opencode": "opencode.json に追加してください。OpenCode が自動で接続します。",
+      "claude": "ターミナルで実行してください。",
+      "endpoint": "Streamable HTTP の MCP に対応した、その他のクライアント向けです。"
+    }
+  },
+  "list": {
+    "metaTitle": "プラグイン",
+    "title": "プラグイン",
+    "searchTitle": "検索結果",
+    "results": "{count, plural, other {# 件}}",
+    "closest": "すべての語に一致するプラグインはありません。近いものを {count} 件表示しています",
+    "categories": "カテゴリ",
+    "showMore": "もっと見る",
+    "opencode": "OpenCode",
+    "worksOnV2": "V2 に対応",
+    "worksOnV1": "V1 に対応",
+    "status": "状態",
+    "maintainedOnly": "メンテナンス中のみ",
+    "maintained": "メンテナンス中",
+    "layout": "レイアウト",
+    "listView": "リスト",
+    "cardsView": "カード",
+    "sortBy": "並べ替え",
+    "sort": {
+      "score": "おすすめ順",
+      "downloads": "よく使われている順",
+      "trending": "トレンド順",
+      "updated": "更新が新しい順"
+    },
+    "filters": "絞り込み",
+    "activeFilters": "適用中の絞り込み",
+    "remove": "{label} を外す",
+    "clearAll": "すべて解除",
+    "empty": "この条件に一致するプラグインはありません。",
+    "emptyHint": "memory、git、auth のような単語を 1 つだけ試すか、絞り込みを外してください。",
+    "previous": "前へ",
+    "next": "次へ",
+    "page": "{page} / {pages} ページ",
+    "pages": "ページ",
+    "submitLink": "プラグインが見つかりませんか？登録する",
+    "emptySubmit": "ご自身のプラグインでまだ掲載されていない場合は、登録してください。",
+    "submitCta": "プラグインを登録",
+    "worksOnDesktop": "OpenCode Desktop"
+  },
+  "plugin": {
+    "downloadsAMonth": "月間ダウンロード {count}",
+    "noDescription": "説明は提供されていません。",
+    "deprecated": "このパッケージは npm で非推奨になっています。",
+    "archived": "このリポジトリはアーカイブされており、メンテナンスされていません。",
+    "health": "ヘルス",
+    "score": "スコア",
+    "scoreValue": "{score} / 100",
+    "seeScorecard": "スコアカードを見る",
+    "category": "カテゴリ",
+    "details": "詳細",
+    "author": "作者",
+    "currentVersion": "現在のバージョン",
+    "lastUpdated": "最終更新",
+    "created": "作成日",
+    "downloads": "ダウンロード数",
+    "downloadsValue": "{count} / 月",
+    "stars": "スター",
+    "starsShared": "{count}（共有リポジトリ）",
+    "worksWith": "対応バージョン",
+    "notStated": "記載なし",
+    "license": "ライセンス",
+    "none": "なし",
+    "sections": "セクション",
+    "tab": {
+      "overview": "概要",
+      "scorecard": "スコアカード",
+      "updates": "更新履歴"
+    },
+    "info": "プラグイン情報",
+    "noReadme": "このパッケージには README がありません。使い方はリポジトリを確認してください。",
+    "noReadmeNoRepo": "このパッケージには README がなく、ソースリポジトリもリンクされていません。使い方は npm のページを確認してください。",
+    "readmeLanguage": "README（{language}）",
+    "showMore": "もっと見る",
+    "scorecardIntro": "npm と GitHub の公開データから自動で算出し、毎日更新しています。誤りがありますか？",
+    "letUsKnow": "お知らせください",
+    "activelyMaintained": "このプラグインは活発にメンテナンスされています。",
+    "hygiene": "整備状況",
+    "hygieneOk": "README、ライセンス、ソースリポジトリ、説明がすべて揃っています。",
+    "hygieneMissing": "不足: {items}。",
+    "missing": {
+      "description": "説明",
+      "readme": "README",
+      "license": "ライセンス",
+      "repo": "ソースリポジトリ"
+    },
+    "maintenance": "メンテナンス",
+    "lastPush": "最終プッシュ: {when}。",
+    "latestRelease": "最新リリース: {version}（{when}）。",
+    "repoArchived": "リポジトリはアーカイブされています。",
+    "npmDeprecated": "npm で非推奨です。",
+    "responsiveness": "対応状況",
+    "openIssues": "GitHub のオープンな issue は {count, plural, other {# 件}}です。",
+    "noRepo": "確認できるリポジトリがリンクされていません。",
+    "adoption": "利用状況",
+    "adoptionText": "先月のダウンロード数は {downloads}。スターは {stars}、30 日間で +{delta}。",
+    "adoptionShared": "スターは共有リポジトリのものなので、一部だけを数えています。",
+    "scoreIntro": "各指標を 0 から 1 に換算し、重みを付けて合計します。",
+    "howRanking": "ランキングの仕組み",
+    "archivedScore": "アーカイブされたリポジトリは、スコアの約 3 分の 1 だけが残ります。",
+    "signal": {
+      "downloads": "ダウンロード数",
+      "stars": "スター",
+      "activity": "最近の更新",
+      "momentum": "勢い"
+    },
+    "noReleases": "リリース履歴はまだ記録されていません。",
+    "allVersions": "npm ですべてのバージョンを見る",
+    "related": "関連するプラグイン",
+    "breadcrumb": "パンくずリスト",
+    "plugins": "プラグイン",
+    "links": {
+      "npm": "npm",
+      "repo": "リポジトリ",
+      "homepage": "ホームページ",
+      "report": "データの誤りを報告"
+    },
+    "wrongCategory": "カテゴリが違いますか？",
+    "republish": "{publisher} が <original></original> と同じリポジトリから再公開したものです。スターは元のパッケージに帰属します。"
+  },
+  "actions": {
+    "copy": "インストールコマンドをコピー",
+    "copied": "コピーしました",
+    "copiedHint": "コピーしました。{hint}",
+    "blocked": "ここではコピーが制限されています。インストール欄でコマンドを選択してください。",
+    "more": "その他のリンク"
+  },
+  "install": {
+    "title": "インストール",
+    "method": "インストール方法",
+    "terminal": "ターミナル",
+    "thisProject": "このプロジェクト",
+    "allProjects": "すべてのプロジェクト",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copiedSr": "クリップボードにコピーしました。",
+    "manual": "ここではコピーが制限されています。テキストを選択しました。⌘C または Ctrl+C を押してください。",
+    "hint": {
+      "cli": "OpenCode の中ではなく、ターミナルで実行してください。すべてのプロジェクトにプラグインがインストールされます。",
+      "cliJson": "または ~/.config/opencode/cli.json に手動で追加することもできます。このプラグインはターミナル UI でのみ動作します。",
+      "project": "1 つのプロジェクトだけで使う場合は、そのプロジェクトのルートフォルダにある opencode.json に追加してください。",
+      "v1Project": "プロジェクトのルートフォルダにある {file} に追加してください。",
+      "v1Global": "すべてのプロジェクトで使うには、{file} に追加してください。"
+    },
+    "note": {
+      "v1": "OpenCode V1 向けに作られています。OpenCode V2 では読み込まれません。",
+      "unknown": "このパッケージには、対応する OpenCode のバージョンが記載されていません。"
+    }
+  },
+  "about": {
+    "metaTitle": "ランキングの仕組み",
+    "metaDescription": "OpenDock が OpenCode プラグインをどう採点するか、ヘルスマークの意味、プラグインの掲載や情報の修正を依頼する方法を説明します。",
+    "title": "OpenDock について",
+    "lead": "OpenDock は、npm で公開されているすべての OpenCode プラグインを掲載し、実際の利用状況でランキングします。独立したサービスで、OpenCode とは無関係です。データは npm と GitHub の公開データから毎日更新され、順位を買うことはできません。",
+    "ranking": "ランキングの仕組み",
+    "rankingIntro": "各プラグインは、4 つの指標から 0 から 100 のスコアを受け取ります。",
+    "signals": {
+      "downloads": "直近 1 か月の npm ダウンロード数。実際にインストールされているかどうかが最もよく表れます。",
+      "stars": "GitHub のスター。ダウンロード数を上限とするため、有名なリポジトリの中にあるプラグインがそのリポジトリの知名度を借りることはありません。",
+      "activity": "最後のプッシュからの日数。1 週間以内なら満点で、1 年たつとゼロになります。",
+      "momentum": "直近 30 日で増えたスターを規模に対する割合で見ます。新しいプラグインも順位を上げられます。"
+    },
+    "archived": "アーカイブされたリポジトリは、スコアの約 3 分の 1 だけが残ります。",
+    "health": "ヘルスマーク",
+    "healthBody": {
+      "ok": "最近の更新があり、ソースリポジトリ、README、ライセンスが揃っています。",
+      "warn": "半年間更新がない、またはリポジトリ、README、ライセンスのいずれかがありません。",
+      "danger": "アーカイブ済み、npm で非推奨、または 1 年以上更新がありません。"
+    },
+    "authors": "プラグイン作者向け",
+    "listTitle": "掲載されるには",
+    "listBody": "package.json に <keyword></keyword> キーワードを追加して npm に公開すると、次回の毎日の更新後にプラグインが表示され、新しいバージョンも同様に反映されます。キーワードがない場合は、パッケージを登録してください。説明、リポジトリへのリンク、README、ライセンスがあると、ヘルスマークが良くなり、検索でも見つかりやすくなります。",
+    "fixTitle": "誤ったデータを修正する",
+    "fixBody": "カテゴリは自動で割り当てているため、誤りがあることもあります。メンテナーはここからカテゴリの変更を申請できます。説明やリポジトリの修正は、レビューを経た上書きファイルで反映します。",
+    "fixCta": "修正を申請",
+    "removeTitle": "掲載を取り下げる",
+    "removeBody": "<keyword></keyword> キーワードを外すか、ブロックリストへの追加を求める issue を作成してください。次回の更新で削除されます。",
+    "removeCta": "削除を申請",
+    "submitCta": "プラグインを登録",
+    "categoryCta": "カテゴリ変更を申請",
+    "mcpTitle": "エージェントから OpenDock を使う",
+    "mcpIntro": "OpenDock はリモート MCP サーバーでもあります。コーディングエージェントからディレクトリを検索し、プラグインの詳細を読み、その OpenCode バージョンに合ったインストールコマンドを取得できます。読み取り専用で、アカウントもキーも不要です。",
+    "mcp": {
+      "endpoint": "エンドポイント（Streamable HTTP）",
+      "opencode": "OpenCode: opencode.json に追加",
+      "claude": "Claude Code"
+    },
+    "mcpTools": "ツール",
+    "mcpTool": {
+      "search_plugins": "キーワード、カテゴリ、OpenCode のバージョンで検索",
+      "get_plugin": "詳細、インストールコマンド、ヘルス、README の冒頭",
+      "list_categories": "カテゴリと、それぞれのプラグイン数"
+    }
+  },
+  "author": {
+    "metaDescription": "{login} による OpenCode プラグイン {count, plural, other {# 件}}。",
+    "org": "GitHub Organization",
+    "plugins": "{count, plural, other {プラグイン}}",
+    "downloadsAMonth": "月間ダウンロード数",
+    "stars": "スター",
+    "elsewhere": "その他のリンク",
+    "pluginsTab": "プラグイン"
+  },
+  "backToTop": {
+    "label": "ページの先頭へ",
+    "aria": "ページの先頭へ（{percent}% 読了）"
+  },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "body": "ページが存在しないか、プラグインが npm から削除されました。上の検索から探すか、すべてのプラグインを見てください。",
+    "cta": "すべてのプラグインを見る"
+  },
+  "categoryRequest": {
+    "metaTitle": "カテゴリ変更を申請",
+    "metaDescription": "メンテナーは、自分のプラグインを OpenDock のより適したカテゴリへ移すよう申請できます。",
+    "title": "カテゴリ変更を申請",
+    "lead": "プラグインのカテゴリが違う場合は、どのカテゴリが合うか、その理由とあわせて教えてください。判定モデルの Jev が、プラグイン自身の説明と README に照らして申請を確認します。",
+    "how": {
+      "accepted": "新しいカテゴリのほうが明らかに合っている場合は、すぐに反映されます。",
+      "rejected": "プラグインの機能に明らかに合わない場合は、申請は却下されます。",
+      "review": "Jev が判断できない場合は、担当者が確認します。"
+    },
+    "url": "OpenDock 上のプラグインページ",
+    "urlPlaceholder": "https://www.opendock.net/ja/plugins/…",
+    "urlHint": "OpenDock でプラグインを開き、アドレスをコピーしてください。",
+    "currentlyIn": "現在のカテゴリ",
+    "category": "移したいカテゴリ",
+    "categoryPlaceholder": "カテゴリを選択",
+    "reason": "理由",
+    "reasonPlaceholder": "プラグインが主に何をするか、それが選んだカテゴリに合う理由。",
+    "reasonHint": "20 〜 1000 文字。長い説明より、分かりやすい README のほうが役に立ちます。",
+    "submit": "申請を送信",
+    "sending": "確認中…",
+    "privacy": "アカウントは不要です。保存するのは申請内容のみで、お使いのアドレスは保存しません。",
+    "result": {
+      "accepted": {
+        "title": "カテゴリを変更しました",
+        "body": "{plugin} を「{category}」に移しました。"
+      },
+      "rejected": {
+        "title": "申請は却下されました",
+        "body": "説明と README を見るかぎり、Jev は「{category}」が {plugin} の機能を表しているとは判断しませんでした。README にプラグインの用途を分かりやすく書いてから、もう一度お試しください。"
+      },
+      "review": {
+        "title": "確認待ち",
+        "body": "Jev は「{category}」が {plugin} に合うかどうか判断できなかったため、担当者が確認します。"
+      },
+      "viewPlugin": "プラグインを見る",
+      "another": "別の申請を送る"
+    },
+    "errors": {
+      "badUrl": "OpenDock のプラグインページではありません。",
+      "unknownCategory": "一覧からカテゴリを選んでください。",
+      "sameCategory": "プラグインはすでにそのカテゴリにあります。",
+      "reasonLength": "変更の理由を 20 〜 1000 文字で入力してください。",
+      "pending": "このプラグインには、確認待ちの申請がすでにあります。",
+      "pluginLimit": "このプラグインへの申請が本日の上限に達しました。明日もう一度お試しください。",
+      "rateLimited": "お使いのネットワークからの申請が多すぎます。1 時間後にもう一度お試しください。",
+      "unavailable": "現在、申請を受け付けていません。しばらくしてからもう一度お試しください。",
+      "network": "サーバーに接続できませんでした。接続を確認してください。",
+      "generic": "問題が発生しました。もう一度お試しください。"
+    }
+  },
+  "submit": {
+    "metaTitle": "プラグインを登録",
+    "metaDescription": "メンテナーは、自分の OpenCode プラグインを OpenDock に登録して掲載を申請できます。",
+    "title": "プラグインを登録",
+    "lead": "npm で opencode-plugin キーワードが付いたプラグインは自動で見つかります。付いていない場合は、ここから npm パッケージを登録してください。判定モデルの Jev が、パッケージと README を読んで OpenCode プラグインかどうかを確認します。",
+    "how": {
+      "accepted": "明らかに OpenCode プラグインである場合は、すぐに掲載されます。スター数、スコア、ヘルスは次回の毎日の同期で反映されます。",
+      "rejected": "明らかに違う場合や、パッケージが非推奨の場合は、掲載されません。",
+      "review": "Jev が判断できない場合は、担当者が確認します。"
+    },
+    "label": "npm パッケージ",
+    "placeholder": "opencode-my-plugin または @scope/name",
+    "hint": "パッケージ名、または npmjs.com の URL。npm に公開されている必要があります。",
+    "submit": "登録",
+    "sending": "確認中…",
+    "privacy": "アカウントは不要です。お使いのアドレスは保存しません。",
+    "keywordTip": "ヒント: package.json に opencode-plugin キーワードを追加すると、新しいバージョンが自動で反映されます。",
+    "keywordLink": "掲載の仕組み",
+    "result": {
+      "listed": {
+        "title": "掲載済みです",
+        "body": "{plugin} はすでに OpenDock にあります。"
+      },
+      "accepted": {
+        "title": "掲載しました",
+        "body": "{plugin} を OpenDock に掲載しました。スター数、スコア、ヘルスは次回の毎日の同期で反映されます。"
+      },
+      "rejected": {
+        "title": "掲載されませんでした",
+        "body": "説明と README を見るかぎり、Jev は {plugin} が OpenCode プラグインだとは判断しませんでした。OpenCode プラグインである場合は、README に機能と OpenCode への追加方法を書いてから、もう一度登録してください。"
+      },
+      "deprecated": {
+        "title": "掲載されませんでした",
+        "body": "{plugin} は npm で非推奨に指定されています。"
+      },
+      "review": {
+        "title": "確認待ち",
+        "body": "Jev は {plugin} が OpenCode プラグインかどうか判断できなかったため、担当者が確認します。"
+      },
+      "view": "プラグインを見る",
+      "another": "別のパッケージを登録"
+    },
+    "errors": {
+      "badName": "npm のパッケージ名を入力してください（例: opencode-my-plugin、@scope/name）。",
+      "notFound": "npm にそのパッケージはありません。",
+      "pending": "このパッケージはすでに確認待ちです。",
+      "hidden": "このパッケージは以前に審査され、掲載されていません。",
+      "npmDown": "npm に接続できませんでした。しばらくしてからもう一度お試しください。",
+      "rateLimited": "お使いのネットワークからの登録が多すぎます。1 時間後にもう一度お試しください。",
+      "unavailable": "現在、登録を受け付けていません。しばらくしてからもう一度お試しください。",
+      "network": "サーバーに接続できませんでした。接続を確認してください。",
+      "generic": "問題が発生しました。もう一度お試しください。"
+    }
+  },
+  "submitHub": {
+    "tabsLabel": "何をしますか？",
+    "tabs": {
+      "listing": "プラグインを掲載",
+      "category": "カテゴリを変更"
+    },
+    "notListed": "プラグインがまだ OpenDock にありませんか？",
+    "notListedLink": "掲載を申請する"
+  }
+}

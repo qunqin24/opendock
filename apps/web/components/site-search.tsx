@@ -7,6 +7,7 @@ import { useRouter } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import type { PluginCard } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
+import { hasChineseContent } from '@/lib/localize';
 import { PluginAvatar } from '@/components/plugin-avatar';
 
 type Result = PluginCard & { title: string; owner: string | null; ownerAvatar: string | null; categoryLabel: string | null; categoryIcon: string };
@@ -181,7 +182,7 @@ export function SiteSearch({ total }: { total: number }) {
                   <span className="block truncate text-[13px] text-[var(--muted)]">{r.owner ?? r.name}</span>
                 </span>
                 {r.categoryLabel && (
-                  <span className="hidden shrink-0 text-[13px] text-[var(--muted)] sm:block">{locale === 'zh' ? r.categoryLabel : r.categoryLabel.split(' & ')[0]}</span>
+                  <span className="hidden shrink-0 text-[13px] text-[var(--muted)] sm:block">{hasChineseContent(locale) ? r.categoryLabel : r.categoryLabel.split(' & ')[0]}</span>
                 )}
               </li>
             ))}

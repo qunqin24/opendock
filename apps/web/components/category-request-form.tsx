@@ -5,7 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
 import { CatIcon, STROKE } from '@/components/icons';
 import { Link } from '@/i18n/navigation';
-import type { Locale } from '@/i18n/routing';
+import { localePrefix, type Locale } from '@/i18n/routing';
+import { hasChineseContent } from '@/lib/localize';
 
 type CategoryOption = { id: string; label: string; icon: string };
 type ApiCategory = { id: string; label: string; labelZh?: string; icon: string } | null;
@@ -45,7 +46,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
 
   // The page URL depends on where the site runs, so build it in the browser.
   useEffect(() => {
-    if (initialSlug) setUrl(`${window.location.origin}${locale === 'zh' ? '/zh' : ''}/plugins/${initialSlug}`);
+    if (initialSlug) setUrl(`${window.location.origin}${localePrefix(locale)}/plugins/${initialSlug}`);
   }, [initialSlug, locale]);
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
   const options = categories.filter((c) => c.id !== resolved?.category?.id);
   const reasonOk = reason.trim().length >= REASON_MIN && reason.trim().length <= REASON_MAX;
   const ready = Boolean(resolved && category && reasonOk) && !sending;
-  const catName = (c: ApiCategory) => (c ? (locale === 'zh' ? (c.labelZh ?? c.label) : c.label) : '');
+  const catName = (c: ApiCategory) => (c ? (hasChineseContent(locale) ? (c.labelZh ?? c.label) : c.label) : '');
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

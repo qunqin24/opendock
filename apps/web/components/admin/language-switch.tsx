@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { routing, type Locale } from '@/i18n/routing'
+import { ADMIN_LOCALES, type AdminLocale } from '@/i18n/routing'
 import { cn } from '@/lib/admin/utils'
 import { useSwitchAdminLocale } from '@/lib/admin/locale'
 import {
@@ -11,7 +11,7 @@ import {
 } from '@/components/admin/ui/dropdown-menu'
 
 /** Language names are always shown in their own language. */
-export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', zh: '中文' }
+export const LOCALE_NAMES: Record<AdminLocale, string> = { en: 'English', zh: '中文' }
 
 /** Language choice inside a dropdown menu (profile menu). */
 export function LanguageMenuItems() {
@@ -24,9 +24,9 @@ export function LanguageMenuItems() {
       </DropdownMenuLabel>
       <DropdownMenuRadioGroup
         value={locale}
-        onValueChange={(v) => switchLocale(v as Locale)}
+        onValueChange={(v) => switchLocale(v as AdminLocale)}
       >
-        {routing.locales.map((l) => (
+        {ADMIN_LOCALES.map((l) => (
           <DropdownMenuRadioItem key={l} value={l} lang={l === 'zh' ? 'zh-CN' : 'en'}>
             {LOCALE_NAMES[l]}
           </DropdownMenuRadioItem>
@@ -45,7 +45,7 @@ export function LanguageLinks({ className }: { className?: string }) {
       aria-label={t('switchTo')}
       className={cn('flex items-center justify-center gap-2 text-xs text-muted-foreground', className)}
     >
-      {routing.locales.map((l, i) => (
+      {ADMIN_LOCALES.map((l, i) => (
         <span key={l} className='flex items-center gap-2'>
           {i > 0 && <span aria-hidden='true'>/</span>}
           <button

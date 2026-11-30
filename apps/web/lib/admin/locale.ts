@@ -4,7 +4,7 @@ import { startTransition } from 'react'
 import { useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { ADMIN_LOCALE_COOKIE } from '@/i18n/cookie'
-import { type Locale } from '@/i18n/routing'
+import { type AdminLocale } from '@/i18n/routing'
 import { setCookie } from '@/lib/admin/cookies'
 
 const ONE_YEAR = 60 * 60 * 24 * 365
@@ -15,7 +15,7 @@ export function useSwitchAdminLocale() {
   const locale = useLocale()
   return {
     locale,
-    switchLocale(next: Locale) {
+    switchLocale(next: AdminLocale) {
       if (next === locale) return
       setCookie(ADMIN_LOCALE_COOKIE, next, ONE_YEAR)
       startTransition(() => router.refresh())

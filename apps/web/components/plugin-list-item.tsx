@@ -13,7 +13,7 @@ export function PluginListItem({ p }: { p: Plugin }) {
   const locale = useLocale() as Locale;
   const cat = getCategory(p.category);
   return (
-    <li className="border-b border-[var(--line)] last:border-b-0">
+    <li data-anchor={p.slug} className="border-b border-[var(--line)] last:border-b-0">
       <Link href={`/plugins/${p.slug}`} className="group flex gap-4 py-4">
         <PluginAvatar
           avatar={p.ownerAvatar}
