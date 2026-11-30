@@ -21,7 +21,8 @@ export function startRefreshScheduler() {
 async function tick() {
   try {
     const settings = await loadRefreshSettings();
-    if (!settings.enabled) return;
+    // Without a GitHub token the run cannot start; the admin page says so.
+    if (!settings.enabled || !settings.githubToken) return;
     const now = new Date();
     const slot = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), settings.hourUtc, settings.minuteUtc));
     if (now < slot) return;

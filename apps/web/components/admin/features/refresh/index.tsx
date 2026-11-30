@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Play, Square } from 'lucide-react'
+import { Loader2, Play, Square, TriangleAlert } from 'lucide-react'
+import { Alert, AlertDescription, AlertTitle } from '@/components/admin/ui/alert'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
@@ -186,6 +187,30 @@ function RunCard({ status }: { status: RefreshStatus }) {
           <p className='text-sm text-muted-foreground'>{t('never')}</p>
         )}
       </CardContent>
+      {!running && !status.settings.hasGithubToken && (
+        <CardContent className='pt-0'>
+          <Alert>
+            <TriangleAlert />
+            <AlertTitle>{t('noTokenTitle')}</AlertTitle>
+            <AlertDescription>
+              <p>
+                {t.rich('noToken', {
+                  link: (chunks) => (
+                    <a
+                      href='https://github.com/settings/personal-access-tokens/new'
+                      target='_blank'
+                      rel='noreferrer'
+                      className='font-medium text-foreground underline underline-offset-4'
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
+              </p>
+            </AlertDescription>
+          </Alert>
+        </CardContent>
+      )}
       <CardFooter className='gap-2'>
         {running ? (
           <Button variant='outline' disabled={cancel.isPending || !run?.active} onClick={() => cancel.mutate()}>
@@ -193,7 +218,7 @@ function RunCard({ status }: { status: RefreshStatus }) {
             {t('cancel')}
           </Button>
         ) : (
-          <Button disabled={start.isPending} onClick={() => start.mutate()}>
+          <Button disabled={start.isPending || !status.settings.hasGithubToken} onClick={() => start.mutate()}>
             {start.isPending ? <Loader2 className='animate-spin' /> : <Play />}
             {t('start')}
           </Button>

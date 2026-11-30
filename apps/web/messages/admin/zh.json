@@ -86,7 +86,8 @@
       "refreshHour": "小时必须在 0 到 23 之间。",
       "refreshMinute": "分钟必须在 0 到 59 之间。",
       "githubTokenInvalid": "这个 GitHub token 看起来不对。",
-      "noSuchRefreshRun": "找不到这次刷新记录。"
+      "noSuchRefreshRun": "找不到这次刷新记录。",
+      "githubTokenMissing": "请先设置 GitHub token。"
     }
   },
   "nav": {
@@ -765,7 +766,9 @@
       "cancel": "取消",
       "started": "已开始刷新。",
       "cancelling": "正在取消，线上数据保持不变。",
-      "duration": "完整跑一次大约 20 分钟。"
+      "duration": "完整跑一次大约 20 分钟。",
+      "noTokenTitle": "需要先设置 GitHub token",
+      "noToken": "刷新要通过 GitHub API 读取星数、活跃度和 README。<link>新建一个 fine-grained token</link>（选 Public repositories 只读，不用加任何权限），粘贴到右侧“GitHub token”并保存；也可以在服务器上设置 GITHUB_TOKEN。"
     },
     "schedule": {
       "title": "定时",

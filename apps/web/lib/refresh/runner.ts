@@ -37,6 +37,8 @@ export const activeRefreshId = () => shared.__opendockRefresh?.id ?? null;
 
 export async function startRefresh(trigger: RefreshTrigger, userId: string | null): Promise<{ id: string } | { error: string; status: number }> {
   if (shared.__opendockRefresh) return { error: 'A refresh is already running.', status: 409 };
+  // The crawl needs GitHub's GraphQL API; without a token it would fail a minute in.
+  if (!(await loadRefreshSettings()).githubToken) return { error: 'Set a GitHub token first.', status: 400 };
   const db = getDb();
   await markStaleRefreshes();
   const [running] = await db.select({ id: refreshRuns.id }).from(refreshRuns).where(eq(refreshRuns.status, 'running')).limit(1);
