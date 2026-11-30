@@ -1,4 +1,6 @@
+import { hasLocale } from 'next-intl';
 import { type NextRequest } from 'next/server';
+import { routing } from '@/i18n/routing';
 import { getCategory, searchPluginsDetailed, toCard } from '@/lib/data';
 import { categoryLabel, pluginDescription } from '@/lib/localize';
 import { syncOverrides } from '@/lib/overrides';
@@ -10,7 +12,8 @@ import { syncOverrides } from '@/lib/overrides';
 export async function GET(req: NextRequest) {
   await syncOverrides();
   const q = req.nextUrl.searchParams.get('q')?.slice(0, 100) ?? '';
-  const locale = req.nextUrl.searchParams.get('locale') === 'zh' ? 'zh' : 'en';
+  const requested = req.nextUrl.searchParams.get('locale');
+  const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
   const limit = Math.min(20, Math.max(1, Number(req.nextUrl.searchParams.get('limit')) || 5));
   const { items, exact } = q.trim() ? searchPluginsDetailed({ q }) : { items: [], exact: true };
   return Response.json(

@@ -1,0 +1,429 @@
+{
+  "meta": {
+    "title": "OpenDock — OpenCode 外掛",
+    "description": "搜尋、比較並安裝 OpenCode 外掛。npm 上的每個套件，依實際使用情況排名。"
+  },
+  "nav": {
+    "skip": "跳到主要內容",
+    "home": "OpenDock 首頁",
+    "github": "GitHub",
+    "languageLabel": "語言"
+  },
+  "footer": {
+    "tagline": "獨立的 OpenCode 外掛目錄，與 OpenCode 沒有隸屬關係。",
+    "status": "{count} 個外掛 · 資料每日更新",
+    "directory": "目錄",
+    "allPlugins": "所有外掛",
+    "categories": "分類",
+    "trending": "熱門趨勢",
+    "authors": "給作者",
+    "ranking": "排名如何運作",
+    "listing": "收錄外掛",
+    "report": "回報錯誤資料",
+    "project": "專案",
+    "dock": "OpenDock for OpenCode",
+    "categoryRequest": "申請變更分類",
+    "submit": "提交外掛",
+    "mcp": "MCP 伺服器"
+  },
+  "search": {
+    "label": "搜尋外掛",
+    "placeholder": "搜尋 {count} 個外掛…",
+    "clear": "清除搜尋",
+    "results": "搜尋結果",
+    "none": "找不到符合「{query}」的外掛。",
+    "viewAll": "檢視所有結果"
+  },
+  "common": {
+    "noDescription": "沒有說明。",
+    "perMonth": "/月",
+    "downloadsTitle": "上個月 npm 下載次數 {count}",
+    "starsTitle": "GitHub 星標 {count}",
+    "downloadsSr": "每月下載次數",
+    "starsSr": "星標",
+    "downloadsPerMonth": "每月下載 {count} 次",
+    "by": "作者：{owner}",
+    "lastPushTitle": "儲存庫最近一次推送",
+    "compatTitle": "支援的 OpenCode 版本",
+    "opencode": "OpenCode {versions}",
+    "desktop": "Desktop",
+    "desktopTitle": "在 OpenCode Desktop 中加入自己的介面（附有 ./gui-experimental 入口）",
+    "downloadsUnknown": "尚無 npm 下載次數資料"
+  },
+  "health": {
+    "ok": "持續維護",
+    "warn": "使用前請確認",
+    "danger": "已停止維護",
+    "reason": {
+      "healthy": "近期有更新，且有原始碼、README 與授權條款",
+      "archived": "儲存庫已封存",
+      "deprecated": "在 npm 上標示為已棄用",
+      "stale-year": "超過一年沒有更新",
+      "stale": "超過六個月沒有更新",
+      "no-repo": "npm 上沒有連結原始碼儲存庫",
+      "no-readme": "沒有 README",
+      "no-license": "未聲明授權條款",
+      "pending-sync": "等待每日同步：星標、分數與健康狀態會在同步時填入"
+    }
+  },
+  "home": {
+    "title": "OpenCode 的外掛。",
+    "lead": "瀏覽 {count} 個社群外掛，依實際使用程度排名。",
+    "browseAll": "瀏覽所有外掛",
+    "submitPlugin": "提交外掛",
+    "statPlugins": "{count} 個外掛",
+    "statDownloads": "每月 {count} 次下載",
+    "statMaintainers": "{count} 位維護者",
+    "plugins": "外掛",
+    "mostUsed": "最多人使用",
+    "trending": "熱門趨勢",
+    "updated": "最近更新",
+    "categories": "分類",
+    "dockStatus": "開發中",
+    "dockTitle": "在 OpenCode 裡安裝與管理外掛",
+    "dockBody": "OpenDock 外掛會以面板的形式把這份目錄帶進 OpenCode：不必編輯設定檔，就能搜尋、安裝、更新與移除外掛。",
+    "dockPlanned": "規劃中的指令，尚未發布",
+    "mcpLabel": "MCP 伺服器 · 現已推出",
+    "mcpTitle": "直接在你的 Agent 裡尋找外掛",
+    "mcpBody": "把 OpenDock 加為 MCP 伺服器後，OpenCode、Claude Code 或任何其他 MCP 用戶端都能搜尋全部 {count} 個外掛，並取得符合你的 OpenCode 版本的安裝指令。唯讀，不需要帳號或金鑰。",
+    "mcpAsk": "接著直接提問：",
+    "mcpExample": {
+      "memory": "「找一個支援 OpenCode V2 的記憶外掛。」",
+      "install": "「opencode-claude-memory 要怎麼安裝？」",
+      "compare": "「哪些通知外掛最多人使用？」"
+    },
+    "mcpMore": "連線方式",
+    "mcpConnect": "連線",
+    "mcpEndpoint": "端點",
+    "mcpHint": {
+      "opencode": "把這段加進 opencode.json，OpenCode 會自動連線。",
+      "claude": "在終端機中執行這行指令。",
+      "endpoint": "適用於其他支援 Streamable HTTP 上 MCP 的用戶端。"
+    }
+  },
+  "list": {
+    "metaTitle": "外掛",
+    "title": "外掛",
+    "searchTitle": "搜尋結果",
+    "results": "{count, plural, other {# 個結果}}",
+    "closest": "沒有外掛符合所有字詞，顯示最接近的 {count} 個",
+    "categories": "分類",
+    "showMore": "顯示更多",
+    "opencode": "OpenCode",
+    "worksOnV2": "支援 V2",
+    "worksOnV1": "支援 V1",
+    "status": "狀態",
+    "maintainedOnly": "僅顯示持續維護",
+    "maintained": "持續維護",
+    "layout": "版面配置",
+    "listView": "列表",
+    "cardsView": "卡片",
+    "sortBy": "排序方式",
+    "sort": {
+      "score": "最佳",
+      "downloads": "最多人使用",
+      "trending": "熱門趨勢",
+      "updated": "最近更新"
+    },
+    "filters": "篩選",
+    "activeFilters": "已套用的篩選",
+    "remove": "移除{label}",
+    "clearAll": "全部清除",
+    "empty": "沒有外掛符合這些篩選條件。",
+    "emptyHint": "試試單一字詞，例如 memory、git 或 auth，或移除一個篩選條件。",
+    "previous": "上一頁",
+    "next": "下一頁",
+    "page": "第 {page} 頁，共 {pages} 頁",
+    "pages": "頁碼",
+    "submitLink": "找不到外掛？提交收錄",
+    "emptySubmit": "如果這是你的外掛但尚未收錄，請提交收錄。",
+    "submitCta": "提交外掛",
+    "worksOnDesktop": "OpenCode Desktop"
+  },
+  "plugin": {
+    "downloadsAMonth": "每月下載 {count} 次",
+    "noDescription": "未提供說明。",
+    "deprecated": "這個套件在 npm 上已被棄用。",
+    "archived": "這個儲存庫已封存，不再維護。",
+    "health": "健康狀態",
+    "score": "分數",
+    "scoreValue": "{score} / 100",
+    "seeScorecard": "查看評分卡",
+    "category": "分類",
+    "details": "詳細資料",
+    "author": "作者",
+    "currentVersion": "目前版本",
+    "lastUpdated": "最後更新",
+    "created": "建立時間",
+    "downloads": "下載次數",
+    "downloadsValue": "{count} / 月",
+    "stars": "星標",
+    "starsShared": "{count}（共用儲存庫）",
+    "worksWith": "支援",
+    "notStated": "未說明",
+    "license": "授權條款",
+    "none": "無",
+    "sections": "章節",
+    "tab": {
+      "overview": "概覽",
+      "scorecard": "評分卡",
+      "updates": "更新紀錄"
+    },
+    "info": "外掛資訊",
+    "noReadme": "這個套件沒有 README。請到儲存庫查看使用方式。",
+    "noReadmeNoRepo": "這個套件沒有 README，也沒有連結原始碼儲存庫。請到它的 npm 頁面查看使用方式。",
+    "readmeLanguage": "{language}版 README",
+    "showMore": "顯示更多",
+    "scorecardIntro": "根據公開的 npm 與 GitHub 資料自動計算，每日更新。發現有誤？",
+    "letUsKnow": "告訴我們",
+    "activelyMaintained": "這個外掛持續有人維護。",
+    "hygiene": "完整度",
+    "hygieneOk": "README、授權條款、原始碼儲存庫與說明都齊全。",
+    "hygieneMissing": "缺少：{items}。",
+    "missing": {
+      "description": "說明",
+      "readme": "README",
+      "license": "授權條款",
+      "repo": "原始碼儲存庫"
+    },
+    "maintenance": "維護狀況",
+    "lastPush": "最近一次推送：{when}。",
+    "latestRelease": "最新版本 {version}，{when}。",
+    "repoArchived": "儲存庫已封存。",
+    "npmDeprecated": "在 npm 上已棄用。",
+    "responsiveness": "回應速度",
+    "openIssues": "GitHub 上有 {count, plural, other {# 個未解決的 issue}}。",
+    "noRepo": "沒有可檢查的連結儲存庫。",
+    "adoption": "採用程度",
+    "adoptionText": "上個月下載 {downloads} 次。星標 {stars} 個，30 天內增加 {delta} 個。",
+    "adoptionShared": "星標屬於共用儲存庫，因此只計入一部分。",
+    "scoreIntro": "每項指標先換算成 0 到 1，再加權計算。",
+    "howRanking": "排名如何運作",
+    "archivedScore": "已封存的儲存庫只保留約三分之一的分數。",
+    "signal": {
+      "downloads": "下載次數",
+      "stars": "星標",
+      "activity": "近期開發",
+      "momentum": "成長動能"
+    },
+    "noReleases": "尚無發布紀錄。",
+    "allVersions": "npm 上的所有版本",
+    "related": "相關外掛",
+    "breadcrumb": "導覽路徑",
+    "plugins": "外掛",
+    "links": {
+      "npm": "npm",
+      "repo": "儲存庫",
+      "homepage": "首頁",
+      "report": "回報錯誤資料"
+    },
+    "wrongCategory": "分類不對？",
+    "republish": "由 {publisher} 從與 <original></original> 相同的儲存庫重新發布。星標仍歸原外掛所有。"
+  },
+  "actions": {
+    "copy": "複製安裝指令",
+    "copied": "已複製",
+    "copiedHint": "已複製。{hint}",
+    "blocked": "此處無法複製。請在安裝區塊中選取指令。",
+    "more": "更多連結"
+  },
+  "install": {
+    "title": "安裝",
+    "method": "安裝方式",
+    "terminal": "終端機",
+    "thisProject": "此專案",
+    "allProjects": "所有專案",
+    "copy": "複製",
+    "copied": "已複製",
+    "copiedSr": "已複製到剪貼簿。",
+    "manual": "此處無法複製。文字已選取，請按 ⌘C 或 Ctrl+C。",
+    "hint": {
+      "cli": "請在終端機中執行，不要在 OpenCode 裡執行。這會為你所有的專案安裝這個外掛。",
+      "cliJson": "也可以手動加到 ~/.config/opencode/cli.json。這個外掛只能在終端機介面中執行。",
+      "project": "若只想在單一專案中使用，請把這段加到專案根目錄的 opencode.json。",
+      "v1Project": "請把這段加到專案根目錄的 {file}。",
+      "v1Global": "請把這段加到 {file}，即可在所有專案中使用。"
+    },
+    "note": {
+      "v1": "這是為 OpenCode V1 開發的外掛，無法在 OpenCode V2 中載入。",
+      "unknown": "這個套件沒有說明支援哪個 OpenCode 版本。"
+    }
+  },
+  "about": {
+    "metaTitle": "排名如何運作",
+    "metaDescription": "OpenDock 如何為 OpenCode 外掛評分、健康標記代表什麼，以及如何讓外掛被收錄或更正資料。",
+    "title": "關於 OpenDock",
+    "lead": "OpenDock 收錄 npm 上發布的每一個 OpenCode 外掛，並依實際使用程度排名。我們是獨立專案，與 OpenCode 沒有隸屬關係。資料每日從公開的 npm 與 GitHub 資料更新，沒有人可以花錢買排名。",
+    "ranking": "排名如何運作",
+    "rankingIntro": "每個外掛都會根據四項指標得到 0 到 100 的分數：",
+    "signals": {
+      "downloads": "過去一個月的 npm 下載次數。這是最能反映有多少人實際安裝的指標。",
+      "stars": "GitHub 星標，並以下載次數為上限，因此位於知名儲存庫中的外掛不會沾到該儲存庫的名氣。",
+      "activity": "距離最近一次推送的天數。一週內為滿分，一年後降為零。",
+      "momentum": "過去 30 天新增的星標，並按規模換算，讓新外掛也有機會向上爬升。"
+    },
+    "archived": "已封存的儲存庫只保留約三分之一的分數。",
+    "health": "健康標記",
+    "healthBody": {
+      "ok": "近期有更新，且有原始碼儲存庫、README 與授權條款。",
+      "warn": "超過六個月沒有更新，或缺少連結儲存庫、README 或授權條款。",
+      "danger": "已封存、在 npm 上已棄用，或超過一年沒有更新。"
+    },
+    "authors": "給外掛作者",
+    "listTitle": "收錄外掛",
+    "listBody": "在 package.json 中加入 <keyword></keyword> 關鍵字並發布到 npm：你的外掛會在下一次每日更新後出現，之後的每個新版本也是。如果沒有加這個關鍵字，請改為提交套件。填寫說明、儲存庫連結、README 與授權條款，可以改善健康標記，也更容易被搜尋找到。",
+    "fixTitle": "更正錯誤資料",
+    "fixBody": "分類是自動指派的，可能不準確。維護者可以直接在這裡申請變更分類；說明或儲存庫的更正則透過經過審核的覆寫檔案處理。",
+    "fixCta": "申請更正",
+    "removeTitle": "下架外掛",
+    "removeBody": "移除 <keyword></keyword> 關鍵字，或開一個 issue 要求加入封鎖名單。下一次更新時就會移除。",
+    "removeCta": "申請移除",
+    "submitCta": "提交外掛",
+    "categoryCta": "申請變更分類",
+    "mcpTitle": "在你的 Agent 中使用 OpenDock",
+    "mcpIntro": "OpenDock 也是一個遠端 MCP 伺服器：你的程式碼 Agent 可以搜尋目錄、讀取外掛的詳細資料，並取得符合其 OpenCode 版本的安裝指令。唯讀，不需要帳號或金鑰。",
+    "mcp": {
+      "endpoint": "端點（Streamable HTTP）",
+      "opencode": "OpenCode：加到 opencode.json",
+      "claude": "Claude Code"
+    },
+    "mcpTools": "工具",
+    "mcpTool": {
+      "search_plugins": "依字詞、分類與 OpenCode 版本搜尋",
+      "get_plugin": "詳細資料、安裝指令、健康狀態，以及 README 開頭",
+      "list_categories": "所有分類，以及各分類的外掛數量"
+    }
+  },
+  "author": {
+    "metaDescription": "{login} 的 {count, plural, other {# 個 OpenCode 外掛}}。",
+    "org": "GitHub 組織",
+    "plugins": "{count, plural, other {個外掛}}",
+    "downloadsAMonth": "每月下載次數",
+    "stars": "星標",
+    "elsewhere": "其他平台",
+    "pluginsTab": "外掛"
+  },
+  "backToTop": {
+    "label": "回到頂端",
+    "aria": "回到頂端，已閱讀 {percent}%"
+  },
+  "notFound": {
+    "title": "找不到頁面",
+    "body": "這個頁面不存在，或外掛已從 npm 移除。請在上方搜尋，或瀏覽所有外掛。",
+    "cta": "瀏覽所有外掛"
+  },
+  "categoryRequest": {
+    "metaTitle": "申請變更分類",
+    "metaDescription": "維護者可以申請把自己的外掛移到 OpenDock 上更適合的分類。",
+    "title": "申請變更分類",
+    "lead": "如果你的外掛放在錯誤的分類，請告訴我們哪個分類比較適合，以及原因。Jev 是一個判斷模型，會對照外掛本身的說明與 README 來檢查申請。",
+    "how": {
+      "accepted": "新分類明顯更適合時，變更會立即生效。",
+      "rejected": "新分類明顯不符合外掛的功能時，申請會被駁回。",
+      "review": "Jev 無法判斷時，會交由人工審核。"
+    },
+    "url": "OpenDock 上的外掛頁面",
+    "urlPlaceholder": "https://www.opendock.net/plugins/…",
+    "urlHint": "在 OpenDock 開啟你的外掛，然後複製網址。",
+    "currentlyIn": "目前在",
+    "category": "應歸入的分類",
+    "categoryPlaceholder": "選擇分類",
+    "reason": "原因",
+    "reasonPlaceholder": "外掛主要的功能，以及為什麼符合你選擇的分類。",
+    "reasonHint": "20 到 1000 字。清楚的 README 比冗長的說明更有幫助。",
+    "submit": "送出申請",
+    "sending": "檢查中…",
+    "privacy": "不需要帳號。我們會儲存申請內容，但不會儲存你的位址。",
+    "result": {
+      "accepted": {
+        "title": "分類已變更",
+        "body": "{plugin} 現在歸在「{category}」。"
+      },
+      "rejected": {
+        "title": "申請被駁回",
+        "body": "根據說明與 README，Jev 認為「{category}」並不符合 {plugin} 的功能。請讓 README 說明這個外掛的用途，然後再試一次。"
+      },
+      "review": {
+        "title": "等待審核",
+        "body": "Jev 無法判斷「{category}」是否更適合 {plugin}，因此會由人工審核。"
+      },
+      "viewPlugin": "檢視外掛",
+      "another": "再送出一個申請"
+    },
+    "errors": {
+      "badUrl": "這不是 OpenDock 上的外掛頁面。",
+      "unknownCategory": "請從清單中選擇分類。",
+      "sameCategory": "外掛已經在這個分類中。",
+      "reasonLength": "請用 20 到 1000 字說明變更原因。",
+      "pending": "這個外掛已有一份申請在等待審核。",
+      "pluginLimit": "今天針對這個外掛的申請過多。請明天再試。",
+      "rateLimited": "你的網路送出的申請過多。請一小時後再試。",
+      "unavailable": "目前無法送出申請。請稍後再試。",
+      "network": "無法連線到伺服器。請檢查網路連線。",
+      "generic": "發生錯誤。請再試一次。"
+    }
+  },
+  "submit": {
+    "metaTitle": "提交外掛",
+    "metaDescription": "維護者可以提交自己的 OpenCode 外掛，申請收錄到 OpenDock。",
+    "title": "提交外掛",
+    "lead": "npm 上帶有 opencode-plugin 關鍵字的外掛會被自動找到。如果你的外掛沒有這個關鍵字，請在這裡提交 npm 套件。Jev 是一個判斷模型，會閱讀套件與它的 README，確認它是不是 OpenCode 外掛。",
+    "how": {
+      "accepted": "明確是 OpenCode 外掛時，會立即收錄。星標、分數與健康狀態會在下一次每日同步時填入。",
+      "rejected": "明確不是 OpenCode 外掛，或套件已被棄用時，不會收錄。",
+      "review": "Jev 無法判斷時，會交由人工審核。"
+    },
+    "label": "npm 套件",
+    "placeholder": "opencode-my-plugin 或 @scope/name",
+    "hint": "套件名稱，或它的 npmjs.com 網址。必須已發布到 npm。",
+    "submit": "提交",
+    "sending": "檢查中…",
+    "privacy": "不需要帳號。我們不會儲存你的位址。",
+    "keywordTip": "提示：在 package.json 加入 opencode-plugin 關鍵字，之後每個新版本都會自動收錄。",
+    "keywordLink": "收錄方式說明",
+    "result": {
+      "listed": {
+        "title": "已經收錄",
+        "body": "{plugin} 已在 OpenDock 上。"
+      },
+      "accepted": {
+        "title": "已收錄",
+        "body": "{plugin} 現在已在 OpenDock 上。星標、分數與健康狀態會在下一次每日同步時填入。"
+      },
+      "rejected": {
+        "title": "未收錄",
+        "body": "根據說明與 README，Jev 認為 {plugin} 不是 OpenCode 外掛。如果它是，請在 README 中說明（它的功能，以及如何加入 OpenCode），然後再提交一次。"
+      },
+      "deprecated": {
+        "title": "未收錄",
+        "body": "{plugin} 在 npm 上已標示為棄用。"
+      },
+      "review": {
+        "title": "等待審核",
+        "body": "Jev 無法判斷 {plugin} 是不是 OpenCode 外掛，因此會由人工審核。"
+      },
+      "view": "檢視外掛",
+      "another": "再提交一個"
+    },
+    "errors": {
+      "badName": "請輸入 npm 套件名稱，例如 opencode-my-plugin 或 @scope/name。",
+      "notFound": "npm 上沒有這個套件。",
+      "pending": "這個套件已在等待審核。",
+      "hidden": "這個套件先前已審核過，未被收錄。",
+      "npmDown": "無法連線到 npm。請稍後再試。",
+      "rateLimited": "你的網路送出的提交過多。請一小時後再試。",
+      "unavailable": "目前無法提交。請稍後再試。",
+      "network": "無法連線到伺服器。請檢查網路連線。",
+      "generic": "發生錯誤。請再試一次。"
+    }
+  },
+  "submitHub": {
+    "tabsLabel": "你想做什麼？",
+    "tabs": {
+      "listing": "收錄外掛",
+      "category": "變更分類"
+    },
+    "notListed": "外掛還沒在 OpenDock 上嗎？",
+    "notListedLink": "提交收錄"
+  }
+}

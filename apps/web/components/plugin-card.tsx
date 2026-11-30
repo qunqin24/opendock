@@ -17,7 +17,7 @@ export function PluginCard({ p }: { p: Plugin }) {
   const subtitle = [p.owner, catName].filter(Boolean).join(' · ');
 
   return (
-    <li>
+    <li data-anchor={p.slug}>
       <Link
         href={`/plugins/${p.slug}`}
         className="group flex h-full flex-col rounded-xl border border-[var(--line)] bg-[var(--card)] p-4 transition-colors hover:bg-[var(--card-hover)]"

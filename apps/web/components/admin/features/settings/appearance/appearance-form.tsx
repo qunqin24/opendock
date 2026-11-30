@@ -11,7 +11,7 @@ import { cn } from '@/lib/admin/utils'
 import { useFont } from '@/components/admin/context/font-provider'
 import { useTheme } from '@/components/admin/context/theme-provider'
 import { LOCALE_NAMES } from '@/components/admin/language-switch'
-import { routing, type Locale } from '@/i18n/routing'
+import { ADMIN_LOCALES, type AdminLocale } from '@/i18n/routing'
 import { useSwitchAdminLocale } from '@/lib/admin/locale'
 import { Button, buttonVariants } from '@/components/admin/ui/button'
 import {
@@ -70,14 +70,14 @@ export function AppearanceForm() {
             <select
               id='admin-language'
               value={locale}
-              onChange={(e) => switchLocale(e.target.value as Locale)}
+              onChange={(e) => switchLocale(e.target.value as AdminLocale)}
               className={cn(
                 buttonVariants({ variant: 'outline' }),
                 'w-50 appearance-none font-normal',
                 'dark:bg-background dark:hover:bg-background'
               )}
             >
-              {routing.locales.map((l) => (
+              {ADMIN_LOCALES.map((l) => (
                 <option key={l} value={l} lang={l === 'zh' ? 'zh-CN' : 'en'}>
                   {LOCALE_NAMES[l]}
                 </option>

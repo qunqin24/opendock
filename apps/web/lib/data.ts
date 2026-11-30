@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { JEV_DEFAULTS, jevCategory, pluginVerdict, type JevThresholds, type PluginVerdict } from '@opendock/core/jev';
 import { findRepublishes } from '@opendock/core/republish';
+import type { Locale } from '@/i18n/routing';
 import { dataDir } from './paths';
 import { totalScore } from './score';
 import { parseQuery } from './search-terms';
@@ -378,28 +379,55 @@ export function getReadme(slug: string): string | null {
 }
 
 /**
- * The README in the reader's language when the repository ships one
- * (`README.zh-CN.md` and friends, saved as `<slug>@zh-CN.md`), else the main
- * one. `dir` is the folder the file sits in on GitHub, which relative image
- * and link paths are resolved against: the crawler records the source path
- * on the first line (`<!-- opendock:source docs/README.zh-CN.md -->`).
+ * Translated READMEs the crawler saves as `<slug>@<lang>.md`
+ * (`scripts/lib/readme-langs.mjs` names the codes), tried in order for each
+ * site language. Traditional Chinese falls back to the Simplified README and
+ * Brazilian Portuguese to a generic Portuguese one before the main README.
  */
-export function getLocalizedReadme(slug: string, locale: string): { markdown: string; translated: boolean; dir: string } | null {
-  if (locale === 'zh') {
+const README_FILES: Partial<Record<Locale, { lang: string; label: string }[]>> = {
+  zh: [{ lang: 'zh-CN', label: '简体中文' }],
+  'zh-TW': [
+    { lang: 'zh-TW', label: '繁體中文' },
+    { lang: 'zh-CN', label: '简体中文' },
+  ],
+  ja: [{ lang: 'ja', label: '日本語' }],
+  ko: [{ lang: 'ko', label: '한국어' }],
+  es: [{ lang: 'es', label: 'Español' }],
+  fr: [{ lang: 'fr', label: 'Français' }],
+  de: [{ lang: 'de', label: 'Deutsch' }],
+  'pt-BR': [
+    { lang: 'pt-BR', label: 'Português (Brasil)' },
+    { lang: 'pt', label: 'Português' },
+  ],
+  ru: [{ lang: 'ru', label: 'Русский' }],
+};
+
+/**
+ * The README in the reader's language when the repository ships one
+ * (`README.zh-CN.md`, `README.ja.md` and friends, saved as
+ * `<slug>@<lang>.md`), else the main one. `dir` is the folder the file sits
+ * in on GitHub, which relative image and link paths are resolved against: the
+ * crawler records the source path on the first line
+ * (`<!-- opendock:source docs/README.zh-CN.md -->`). `language` names the
+ * translation in its own words when `translated` is true.
+ */
+export function getLocalizedReadme(slug: string, locale: Locale): { markdown: string; translated: boolean; dir: string; language: string } | null {
+  for (const { lang, label } of README_FILES[locale] ?? []) {
     try {
-      const text = fs.readFileSync(path.join(dataDir(), 'readme', `${slug}@zh-CN.md`), 'utf8');
+      const text = fs.readFileSync(path.join(dataDir(), 'readme', `${slug}@${lang}.md`), 'utf8');
       const source = text.match(/^<!-- opendock:source (.+?) -->\n/);
       return {
         markdown: source ? text.slice(source[0].length) : text,
         translated: true,
         dir: source ? path.posix.dirname(source[1]).replace(/^\.$/, '') : '',
+        language: label,
       };
     } catch {
-      /* fall through to the main README */
+      /* try the next language, then the main README */
     }
   }
   const markdown = getReadme(slug);
-  return markdown ? { markdown, translated: false, dir: '' } : null;
+  return markdown ? { markdown, translated: false, dir: '', language: '' } : null;
 }
 
 /** Published versions, newest first. */

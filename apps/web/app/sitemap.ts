@@ -2,10 +2,11 @@ import type { MetadataRoute } from 'next';
 import { getAuthorKeys } from '@/lib/authors';
 import { getMeta, getPlugins } from '@/lib/data';
 import { syncOverrides } from '@/lib/overrides';
+import { languageAlternates } from '@/lib/seo';
 
 const SITE = 'https://www.opendock.net';
 
-/** Every public page in both languages, with hreflang alternates. Rebuilt on each request so new plugins show up. */
+/** Every public page in every language, with hreflang alternates. Rebuilt on each request so new plugins show up. */
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -15,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${SITE}${path === '/' ? '' : path}` || SITE,
     lastModified,
     priority,
-    alternates: { languages: { en: `${SITE}${path === '/' ? '' : path}` || SITE, 'zh-CN': `${SITE}/zh${path === '/' ? '' : path}` } },
+    alternates: { languages: languageAlternates(path, SITE) },
   });
   const pages = ['/', '/plugins', '/about', '/submit'].map((p) => entry(p, generated, p === '/' ? 1 : 0.8));
   const plugins = getPlugins().map((p) => entry(`/plugins/${p.slug}`, p.pushedAt ? new Date(p.pushedAt) : generated, 0.6));

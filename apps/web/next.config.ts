@@ -39,7 +39,11 @@ const config: NextConfig = {
       { source: '/sitemap-0.xml', destination: '/sitemap.xml', permanent: true },
       // The category request form is now a tab of /submit (query strings such as ?plugin= carry over).
       { source: '/category-request', destination: '/submit?type=category', permanent: true },
-      { source: '/zh/category-request', destination: '/zh/submit?type=category', permanent: true },
+      ...['zh', 'zh-tw', 'ja', 'ko', 'es', 'fr', 'de', 'pt-br', 'ru'].map((l) => ({
+        source: `/${l}/category-request`,
+        destination: `/${l}/submit?type=category`,
+        permanent: true,
+      })),
     ];
   },
   images: {

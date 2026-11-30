@@ -14,7 +14,8 @@ import { reloadOverrides } from './overrides';
  */
 
 const SITE_HOSTS = ['opendock.net', 'www.opendock.net'];
-const PAGE_PATH = /^(?:\/zh)?\/plugins\/([^/?#]+)\/?$/;
+/** `/plugins/x` or the same under any language prefix (`/zh/…`, `/ja/…`, `/pt-br/…`). */
+const PAGE_PATH = /^(?:\/(?:zh|zh-tw|ja|ko|es|fr|de|pt-br|ru))?\/plugins\/([^/?#]+)\/?$/;
 
 export const REASON_MIN = 20;
 export const REASON_MAX = 1000;

@@ -11,7 +11,7 @@ import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { authorHref } from '@/lib/authors';
 import { getAnyPlugin, getCategory, getLocalizedReadme, getPlugin, getPlugins, getVersions, isDesktop, type HealthLevel, type Plugin } from '@/lib/data';
-import { COMPAT_LABEL, formatCount, formatDate, formatNumber, formatRelative } from '@/lib/format';
+import { COMPAT_LABEL, formatCount, formatDate, formatNumber, formatRelative, listSeparator, sentenceGap } from '@/lib/format';
 import { installOptions } from '@/lib/install';
 import { categoryLabel, pluginDescription } from '@/lib/localize';
 import { renderReadme } from '@/lib/readme';
@@ -128,7 +128,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
     !p.description && t('missing.description'),
     ...concerns.flatMap((h) => (h.id in MISSING_KEY ? [t(`missing.${MISSING_KEY[h.id as keyof typeof MISSING_KEY]}`)] : [])),
   ].filter(Boolean) as string[];
-  const sep = locale === 'zh' ? '、' : ', ';
+  const sep = listSeparator(locale);
 
   const scorecard: [string, string][] = [
     [t('hygiene'), missing.length ? t('hygieneMissing', { items: missing.join(sep) }) : t('hygieneOk')],
@@ -141,7 +141,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
         p.deprecated && t('npmDeprecated'),
       ]
         .filter(Boolean)
-        .join(locale === 'zh' ? '' : ' '),
+        .join(sentenceGap(locale)),
     ],
     [t('responsiveness'), p.repoUrl ? t('openIssues', { count: p.openIssues }) : t('noRepo')],
     [
@@ -150,7 +150,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
         downloads: formatNumber(p.downloadsMonth, locale),
         stars: formatCount(p.stars, locale),
         delta: formatCount(p.starsDelta30d, locale),
-      }) + (p.starsInherited ? (locale === 'zh' ? '' : ' ') + t('adoptionShared') : ''),
+      }) + (p.starsInherited ? sentenceGap(locale) + t('adoptionShared') : ''),
     ],
   ];
 
@@ -316,7 +316,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
             {tab === 'overview' &&
               (readme ? (
                 <>
-                  {readme.translated && <p className="mb-5 text-[13px] text-[var(--faint)]">{t('readmeLanguage', { language: '简体中文' })}</p>}
+                  {readme.translated && <p className="mb-5 text-[13px] text-[var(--faint)]">{t('readmeLanguage', { language: readme.language })}</p>}
                   <ReadmeCollapse html={renderReadme(readme.markdown, p.repoSlug, readme.dir)} />
                 </>
               ) : (
