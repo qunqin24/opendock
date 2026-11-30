@@ -416,5 +416,14 @@
       "network": "Could not reach the server. Check your connection.",
       "generic": "Something went wrong. Try again."
     }
+  },
+  "submitHub": {
+    "tabsLabel": "What do you want to do?",
+    "tabs": {
+      "listing": "List a plugin",
+      "category": "Change a category"
+    },
+    "notListed": "Plugin not on OpenDock yet?",
+    "notListedLink": "Submit it for listing"
   }
 }
