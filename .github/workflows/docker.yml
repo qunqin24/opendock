@@ -6,8 +6,9 @@ name: Docker image
 # architecture builds on its own native runner, then one manifest joins them.
 
 on:
+  # No paths filter: the build jobs are required checks on main, and a
+  # required check that never runs blocks the PR.
   pull_request:
-    paths-ignore: ['**.md', 'docs/**', '.github/ISSUE_TEMPLATE/**']
   push:
     branches: [main]
     tags: ['v*']
