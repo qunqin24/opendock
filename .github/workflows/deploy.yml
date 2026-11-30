@@ -1,8 +1,9 @@
 name: Deploy
 
-# Pulls the new image on the server and restarts it, after the Docker image
-# workflow has published from main (or when run by hand). Off until the
-# repository variable DEPLOY_HOST is set. Needs on the server: Docker, and
+# Pulls the new image on the server and restarts it. Runs after a release
+# has been published (called from release.yml) or by hand. Off until the
+# repository variable DEPLOY_HOST is set. The server's .env picks the image:
+# :latest follows releases, :main follows every push to main. Needs on the server: Docker, and
 # docker-compose.yml + .env in DEPLOY_PATH. Settings:
 #   vars.DEPLOY_HOST     server address
 #   vars.DEPLOY_USER     SSH user (in the docker group)
@@ -12,10 +13,7 @@ name: Deploy
 #   secrets.DEPLOY_KNOWN_HOSTS   output of `ssh-keyscan <host>`
 
 on:
-  workflow_run:
-    workflows: [Docker image]
-    types: [completed]
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -27,10 +25,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: >-
-      vars.DEPLOY_HOST != '' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    if: vars.DEPLOY_HOST != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production

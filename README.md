@@ -119,6 +119,17 @@ The site's data lives in the `opendock-data` volume (`/data` in the container). 
 
 Behind a reverse proxy, pass `Host`, `X-Forwarded-Proto` and `X-Real-IP` (rate limits use it).
 
+### Releases and updates
+
+Versions follow [semver](https://semver.org) and come from commit messages ([Conventional Commits](https://www.conventionalcommits.org): `feat:` → minor, `fix:` → patch, `feat!:` → breaking). Every push to `main` updates a release PR that bumps the version and `CHANGELOG.md`; merging it tags `vX.Y.Z`, creates the GitHub release and publishes the image:
+
+| Image tag | What it is |
+|---|---|
+| `:latest`, `:X.Y.Z`, `:X.Y` | Releases |
+| `:main` | Every push to `main` (edge) |
+
+The admin shows the running version under **Settings → About & updates** and checks GitHub for a newer release every few hours; a banner on the overview and an entry in the sidebar appear when one is out. The check is one request to the GitHub API with nothing about the install attached; set `OPENDOCK_UPDATE_CHECK=0` to turn it off. To update a compose install: `docker compose pull web && docker compose up -d` (migrations run on start).
+
 ## Known limitations
 
 - **Monorepo stars:** Packages in a monorepo inherit the repository's total stars.
