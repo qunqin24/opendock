@@ -33,14 +33,23 @@ export type PluginOverride = {
   featured: boolean | null
   blocked: boolean | null
   isPlugin?: boolean | null
+  title?: string | null
+  descriptionZh?: string | null
   note: string
   updatedAt: string
   updatedBy: string
 }
 
+export type CategorySource = 'curated' | 'jev' | 'rules'
+
 export type AdminPlugin = PluginRef & {
+  baseTitle: string
   owner: string
   description: string
+  descriptionZh: string | null
+  baseDescriptionZh: string | null
+  npmUrl: string
+  repoUrl: string | null
   category: string
   categoryLabel: string
   categoryLabelZh?: string | null
@@ -59,7 +68,9 @@ export type AdminPlugin = PluginRef & {
   /** 'review': Jev couldn't tell whether OpenCode loads this package as a plugin. */
   pluginCheck?: 'yes' | 'review' | 'no' | 'unknown'
   pluginP?: number | null
-  categorySource?: 'curated' | 'jev' | 'rules'
+  jevCategory?: string | null
+  jevCategoryP?: number | null
+  categorySource?: CategorySource
   override: PluginOverride | null
 }
 
@@ -77,6 +88,10 @@ export type PluginsParams = {
   category?: string
   health?: HealthLevel
   overridden?: boolean
+  featured?: boolean
+  blocked?: boolean
+  compat?: OpencodeCompat
+  source?: CategorySource
   sort?: PluginSort
   page: number
   pageSize: number
@@ -90,6 +105,8 @@ export type OverrideInput = {
   featured?: boolean | null
   blocked?: boolean | null
   isPlugin?: boolean | null
+  title?: string | null
+  descriptionZh?: string | null
   note?: string
 }
 
@@ -123,6 +140,10 @@ export function pluginsQueryOptions(params: PluginsParams) {
       if (params.category) qs.set('category', params.category)
       if (params.health) qs.set('health', params.health)
       if (params.overridden) qs.set('overridden', '1')
+      if (params.featured) qs.set('featured', '1')
+      if (params.blocked) qs.set('blocked', '1')
+      if (params.compat) qs.set('compat', params.compat)
+      if (params.source) qs.set('source', params.source)
       if (params.sort) qs.set('sort', params.sort)
       qs.set('page', String(params.page))
       qs.set('pageSize', String(params.pageSize))
@@ -165,6 +186,8 @@ export type BulkAction =
   | 'unblock'
   | 'category'
   | 'reset'
+  | 'confirm-plugin'
+  | 'exclude-plugin'
 
 /** Applies one curation action to many plugins (at most 500). */
 export function bulkOverride(input: {
@@ -328,10 +351,14 @@ export type CategoryRequestsResponse = {
 
 export const categoryRequestsQueryKey = ['admin', 'category-requests'] as const
 
-export function categoryRequestsQueryOptions(page: number, pageSize: number) {
+export function categoryRequestsQueryOptions(page: number, pageSize: number, q?: string) {
   return queryOptions({
-    queryKey: [...categoryRequestsQueryKey, { page, pageSize }],
-    queryFn: () => api<CategoryRequestsResponse>(`/api/admin/category-requests?page=${page}&pageSize=${pageSize}`),
+    queryKey: [...categoryRequestsQueryKey, { page, pageSize, q }],
+    queryFn: () => {
+      const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+      if (q) qs.set('q', q)
+      return api<CategoryRequestsResponse>(`/api/admin/category-requests?${qs}`)
+    },
     placeholderData: (prev) => prev,
   })
 }
@@ -366,10 +393,14 @@ export type SubmissionsResponse = { total: number; page: number; pageSize: numbe
 
 export const submissionsQueryKey = ['admin', 'submissions'] as const
 
-export function submissionsQueryOptions(page: number, pageSize: number) {
+export function submissionsQueryOptions(page: number, pageSize: number, q?: string) {
   return queryOptions({
-    queryKey: [...submissionsQueryKey, { page, pageSize }],
-    queryFn: () => api<SubmissionsResponse>(`/api/admin/submissions?page=${page}&pageSize=${pageSize}`),
+    queryKey: [...submissionsQueryKey, { page, pageSize, q }],
+    queryFn: () => {
+      const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+      if (q) qs.set('q', q)
+      return api<SubmissionsResponse>(`/api/admin/submissions?${qs}`)
+    },
     placeholderData: (prev) => prev,
   })
 }
@@ -534,4 +565,66 @@ export function startRefresh() {
 
 export function cancelRefresh() {
   return api('/api/admin/refresh/run', { method: 'DELETE' })
+}
+
+export type RefreshRunDetail = RefreshRun & { log: string }
+
+export function refreshRunDetailQueryOptions(id: string | null) {
+  return queryOptions({
+    queryKey: ['admin', 'refresh', 'run', id],
+    queryFn: () => api<RefreshRunDetail>(`/api/admin/refresh/runs/${encodeURIComponent(id!)}`),
+    enabled: id !== null,
+  })
+}
+
+// ---------------------------------------------------------------- audit log
+
+export type AuditLogItem = {
+  id: number
+  action: string
+  target: string | null
+  detail: Record<string, unknown> | null
+  username: string | null
+  createdAt: string
+}
+
+export type AuditLogResponse = {
+  total: number
+  page: number
+  pageSize: number
+  actions: string[]
+  items: AuditLogItem[]
+}
+
+export function auditLogQueryOptions(params: { action?: string; q?: string; page: number; pageSize: number }) {
+  return queryOptions({
+    queryKey: ['admin', 'audit', params],
+    queryFn: () => {
+      const qs = new URLSearchParams({ page: String(params.page), pageSize: String(params.pageSize) })
+      if (params.action) qs.set('action', params.action)
+      if (params.q) qs.set('q', params.q)
+      return api<AuditLogResponse>(`/api/admin/audit?${qs}`)
+    },
+    placeholderData: (prev) => prev,
+  })
+}
+
+// ---------------------------------------------------------------- sessions
+
+export type AdminSessionItem = {
+  idPrefix: string
+  current: boolean
+  createdAt: string
+  expiresAt: string
+}
+
+export const sessionsQueryKey = ['admin', 'sessions'] as const
+
+export const sessionsQueryOptions = queryOptions({
+  queryKey: sessionsQueryKey,
+  queryFn: () => api<{ items: AdminSessionItem[] }>('/api/admin/sessions'),
+})
+
+export function revokeOtherSessions() {
+  return api<{ revoked: number }>('/api/admin/sessions', { method: 'DELETE' })
 }

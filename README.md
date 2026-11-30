@@ -98,10 +98,26 @@ Most curation happens in the admin: category and feature overrides, blocking, an
 
 ## Deployment
 
-Production deployment of the Next.js app is still being set up. On a server, set:
+### Docker (recommended)
+
+Every push to `main` publishes `ghcr.io/qunqin24/opendock` (amd64 and arm64). With PostgreSQL:
+
+```bash
+cp .env.example .env   # set POSTGRES_PASSWORD and GITHUB_TOKEN
+docker compose up -d
+docker compose logs web   # the first start prints the admin password once
+```
+
+The site's data lives in the `opendock-data` volume (`/data` in the container). An empty volume is filled from the snapshot in the image, and the daily refresh updates it. `/api/health` returns 200 when the site and the database answer. To build the image yourself: `docker build -t opendock .`.
+
+### Without Docker
+
+`pnpm build` produces a self-contained server in `apps/web/.next/standalone` (static assets included); `pnpm start` runs it on `PORT` (default 3000). The build downloads fonts from Google Fonts, so the build machine needs access to it. On the server, set (in the environment or in `apps/web/.env.local`, which `pnpm start` reads):
 
 - `DATABASE_URL` for PostgreSQL;
 - `OPENDOCK_HOME` to one writable directory (a volume). The snapshot, the crawl state and its cache go under it, and an empty directory is filled from the committed data on first start.
+
+Behind a reverse proxy, pass `Host`, `X-Forwarded-Proto` and `X-Real-IP` (rate limits use it).
 
 ## Known limitations
 

@@ -37,6 +37,7 @@ import { Main } from '@/components/admin/layout/main'
 import { PageHeader } from '@/components/admin/page-header'
 import { PasswordInput } from '@/components/admin/password-input'
 import { QueryError } from '@/components/admin/query-state'
+import { JevNavTabs } from './nav-tabs'
 
 export function JevPanel() {
   const t = useTranslations('admin.jev')
@@ -46,9 +47,12 @@ export function JevPanel() {
     <>
       <PageHeader />
       <Main className='space-y-4'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight'>{t('title')}</h1>
-          <p className='text-sm text-muted-foreground'>{t('description')}</p>
+        <div className='flex flex-wrap items-end justify-between gap-3'>
+          <div>
+            <h1 className='text-2xl font-bold tracking-tight'>{t('title')}</h1>
+            <p className='text-sm text-muted-foreground'>{t('description')}</p>
+          </div>
+          <JevNavTabs />
         </div>
 
         {isError && <QueryError error={error} onRetry={() => refetch()} />}

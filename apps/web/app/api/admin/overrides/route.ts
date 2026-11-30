@@ -12,6 +12,8 @@ type Input = {
   blocked?: boolean | null;
   /** Reviewer's answer to "is this an OpenCode plugin"; null hands it back to Jev. */
   isPlugin?: boolean | null;
+  title?: string | null;
+  descriptionZh?: string | null;
   note?: string | null;
 };
 
@@ -31,6 +33,8 @@ export async function PUT(req: NextRequest) {
     featured: triState(input.featured),
     blocked: triState(input.blocked),
     isPlugin: triState(input.isPlugin),
+    title: input.title === undefined ? undefined : input.title?.trim().slice(0, 120) || null,
+    descriptionZh: input.descriptionZh === undefined ? undefined : input.descriptionZh?.trim().slice(0, 400) || null,
     note: input.note === undefined ? undefined : input.note?.trim().slice(0, 500) || null,
     updatedAt: new Date(),
     updatedBy: user.id,
@@ -49,6 +53,8 @@ export async function PUT(req: NextRequest) {
       featured: override.featured,
       blocked: override.blocked,
       isPlugin: override.isPlugin,
+      title: override.title,
+      descriptionZh: override.descriptionZh,
       note: override.note,
       updatedAt: override.updatedAt.toISOString(),
       updatedBy: user.username,

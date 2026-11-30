@@ -64,7 +64,28 @@ snapshot and admin/API routes return 503.
   `lib/submissions.ts`; every Jev call is logged to `jev_log`.
 - **Styling** — Tailwind CSS v4 with shadcn/ui tokens. Public site styles in
   `app/[locale]/site.css`; the admin has its own entry.
-- Production deployment of the Next.js app is not set up yet.
+- **Production** — `pnpm build` runs `next build` and then
+  `apps/web/scripts/prepare-standalone.mjs`, which copies `.next/static`
+  and `public/` into `.next/standalone/apps/web`; `pnpm start` runs that
+  server through `apps/web/scripts/start.mjs`, which pins
+  `HOSTNAME=0.0.0.0`, loads `apps/web/.env.local` and sets
+  `OPENDOCK_REPO_DIR` to the checkout (the server chdirs into the
+  standalone folder, so relative paths would miss the snapshot, crawler
+  and migrations). Keep it that way: any other HOSTNAME
+  (Docker sets the container id) makes next-intl's rewrites external and
+  every English page redirects to itself. Do not run `next build` while
+  `next dev` is running; it breaks the dev server's `.next` (reload loop).
+- **Docker** — the `Dockerfile` copies the standalone server to `/app` and
+  lays the crawler (`scripts/`), `packages/core`, the migrations and the
+  seed data out beside it as in the repo, because `lib/paths.ts` looks for
+  them two levels above `apps/web`. Add new runtime files there too.
+  `OPENDOCK_HOME=/data` is the volume. `docker-compose.yml` adds PostgreSQL.
+- **CI** (`.github/workflows/`) — `ci.yml`: tests, typecheck, build and a
+  start-up check on every PR and push to `main`. `docker.yml`: builds the
+  image on PRs (and runs it), publishes it to GHCR from `main` and `v*`
+  tags (a tag also creates a GitHub release). `deploy.yml`: after a
+  publish from `main`, SSHes to the server and runs `docker compose pull
+  && up -d`; it does nothing until the `DEPLOY_HOST` variable is set.
 
 ## Conventions
 

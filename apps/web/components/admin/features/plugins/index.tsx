@@ -13,6 +13,8 @@ import {
 } from '@tanstack/react-table'
 import {
   type AdminPlugin,
+  type CategorySource,
+  type OpencodeCompat,
   type PluginSort,
   categoriesQueryOptions,
   pluginsQueryOptions,
@@ -22,7 +24,6 @@ import { useFormat } from '@/lib/admin/format'
 import { cn } from '@/lib/admin/utils'
 import { useSearchNavigate } from '@/lib/admin/hooks/use-search-navigate'
 import { useTableUrlState } from '@/lib/admin/hooks/use-table-url-state'
-import { Label } from '@/components/admin/ui/label'
 import {
   Select,
   SelectContent,
@@ -31,7 +32,7 @@ import {
   SelectValue,
 } from '@/components/admin/ui/select'
 import { Skeleton } from '@/components/admin/ui/skeleton'
-import { Switch } from '@/components/admin/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@/components/admin/ui/tabs'
 import {
   Table,
   TableBody,
@@ -52,6 +53,11 @@ import { parsePluginsSearch, type PluginsSearch } from './search'
 const DEFAULT_PAGE_SIZE = 20
 
 const SORT_VALUES: PluginSort[] = ['score', 'downloads', 'stars', 'updated']
+const COMPAT_VALUES: OpencodeCompat[] = ['v2', 'v1', 'both', 'unknown']
+const SOURCE_VALUES: CategorySource[] = ['curated', 'jev', 'rules']
+const ALL = 'all'
+
+type QuickView = 'all' | 'featured' | 'blocked' | 'overridden'
 
 /** Debounce a fast-changing value (the search box) before it hits the API. */
 function useDebounced<T>(value: T, ms = 300) {
@@ -65,6 +71,8 @@ function useDebounced<T>(value: T, ms = 300) {
 
 export function Plugins() {
   const t = useTranslations('admin.plugins')
+  const compatT = useTranslations('admin.compat')
+  const sourceT = useTranslations('admin.review.source')
   const { locale, formatNumber } = useFormat()
   const healthOptions = useHealthOptions()
   const searchParams = useSearchParams()
@@ -125,6 +133,10 @@ export function Plugins() {
     category: search.category,
     health: search.health,
     overridden: search.overridden,
+    featured: search.featured,
+    blocked: search.blocked,
+    compat: search.compat,
+    source: search.source,
     sort: search.sort ?? ('score' as const),
     page: pagination.pageIndex + 1,
     pageSize: pagination.pageSize,
@@ -136,7 +148,17 @@ export function Plugins() {
   // Selection is keyed by package name, so it survives paging; a new query
   // (search, filters, sort) starts a fresh selection.
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  const queryKey = JSON.stringify([params.q, params.category, params.health, params.overridden, params.sort])
+  const queryKey = JSON.stringify([
+    params.q,
+    params.category,
+    params.health,
+    params.overridden,
+    params.featured,
+    params.blocked,
+    params.compat,
+    params.source,
+    params.sort,
+  ])
   useEffect(() => setRowSelection({}), [queryKey])
   const selectedNames = useMemo(
     () => Object.keys(rowSelection).filter((k) => rowSelection[k]),
@@ -171,6 +193,13 @@ export function Plugins() {
     label: categoryName(c, locale),
     value: c.id,
   }))
+  const activeView: QuickView = search.featured
+    ? 'featured'
+    : search.blocked
+      ? 'blocked'
+      : search.overridden
+        ? 'overridden'
+        : 'all'
 
   return (
     <>
@@ -182,7 +211,7 @@ export function Plugins() {
           selectedNames.length > 0 && 'pb-24'
         )}
       >
-        <div className='flex flex-wrap items-end justify-between gap-2'>
+        <div className='flex flex-wrap items-end justify-between gap-3'>
           <div>
             <h1 className='text-2xl font-bold tracking-tight'>{t('title')}</h1>
             <p className='text-muted-foreground'>
@@ -190,6 +219,29 @@ export function Plugins() {
               {data && ` ${t('matching', { count: formatNumber(data.total) })}`}
             </p>
           </div>
+          <Tabs
+            value={activeView}
+            onValueChange={(v) => {
+              const view = v as QuickView
+              navigate({
+                search: (prev) => ({
+                  ...(prev as PluginsSearch),
+                  featured: view === 'featured' ? true : undefined,
+                  blocked: view === 'blocked' ? true : undefined,
+                  overridden: view === 'overridden' ? true : undefined,
+                  page: undefined,
+                }),
+              })
+            }}
+          >
+            <TabsList>
+              {(['all', 'featured', 'blocked', 'overridden'] as const).map((view) => (
+                <TabsTrigger key={view} value={view}>
+                  {t(`views.${view}`)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
 
         <div className='flex flex-1 flex-col gap-4'>
@@ -200,31 +252,69 @@ export function Plugins() {
               { columnId: 'category', title: t('category'), options: categoryOptions },
               { columnId: 'healthLevel', title: t('health'), options: healthOptions },
             ]}
-            extraFiltered={!!search.overridden}
+            extraFiltered={!!(search.overridden || search.featured || search.blocked || search.compat || search.source)}
             onReset={() =>
               navigate({
-                search: (prev) => ({ ...prev, overridden: undefined, page: undefined }),
+                search: (prev) => ({
+                  ...prev,
+                  overridden: undefined,
+                  featured: undefined,
+                  blocked: undefined,
+                  compat: undefined,
+                  source: undefined,
+                  page: undefined,
+                }),
               })
             }
           >
-            <div className='flex h-8 items-center gap-2 rounded-md border px-2'>
-              <Switch
-                id='overridden-only'
-                checked={!!search.overridden}
-                onCheckedChange={(checked) =>
-                  navigate({
-                    search: (prev) => ({
-                      ...prev,
-                      overridden: checked || undefined,
-                      page: undefined,
-                    }),
-                  })
-                }
-              />
-              <Label htmlFor='overridden-only' className='text-sm font-normal whitespace-nowrap'>
-                {t('overriddenOnly')}
-              </Label>
-            </div>
+            <Select
+              value={search.compat ?? ALL}
+              onValueChange={(v) =>
+                navigate({
+                  search: (prev) => ({
+                    ...prev,
+                    compat: v === ALL ? undefined : (v as OpencodeCompat),
+                    page: undefined,
+                  }),
+                })
+              }
+            >
+              <SelectTrigger size='sm' className='h-8 w-36' aria-label={t('compat')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('allCompat')}</SelectItem>
+                {COMPAT_VALUES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {compatT(value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={search.source ?? ALL}
+              onValueChange={(v) =>
+                navigate({
+                  search: (prev) => ({
+                    ...prev,
+                    source: v === ALL ? undefined : (v as CategorySource),
+                    page: undefined,
+                  }),
+                })
+              }
+            >
+              <SelectTrigger size='sm' className='h-8 w-36' aria-label={t('source')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t('allSources')}</SelectItem>
+                {SOURCE_VALUES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {sourceT(value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Select
               value={search.sort ?? 'score'}
               onValueChange={(v) =>

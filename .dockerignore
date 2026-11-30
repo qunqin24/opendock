@@ -1,0 +1,17 @@
+# Keep the build context small and free of secrets.
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.cache
+.claude
+.idea
+.vscode
+**/.DS_Store
+**/*.tsbuildinfo
+src/data.next
+src/data.prev
+docs

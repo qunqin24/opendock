@@ -43,6 +43,9 @@ test('pipeline writes a complete snapshot even when download API is unavailable'
   assert.equal(snapshot.plugins.find(p => p.name === 'existing').downloadsMonth, 1234);
   assert.equal(snapshot.plugins.find(p => p.name === 'existing').downloadsWeek, 123);
   assert.equal(snapshot.plugins.find(p => p.name === 'new-package').downloadsMonth, 0);
+  // A count that could not be fetched is flagged, so the site shows it as unknown, not as a real zero.
+  assert.equal(snapshot.plugins.find(p => p.name === 'new-package').downloadsMonthUnknown, true);
+  assert.equal(snapshot.plugins.find(p => p.name === 'existing').downloadsMonthUnknown, undefined);
   assert.ok(Date.now() - Date.parse(snapshot.generatedAt) < 5000);
   assert.match(stdout, /1 last-known, 1 unavailable/);
   assert.match(stdout, /wrote 2 plugins/);

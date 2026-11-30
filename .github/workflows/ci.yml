@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Test, typecheck, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Check the actual PR head, not GitHub's synthetic merge commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # Types of the Next.js app and the database package.
+      - run: pnpm check
+      # Same-repository PRs (and manual runs) exercise the complete live
+      # pipeline into a throwaway copy; nothing is committed. Forks and
+      # pushes to main skip it.
+      - name: Full refresh smoke test (no commit)
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        timeout-minutes: 25
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm data --fresh --no-translate
+      # Production build (no database needed: the public site renders from
+      # the snapshot). Also copies static files into the standalone folder.
+      - name: Build the web app
+        run: pnpm build
+      - name: Start the production server and check it answers
+        env:
+          PORT: 3100
+        run: |
+          pnpm start > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:3100/api/health && break
+            sleep 2
+          done
+          for path in / /zh /plugins /zh/plugins /sitemap.xml /robots.txt; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3100$path")
+            echo "$code $path"
+            [ "$code" = 200 ] || { cat server.log; exit 1; }
+          done

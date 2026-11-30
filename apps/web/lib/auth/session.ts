@@ -72,6 +72,11 @@ export async function currentUser(): Promise<SessionUser | null> {
   return toUser(row.user);
 }
 
+export async function currentSessionId(): Promise<string | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token ? digest(token) : null;
+}
+
 export async function destroySession(): Promise<void> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;

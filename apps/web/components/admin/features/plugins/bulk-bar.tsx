@@ -30,6 +30,8 @@ type Props = {
   onClear: () => void
 }
 
+type TableBulkAction = Exclude<BulkAction, 'confirm-plugin' | 'exclude-plugin'>
+
 /** Floating bar shown while plugins are selected: one action for all of them. */
 export function BulkBar({ names, categories, onClear }: Props) {
   const t = useTranslations('admin.bulk')
@@ -39,7 +41,7 @@ export function BulkBar({ names, categories, onClear }: Props) {
   const [confirm, setConfirm] = useState<'block' | 'reset' | null>(null)
 
   const run = useMutation({
-    mutationFn: (input: { action: BulkAction; category?: string }) =>
+    mutationFn: (input: { action: TableBulkAction; category?: string }) =>
       bulkOverride({ names, ...input }),
     onSuccess: ({ updated }, { action }) => {
       toast.success(t(`done.${action}`, { count: formatNumber(updated) }))

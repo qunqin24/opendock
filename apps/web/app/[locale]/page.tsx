@@ -1,18 +1,20 @@
-import { ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CatIcon } from '@/components/icons';
 import { InstallBox } from '@/components/install-box';
+import { categoryTone, PluginAvatar } from '@/components/plugin-avatar';
 import { Link } from '@/i18n/navigation';
 import { MCP_SNIPPETS } from '@/lib/mcp';
 import type { Locale } from '@/i18n/routing';
 import { getCategories, getCategory, getMeta, getPlugins, getTrending, type Plugin } from '@/lib/data';
-import { formatNumber } from '@/lib/format';
-import { categoryLabel, pluginDescription } from '@/lib/localize';
+import { formatCount, formatNumber, formatRelative } from '@/lib/format';
+import { categoryDescription, categoryLabel, pluginDescription } from '@/lib/localize';
 import { alternates } from '@/lib/seo';
 import { syncOverrides } from '@/lib/overrides';
 
 type Props = { params: Promise<{ locale: Locale }> };
+type ColumnKey = 'mostUsed' | 'trending' | 'updated';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -32,10 +34,10 @@ function columns() {
     .toSorted((a, b) => (b.pushedAt ?? '').localeCompare(a.pushedAt ?? ''))
     .slice(0, 5);
   return [
-    { key: 'mostUsed', href: '/plugins?sort=downloads', items: mostUsed },
-    { key: 'trending', href: '/plugins?sort=trending', items: trending },
-    { key: 'updated', href: '/plugins?sort=updated', items: updated },
-  ] as const;
+    { key: 'mostUsed' as const, href: '/plugins?sort=downloads', items: mostUsed },
+    { key: 'trending' as const, href: '/plugins?sort=trending', items: trending },
+    { key: 'updated' as const, href: '/plugins?sort=updated', items: updated },
+  ];
 }
 
 function SectionTitle({ href, children, id }: { href: string; children: React.ReactNode; id?: string }) {
@@ -49,19 +51,57 @@ function SectionTitle({ href, children, id }: { href: string; children: React.Re
   );
 }
 
-function PluginItem({ p, locale, fallback }: { p: Plugin; locale: Locale; fallback: string }) {
+function columnMetric(p: Plugin, col: ColumnKey, locale: Locale, perMonth: string): string | null {
+  if (col === 'mostUsed') return `${formatCount(p.downloadsMonth, locale)}${perMonth}`;
+  if (col === 'trending') {
+    if (p.starsDelta7d > 0) return `+${formatCount(p.starsDelta7d, locale)} ★`;
+    if (p.starsCredited > 0) return `${formatCount(p.starsCredited, locale)} ★`;
+    return null;
+  }
+  return p.pushedAt ? formatRelative(p.pushedAt, locale) : null;
+}
+
+function PluginItem({
+  p,
+  col,
+  locale,
+  fallback,
+  perMonth,
+}: {
+  p: Plugin;
+  col: ColumnKey;
+  locale: Locale;
+  fallback: string;
+  perMonth: string;
+}) {
   const cat = getCategory(p.category);
+  const catName = cat ? categoryLabel(cat, locale) : undefined;
+  const metric = columnMetric(p, col, locale, perMonth);
+
   return (
     <li className="border-b border-[var(--line)] last:border-b-0">
-      <Link href={`/plugins/${p.slug}`} className="group flex gap-4 py-3.5">
-        <span className="tile grid size-12 shrink-0 place-items-center rounded-xl" title={cat ? categoryLabel(cat, locale) : undefined}>
-          <CatIcon name={cat?.icon ?? 'package'} className="size-[22px]" />
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-[15px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">
-            {p.title || p.name}
+      <Link href={`/plugins/${p.slug}`} className="group flex items-center gap-3.5 py-3.5">
+        <PluginAvatar
+          avatar={p.ownerAvatar}
+          categoryId={p.category}
+          categoryIcon={cat?.icon}
+          title={catName}
+          ringClass="ring-[var(--bg)]"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="truncate text-[14.5px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">
+              {p.title || p.name}
+            </span>
+            {metric && (
+              <span className="shrink-0 font-[family-name:var(--font-site-mono)] text-[11px] text-[var(--faint)] tabular-nums">
+                {metric}
+              </span>
+            )}
           </span>
-          <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--muted)]">{pluginDescription(p, locale) ?? fallback}</span>
+          <span className="mt-0.5 line-clamp-1 text-[13px] text-[var(--muted)]">
+            {pluginDescription(p, locale) ?? fallback}
+          </span>
         </span>
       </Link>
     </li>
@@ -79,9 +119,31 @@ export default async function HomePage({ params }: Props) {
 
   return (
     <>
-      <section className="mx-auto max-w-6xl px-5 pt-28 pb-24 text-center sm:px-6 sm:pt-36 sm:pb-32">
-        <h1 className="text-[clamp(2.6rem,6.5vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.045em]">{t('title')}</h1>
-        <p className="mx-auto mt-5 max-w-lg text-lg text-[var(--muted)]">{t('lead', { count: formatNumber(meta.total, locale) })}</p>
+      <section className="mx-auto max-w-6xl px-5 pt-20 pb-16 text-center sm:px-6 sm:pt-24 sm:pb-20">
+        <h1 className="text-[clamp(2.5rem,6vw,4.25rem)] leading-[1.04] font-semibold tracking-[-0.045em]">{t('title')}</h1>
+        <p className="mx-auto mt-4 max-w-lg text-[17px] text-[var(--muted)]">{t('lead', { count: formatNumber(meta.total, locale) })}</p>
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/plugins"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--fg)] px-5 text-[14px] font-medium text-[var(--bg)] transition-opacity hover:opacity-90"
+          >
+            {t('browseAll')}
+            <ArrowRight aria-hidden strokeWidth={1.75} className="size-4" />
+          </Link>
+          <Link
+            href="/submit"
+            className="inline-flex h-10 items-center rounded-full border border-[var(--line)] bg-[var(--card)] px-5 text-[14px] font-medium text-[var(--fg)] transition-colors hover:bg-[var(--card-hover)]"
+          >
+            {t('submitPlugin')}
+          </Link>
+        </div>
+        <p className="mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-[family-name:var(--font-site-mono)] text-[12px] text-[var(--faint)] tabular-nums">
+          <span>{t('statPlugins', { count: formatNumber(meta.total, locale) })}</span>
+          <span aria-hidden>·</span>
+          <span>{t('statDownloads', { count: formatCount(meta.totals.downloadsMonth, locale) })}</span>
+          <span aria-hidden>·</span>
+          <span>{t('statMaintainers', { count: formatNumber(meta.totals.maintainers, locale) })}</span>
+        </p>
       </section>
 
       <section aria-labelledby="plugins-title" className="mx-auto max-w-6xl px-5 sm:px-6">
@@ -89,15 +151,22 @@ export default async function HomePage({ params }: Props) {
         <div className="mt-6 grid gap-10 md:grid-cols-3 md:gap-8">
           {columns().map((col) => (
             <div key={col.key}>
-              <h3 className="text-[17px] font-semibold">
+              <h3 className="text-[16px] font-semibold">
                 <Link href={col.href} className="group inline-flex items-center gap-0.5">
                   {t(col.key)}
-                  <ChevronRight aria-hidden strokeWidth={2} className="size-4 text-[var(--faint)] group-hover:text-[var(--fg)]" />
+                  <ChevronRight aria-hidden strokeWidth={2} className="size-4 text-[var(--faint)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--fg)]" />
                 </Link>
               </h3>
               <ul className="mt-2">
                 {col.items.map((p) => (
-                  <PluginItem key={p.name} p={p} locale={locale} fallback={common('noDescription')} />
+                  <PluginItem
+                    key={p.name}
+                    p={p}
+                    col={col.key}
+                    locale={locale}
+                    fallback={common('noDescription')}
+                    perMonth={common('perMonth')}
+                  />
                 ))}
               </ul>
             </div>
@@ -108,18 +177,31 @@ export default async function HomePage({ params }: Props) {
       <section id="categories" aria-labelledby="categories-title" className="mx-auto mt-20 max-w-6xl scroll-mt-24 px-5 sm:px-6">
         <SectionTitle id="categories-title" href="/plugins">{t('categories')}</SectionTitle>
         <ul className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.map((c) => (
-            <li key={c.id}>
-              <Link
-                href={`/plugins?category=${c.id}`}
-                className="flex h-14 items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 transition-colors hover:bg-[var(--card-hover)]"
-              >
-                <CatIcon name={c.icon} className="size-5 shrink-0 text-[var(--muted)]" />
-                <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{categoryLabel(c, locale)}</span>
-                <span className="font-[family-name:var(--font-site-mono)] text-[13px] text-[var(--faint)] tabular-nums">{formatNumber(c.count, locale)}</span>
-              </Link>
-            </li>
-          ))}
+          {categories.map((c) => {
+            const tone = categoryTone(c.id);
+            const desc = categoryDescription(c, locale);
+            return (
+              <li key={c.id}>
+                <Link
+                  href={`/plugins?category=${c.id}`}
+                  className="group flex h-full items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3.5 py-3 transition-colors hover:bg-[var(--card-hover)]"
+                >
+                  <span className={`grid size-8 shrink-0 place-items-center rounded-lg ring-1 ring-inset ${tone.tile}`}>
+                    <CatIcon name={c.icon} className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-[14px] font-medium">{categoryLabel(c, locale)}</span>
+                      <span className="shrink-0 font-[family-name:var(--font-site-mono)] text-[12px] text-[var(--faint)] tabular-nums">
+                        {formatNumber(c.count, locale)}
+                      </span>
+                    </span>
+                    {desc && <span className="mt-0.5 line-clamp-1 text-[12px] text-[var(--muted)]">{desc}</span>}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -130,15 +212,18 @@ export default async function HomePage({ params }: Props) {
             <h2 id="mcp-title" className="mt-2 text-[clamp(1.6rem,3vw,2rem)] leading-tight font-semibold tracking-[-0.03em]">{t('mcpTitle')}</h2>
             <p className="mt-3 max-w-xl text-[15px] text-[var(--muted)]">{t('mcpBody', { count: formatNumber(meta.total, locale) })}</p>
             <p className="mt-6 text-sm text-[var(--faint)]">{t('mcpAsk')}</p>
-            <ul className="mt-2 grid gap-2 text-[15px]">
+            <ul className="mt-2.5 grid gap-2">
               {(['memory', 'install', 'compare'] as const).map((k) => (
-                <li key={k} className="flex gap-2">
+                <li
+                  key={k}
+                  className="flex items-baseline gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-[13.5px] text-[var(--fg)]"
+                >
                   <span aria-hidden className="text-[var(--faint)]">›</span>
-                  {t(`mcpExample.${k}`)}
+                  <span>{t(`mcpExample.${k}`)}</span>
                 </li>
               ))}
             </ul>
-            <Link href="/about#mcp" className="mt-6 inline-flex items-center gap-1 text-[15px] font-medium hover:underline hover:underline-offset-4">
+            <Link href="/about#mcp" className="mt-5 inline-flex items-center gap-1 text-[14px] font-medium hover:underline hover:underline-offset-4">
               {t('mcpMore')} <ChevronRight aria-hidden strokeWidth={2} className="size-4" />
             </Link>
           </div>

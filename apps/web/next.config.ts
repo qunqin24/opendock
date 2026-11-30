@@ -11,6 +11,14 @@ const config: NextConfig = {
   serverExternalPackages: ['postgres'],
   outputFileTracingRoot: root,
   turbopack: { root },
+  // The legacy Astro site published its sitemap under these names; search
+  // engines still ask for them.
+  async redirects() {
+    return [
+      { source: '/sitemap-index.xml', destination: '/sitemap.xml', permanent: true },
+      { source: '/sitemap-0.xml', destination: '/sitemap.xml', permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [{ protocol: 'https', hostname: 'avatars.githubusercontent.com' }],
   },

@@ -41,6 +41,9 @@ export interface Plugin {
   createdAt: string | null;
   downloadsMonth: number;
   downloadsWeek: number;
+  /** npm's count could not be fetched; `downloadsMonth` is 0 for sorting only (issue #12). */
+  downloadsMonthUnknown?: boolean;
+  downloadsWeekUnknown?: boolean;
   hasReadme: boolean;
   featured: boolean;
   opencode: Compat;
@@ -126,6 +129,8 @@ export interface Override {
   blocked: boolean | null;
   /** Reviewer's answer to "is this an OpenCode plugin"; null = let Jev decide. */
   isPlugin?: boolean | null;
+  title?: string | null;
+  descriptionZh?: string | null;
 }
 
 /** Jev's stored answer for a package (see lib/jev). */
@@ -206,6 +211,8 @@ function build() {
     );
     return {
       ...p,
+      title: o?.title || p.title,
+      descriptionZh: o?.descriptionZh ?? p.descriptionZh,
       category: o?.category ?? jevCat ?? p.category,
       categorySource: o?.category ? 'curated' : jevCat ? 'jev' : (p.categorySource ?? 'rules'),
       featured: o?.featured ?? p.featured,

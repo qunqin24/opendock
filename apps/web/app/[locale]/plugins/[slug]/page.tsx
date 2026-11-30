@@ -111,7 +111,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
     [t('currentVersion'), p.version ?? '—'],
     [t('lastUpdated'), rel(versions[0]?.t ?? p.pushedAt)],
     [t('created'), rel(p.createdAt)],
-    [t('downloads'), t('downloadsValue', { count: formatCount(p.downloadsMonth, locale) })],
+    [t('downloads'), p.downloadsMonthUnknown ? common('downloadsUnknown') : t('downloadsValue', { count: formatCount(p.downloadsMonth, locale) })],
     [t('stars'), p.starsInherited ? t('starsShared', { count: formatCount(p.stars, locale) }) : formatCount(p.stars, locale)],
     [
       t('worksWith'),
@@ -179,7 +179,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
                 )}
                 <span className="inline-flex items-center gap-1.5 text-[var(--muted)]">
                   <Download aria-hidden strokeWidth={STROKE} className="size-4" />
-                  {t('downloadsAMonth', { count: formatCount(p.downloadsMonth, locale) })}
+                  {p.downloadsMonthUnknown ? common('downloadsUnknown') : t('downloadsAMonth', { count: formatCount(p.downloadsMonth, locale) })}
                 </span>
               </p>
             </div>

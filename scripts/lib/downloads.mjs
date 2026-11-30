@@ -3,10 +3,18 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const validCount = (n) => Number.isSafeInteger(n) && n >= 0;
 
-/** Optional enrichment: at most three minutes per period, then keep last-known values. */
+/**
+ * Optional enrichment: at most five minutes per period, then keep last-known
+ * values. Packages missing from the result are unknown, not zero (issue #12).
+ *
+ * npm's bulk endpoint takes 100 unscoped names per request, but scoped names
+ * must be asked one by one, so they run `scopedConcurrency` at a time, and
+ * the ones with no known count at all go first: a package with no history
+ * must not keep missing out to packages that already have a value.
+ */
 export async function fetchDownloads(names, period, cache, {
-  fallback = new Map(), budgetMs = 180_000, request = getJSON,
-  paceMs = 120, log = console.log,
+  fallback = new Map(), budgetMs = 300_000, request = getJSON,
+  paceMs = 120, scopedConcurrency = 6, log = console.log,
 } = {}) {
   const signal = AbortSignal.timeout(budgetMs);
   const out = new Map();
@@ -56,7 +64,10 @@ export async function fetchDownloads(names, period, cache, {
       await fetchChunk(plain.slice(i, i + 100));
     }
     let completed = 0;
-    await mapLimit(pending.filter((name) => name.startsWith('@')), 2, async (name) => {
+    const scoped = pending
+      .filter((name) => name.startsWith('@'))
+      .sort((a, b) => Number(out.has(a)) - Number(out.has(b)));
+    await mapLimit(scoped, scopedConcurrency, async (name) => {
       if (signal.aborted) return;
       await fetchChunk([name]);
       if (++completed % 100 === 0) await cache.save();

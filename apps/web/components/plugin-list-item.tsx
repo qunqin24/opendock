@@ -24,7 +24,7 @@ export function PluginListItem({ p }: { p: Plugin }) {
           </span>
           <span className="mt-1 line-clamp-2 text-[14px] leading-snug text-[var(--muted)]">{pluginDescription(p, locale) ?? t('noDescription')}</span>
           <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-[family-name:var(--font-site-mono)] text-[12px] text-[var(--faint)]">
-            <Downloads n={p.downloadsMonth} />
+            <Downloads n={p.downloadsMonth} unknown={p.downloadsMonthUnknown} />
             <Stars n={p.starsCredited} />
             <span title={t('lastPushTitle')}>{formatRelative(p.pushedAt, locale)}</span>
             {p.opencode && <span title={t('compatTitle')}>{t('opencode', { versions: COMPAT_LABEL[p.opencode] })}</span>}

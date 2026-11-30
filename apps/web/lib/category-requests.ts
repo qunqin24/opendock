@@ -1,6 +1,6 @@
 import { auditLog, categoryAppeals, getDb, pluginOverrides } from '@opendock/db';
 import { APPEAL_THRESHOLDS, askAppeal, judgeAppeal, type JevTrace } from '@opendock/core/jev';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, ilike, or, sql } from 'drizzle-orm';
 import { getAnyPlugin as getAnyPluginByName, getCategories, getCategory, getPlugin, getReadme, type Category, type Plugin } from './data';
 import { jevLogRow, writeJevLog } from './jev/log';
 import { loadJevSettings } from './jev/settings';
@@ -177,17 +177,24 @@ export async function applyCategory(packageName: string, category: string, reque
 /** Requests Jev left to a person ('review'), plus ones it could not judge ('error'). */
 const pending = sql`${categoryAppeals.status} in ('review', 'error')`;
 
-export async function countPendingRequests(): Promise<number> {
-  const [row] = await getDb().select({ n: sql<number>`count(*)::int` }).from(categoryAppeals).where(pending);
+const pendingWhere = (q?: string) => {
+  const term = q?.trim();
+  if (!term) return pending;
+  const pattern = `%${term}%`;
+  return and(pending, or(ilike(categoryAppeals.packageName, pattern), ilike(categoryAppeals.reason, pattern)));
+};
+
+export async function countPendingRequests(q?: string): Promise<number> {
+  const [row] = await getDb().select({ n: sql<number>`count(*)::int` }).from(categoryAppeals).where(pendingWhere(q));
   return row?.n ?? 0;
 }
 
-export async function listPendingRequests(page: number, pageSize: number) {
+export async function listPendingRequests(page: number, pageSize: number, q?: string) {
   const db = getDb();
   const rows = await db
     .select()
     .from(categoryAppeals)
-    .where(pending)
+    .where(pendingWhere(q))
     .orderBy(categoryAppeals.createdAt)
     .limit(pageSize)
     .offset((page - 1) * pageSize);

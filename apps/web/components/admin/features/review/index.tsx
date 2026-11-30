@@ -1,12 +1,14 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ExternalLink, Loader2, Undo2, X } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
+  type BulkAction,
+  bulkOverride,
   categoriesQueryOptions,
   categoryRequestsQueryKey,
   categoryRequestsQueryOptions,
@@ -28,12 +30,14 @@ import {
   type ReviewItem,
   type ReviewType,
 } from '@/lib/admin/admin-api'
+import { useDescribeError } from '@/lib/admin/api-errors'
 import { categoryName } from '@/lib/admin/category'
 import { useFormat } from '@/lib/admin/format'
 import { useSearchNavigate } from '@/lib/admin/hooks/use-search-navigate'
 import { Badge } from '@/components/admin/ui/badge'
 import { Button } from '@/components/admin/ui/button'
 import { Card, CardContent } from '@/components/admin/ui/card'
+import { Checkbox } from '@/components/admin/ui/checkbox'
 import { Input } from '@/components/admin/ui/input'
 import {
   Select,
@@ -49,7 +53,9 @@ import { Main } from '@/components/admin/layout/main'
 import { PageHeader } from '@/components/admin/page-header'
 import { QueryError } from '@/components/admin/query-state'
 
-const TABS = ['plugin', 'category', 'excluded', 'requests', 'submissions'] as const
+const COMMUNITY_TABS = ['submissions', 'requests'] as const
+const JEV_TABS = ['plugin', 'category', 'excluded'] as const
+const TABS = [...JEV_TABS, ...COMMUNITY_TABS] as const
 type Tab = (typeof TABS)[number]
 const PAGE_SIZE = 20
 
@@ -66,8 +72,31 @@ export function Review() {
   )
   const navigate = useSearchNavigate(current)
   const [search, setSearch] = useState(q)
+  useEffect(() => {
+    setSearch(q)
+  }, [q])
   // Tab counts come from the status endpoint, which every tab shares.
   const { data: status } = useQuery(jevStatusQueryOptions)
+
+  const renderTab = (x: Tab, urgent = false) => {
+    const count = status?.review[x] ?? 0
+    return (
+      <TabsTrigger key={x} value={x} className='gap-1.5'>
+        {t(`tabs.${x}`)}
+        {status && (
+          <span
+            className={
+              urgent && count > 0
+                ? 'rounded-full bg-primary px-1.5 text-xs tabular-nums text-primary-foreground'
+                : 'rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground'
+            }
+          >
+            {formatNumber(count)}
+          </span>
+        )}
+      </TabsTrigger>
+    )
+  }
 
   return (
     <>
@@ -78,41 +107,54 @@ export function Review() {
           <p className='text-sm text-muted-foreground'>{t('description')}</p>
         </div>
 
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <Tabs value={tab} onValueChange={(v) => navigate({ search: { type: v === 'plugin' ? undefined : v, page: undefined, q: undefined } })}>
-            <TabsList>
-              {TABS.map((x) => (
-                <TabsTrigger key={x} value={x} className='gap-1.5'>
-                  {t(`tabs.${x}`)}
-                  {status && (
-                    <span className='rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground'>
-                      {formatNumber(status.review[x])}
-                    </span>
-                  )}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+        <div className='flex flex-wrap items-end justify-between gap-3'>
+          <Tabs
+            value={tab}
+            onValueChange={(v) => navigate({ search: (prev) => ({ ...prev, type: v === 'plugin' ? undefined : v, page: undefined, q: undefined }) })}
+            className='w-full lg:w-auto'
+          >
+            <div className='flex flex-wrap items-end gap-3'>
+              <div className='space-y-1'>
+                <span className='block text-[11px] font-medium tracking-wider text-muted-foreground uppercase'>
+                  {t('groups.community')}
+                </span>
+                <TabsList>{COMMUNITY_TABS.map((x) => renderTab(x, true))}</TabsList>
+              </div>
+              <div className='space-y-1'>
+                <span className='block text-[11px] font-medium tracking-wider text-muted-foreground uppercase'>
+                  {t('groups.jev')}
+                </span>
+                <TabsList>{JEV_TABS.map((x) => renderTab(x))}</TabsList>
+              </div>
+            </div>
           </Tabs>
-          {tab !== 'requests' && tab !== 'submissions' && (
-            <form
-              className='w-full sm:w-72'
-              onSubmit={(e) => {
-                e.preventDefault()
-                navigate({ search: { q: search.trim() || undefined, page: undefined } })
+          <form
+            className='w-full sm:w-72'
+            onSubmit={(e) => {
+              e.preventDefault()
+              navigate({ search: (prev) => ({ ...prev, q: search.trim() || undefined, page: undefined }) })
+            }}
+          >
+            <Input
+              type='search'
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                if (!e.target.value && q) navigate({ search: (prev) => ({ ...prev, q: undefined, page: undefined }) })
               }}
-            >
-              <Input type='search' value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
-            </form>
-          )}
+              placeholder={t('search')}
+              aria-label={t('search')}
+            />
+          </form>
         </div>
         <p className='text-sm text-muted-foreground'>{t(`hints.${tab}`)}</p>
 
         {tab === 'requests' ? (
-          <RequestQueue page={page} onPage={(n) => navigate({ search: { page: n === 1 ? undefined : n } })} />
+          <RequestQueue q={q} page={page} onPage={(n) => navigate({ search: (prev) => ({ ...prev, page: n === 1 ? undefined : n }) })} />
         ) : tab === 'submissions' ? (
-          <SubmissionQueue page={page} onPage={(n) => navigate({ search: { page: n === 1 ? undefined : n } })} />
+          <SubmissionQueue q={q} page={page} onPage={(n) => navigate({ search: (prev) => ({ ...prev, page: n === 1 ? undefined : n }) })} />
         ) : (
-          <PluginQueue type={tab} q={q} page={page} onPage={(n) => navigate({ search: { page: n === 1 ? undefined : n } })} />
+          <PluginQueue type={tab} q={q} page={page} onPage={(n) => navigate({ search: (prev) => ({ ...prev, page: n === 1 ? undefined : n }) })} />
         )}
       </Main>
     </>
@@ -146,15 +188,102 @@ function Empty({ text }: { text: string }) {
 
 function PluginQueue({ type, q, page, onPage }: { type: ReviewType; q: string; page: number; onPage: (page: number) => void }) {
   const t = useTranslations('admin.review')
+  const { formatNumber } = useFormat()
+  const describeError = useDescribeError()
+  const queryClient = useQueryClient()
   const { data, error, isError, isPending, refetch } = useQuery(reviewQueryOptions({ type, q, page, pageSize: PAGE_SIZE }))
+  const supportsBulk = type === 'plugin' || type === 'excluded'
+  const [selected, setSelected] = useState<string[]>([])
+
+  useEffect(() => {
+    setSelected([])
+  }, [type, q, page])
+
+  const bulk = useMutation({
+    mutationFn: (action: Extract<BulkAction, 'confirm-plugin' | 'exclude-plugin'>) =>
+      bulkOverride({ names: selected, action }),
+    onSuccess: ({ updated }, action) => {
+      toast.success(
+        t(action === 'confirm-plugin' ? 'bulk.doneConfirm' : 'bulk.doneExclude', {
+          count: formatNumber(updated),
+        })
+      )
+      setSelected([])
+      queryClient.invalidateQueries({ queryKey: reviewQueryKey })
+      queryClient.invalidateQueries({ queryKey: jevStatusQueryKey })
+      queryClient.invalidateQueries({ queryKey: pluginsQueryKey })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] })
+    },
+    onError: (err) => toast.error(describeError(err)),
+  })
+
   if (isError) return <QueryError error={error} onRetry={() => refetch()} />
   if (isPending) return <Skeleton className='h-96 w-full' />
   if (!data.items.length) return <Empty text={t(q ? 'noMatches' : 'empty')} />
+
+  const pageNames = data.items.map((i) => i.name)
+  const selectedSet = new Set(selected)
+  const allChecked = pageNames.every((n) => selectedSet.has(n))
+  const someChecked = !allChecked && pageNames.some((n) => selectedSet.has(n))
+
+  const toggleAll = (checked: boolean) => {
+    setSelected(checked ? pageNames : [])
+  }
+  const toggleOne = (name: string, checked: boolean) => {
+    setSelected((prev) => (checked ? [...new Set([...prev, name])] : prev.filter((x) => x !== name)))
+  }
+
   return (
     <>
+      {supportsBulk && (
+        <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2'>
+          <label className='flex cursor-pointer items-center gap-2.5 text-sm'>
+            <Checkbox
+              checked={allChecked ? true : someChecked ? 'indeterminate' : false}
+              onCheckedChange={(v) => toggleAll(!!v)}
+              aria-label={t('bulk.selectAll')}
+            />
+            <span className='text-muted-foreground'>
+              {selected.length > 0 ? t('bulk.selected', { count: formatNumber(selected.length) }) : t('bulk.selectPage')}
+            </span>
+          </label>
+          {selected.length > 0 && (
+            <div className='flex flex-wrap items-center gap-2'>
+              <Button
+                size='sm'
+                disabled={bulk.isPending}
+                onClick={() => bulk.mutate('confirm-plugin')}
+              >
+                {bulk.isPending ? <Loader2 className='animate-spin' /> : type === 'excluded' ? <Undo2 /> : <Check />}
+                {type === 'excluded' ? t('bulk.restore') : t('bulk.isPlugin')}
+              </Button>
+              <Button
+                size='sm'
+                variant='outline'
+                disabled={bulk.isPending}
+                onClick={() => bulk.mutate('exclude-plugin')}
+              >
+                <X />
+                {type === 'excluded' ? t('bulk.confirmExcluded') : t('bulk.notPlugin')}
+              </Button>
+              <Button size='sm' variant='ghost' disabled={bulk.isPending} onClick={() => setSelected([])}>
+                {t('bulk.clear')}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
       <ul className='divide-y rounded-xl border'>
         {data.items.map((item) => (
-          <ReviewRow key={item.name} item={item} type={type} />
+          <ReviewRow
+            key={item.name}
+            item={item}
+            type={type}
+            selectable={supportsBulk}
+            selected={selectedSet.has(item.name)}
+            onSelect={(checked) => toggleOne(item.name, checked)}
+          />
         ))}
       </ul>
       <Pager page={page} total={data.total} onPage={onPage} />
@@ -162,12 +291,12 @@ function PluginQueue({ type, q, page, onPage }: { type: ReviewType; q: string; p
   )
 }
 
-function RequestQueue({ page, onPage }: { page: number; onPage: (page: number) => void }) {
+function RequestQueue({ q, page, onPage }: { q: string; page: number; onPage: (page: number) => void }) {
   const t = useTranslations('admin.review')
-  const { data, error, isError, isPending, refetch } = useQuery(categoryRequestsQueryOptions(page, PAGE_SIZE))
+  const { data, error, isError, isPending, refetch } = useQuery(categoryRequestsQueryOptions(page, PAGE_SIZE, q || undefined))
   if (isError) return <QueryError error={error} onRetry={() => refetch()} />
   if (isPending) return <Skeleton className='h-96 w-full' />
-  if (!data.items.length) return <Empty text={t('empty')} />
+  if (!data.items.length) return <Empty text={t(q ? 'noMatches' : 'empty')} />
   return (
     <>
       <ul className='divide-y rounded-xl border'>
@@ -180,12 +309,12 @@ function RequestQueue({ page, onPage }: { page: number; onPage: (page: number) =
   )
 }
 
-function SubmissionQueue({ page, onPage }: { page: number; onPage: (page: number) => void }) {
+function SubmissionQueue({ q, page, onPage }: { q: string; page: number; onPage: (page: number) => void }) {
   const t = useTranslations('admin.review')
-  const { data, error, isError, isPending, refetch } = useQuery(submissionsQueryOptions(page, PAGE_SIZE))
+  const { data, error, isError, isPending, refetch } = useQuery(submissionsQueryOptions(page, PAGE_SIZE, q || undefined))
   if (isError) return <QueryError error={error} onRetry={() => refetch()} />
   if (isPending) return <Skeleton className='h-96 w-full' />
-  if (!data.items.length) return <Empty text={t('empty')} />
+  if (!data.items.length) return <Empty text={t(q ? 'noMatches' : 'empty')} />
   return (
     <>
       <ul className='divide-y rounded-xl border'>
@@ -211,6 +340,7 @@ function SubmissionRow({ item }: { item: SubmissionItem }) {
       queryClient.invalidateQueries({ queryKey: submissionsQueryKey })
       queryClient.invalidateQueries({ queryKey: jevStatusQueryKey })
       queryClient.invalidateQueries({ queryKey: pluginsQueryKey })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] })
     },
   })
   const busy = decide.isPending
@@ -291,6 +421,7 @@ function RequestRow({ item }: { item: CategoryRequestItem }) {
       queryClient.invalidateQueries({ queryKey: jevStatusQueryKey })
       queryClient.invalidateQueries({ queryKey: pluginsQueryKey })
       queryClient.invalidateQueries({ queryKey: reviewQueryKey })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] })
     },
   })
   const busy = decide.isPending
@@ -362,7 +493,19 @@ function CategoryChip({ category }: { category: ReviewCategory | null }) {
   )
 }
 
-function ReviewRow({ item, type }: { item: ReviewItem; type: ReviewType }) {
+function ReviewRow({
+  item,
+  type,
+  selectable,
+  selected,
+  onSelect,
+}: {
+  item: ReviewItem
+  type: ReviewType
+  selectable: boolean
+  selected: boolean
+  onSelect: (checked: boolean) => void
+}) {
   const t = useTranslations('admin.review')
   const { formatCompact, locale } = useFormat()
   const queryClient = useQueryClient()
@@ -379,29 +522,40 @@ function ReviewRow({ item, type }: { item: ReviewItem; type: ReviewType }) {
       queryClient.invalidateQueries({ queryKey: reviewQueryKey })
       queryClient.invalidateQueries({ queryKey: jevStatusQueryKey })
       queryClient.invalidateQueries({ queryKey: pluginsQueryKey })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] })
     },
   })
   const busy = decide.isPending
 
   return (
     <li className='grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_16rem_auto] lg:items-center'>
-      <div className='min-w-0 space-y-1'>
-        <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-          <a href={publicPluginUrl(item.slug)} target='_blank' rel='noreferrer' className='inline-flex min-w-0 items-center gap-1 font-medium hover:underline'>
-            <span className='truncate'>{item.title}</span>
-            <ExternalLink className='size-3 shrink-0 text-muted-foreground' />
-          </a>
-          <span className='truncate font-mono text-xs text-muted-foreground'>{item.name}</span>
+      <div className='flex min-w-0 items-start gap-3'>
+        {selectable && (
+          <Checkbox
+            checked={selected}
+            onCheckedChange={(v) => onSelect(!!v)}
+            aria-label={t('bulk.selectOne', { name: item.name })}
+            className='mt-1 shrink-0'
+          />
+        )}
+        <div className='min-w-0 flex-1 space-y-1'>
+          <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+            <a href={publicPluginUrl(item.slug)} target='_blank' rel='noreferrer' className='inline-flex min-w-0 items-center gap-1 font-medium hover:underline'>
+              <span className='truncate'>{item.title}</span>
+              <ExternalLink className='size-3 shrink-0 text-muted-foreground' />
+            </a>
+            <span className='truncate font-mono text-xs text-muted-foreground'>{item.name}</span>
+          </div>
+          <p className='line-clamp-2 text-sm text-muted-foreground'>{item.description ?? t('noDescription')}</p>
+          <p className='flex flex-wrap gap-x-3 text-xs text-muted-foreground'>
+            <span>{t('downloads', { count: formatCompact(item.downloadsMonth) })}</span>
+            {!item.hasReadme && <span>{t('noReadme')}</span>}
+            <a href={item.npmUrl} target='_blank' rel='noreferrer' className='hover:underline'>npm</a>
+            {item.repoUrl && (
+              <a href={item.repoUrl} target='_blank' rel='noreferrer' className='hover:underline'>{t('repo')}</a>
+            )}
+          </p>
         </div>
-        <p className='line-clamp-2 text-sm text-muted-foreground'>{item.description ?? t('noDescription')}</p>
-        <p className='flex flex-wrap gap-x-3 text-xs text-muted-foreground'>
-          <span>{t('downloads', { count: formatCompact(item.downloadsMonth) })}</span>
-          {!item.hasReadme && <span>{t('noReadme')}</span>}
-          <a href={item.npmUrl} target='_blank' rel='noreferrer' className='hover:underline'>npm</a>
-          {item.repoUrl && (
-            <a href={item.repoUrl} target='_blank' rel='noreferrer' className='hover:underline'>{t('repo')}</a>
-          )}
-        </p>
       </div>
 
       <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm'>

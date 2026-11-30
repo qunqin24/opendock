@@ -128,10 +128,14 @@ export default async function AuthorPage({ params }: Props) {
                       <span className="mt-0.5 line-clamp-1 text-[14px] text-[var(--muted)]">{pluginDescription(p, locale) ?? common('noDescription')}</span>
                     </span>
                     <span className="hidden shrink-0 items-center gap-4 font-[family-name:var(--font-site-mono)] text-[12px] text-[var(--faint)] sm:flex">
-                      <span title={common('downloadsTitle', { count: formatNumber(p.downloadsMonth, locale) })}>
-                        {formatCount(p.downloadsMonth, locale)}
-                        {common('perMonth')}
-                      </span>
+                      {p.downloadsMonthUnknown ? (
+                        <span title={common('downloadsUnknown')}>—</span>
+                      ) : (
+                        <span title={common('downloadsTitle', { count: formatNumber(p.downloadsMonth, locale) })}>
+                          {formatCount(p.downloadsMonth, locale)}
+                          {common('perMonth')}
+                        </span>
+                      )}
                       <HealthMark level={p.healthLevel} className="size-3.5" />
                     </span>
                   </Link>

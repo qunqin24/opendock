@@ -1,11 +1,17 @@
 'use client'
 
+import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
+  ArrowUpRight,
+  DatabaseZap,
   Download,
+  Inbox,
+  ListChecks,
   Package,
   PackageCheck,
   SlidersHorizontal,
+  Sparkles,
   Star,
   Users,
   type LucideIcon,
@@ -20,9 +26,15 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { overviewQueryOptions, publicPluginUrl } from '@/lib/admin/admin-api'
+import {
+  jevStatusQueryOptions,
+  overviewQueryOptions,
+  publicPluginUrl,
+  refreshStatusQueryOptions,
+} from '@/lib/admin/admin-api'
 import { categoryName } from '@/lib/admin/category'
 import { useFormat } from '@/lib/admin/format'
+import { Badge } from '@/components/admin/ui/badge'
 import {
   Card,
   CardAction,
@@ -41,15 +53,17 @@ function StatCard({
   icon: Icon,
   value,
   hint,
+  href,
 }: {
   title: string
   icon: LucideIcon
   value?: number
   hint?: string
+  href?: string
 }) {
   const { formatNumber } = useFormat()
-  return (
-    <Card>
+  const card = (
+    <Card className={href ? 'h-full transition-colors hover:border-foreground/25 hover:bg-muted/20' : undefined}>
       <CardHeader className='pb-2'>
         <CardDescription>{title}</CardDescription>
         <CardAction>
@@ -67,6 +81,52 @@ function StatCard({
         <CardContent className='text-xs text-muted-foreground'>{hint}</CardContent>
       )}
     </Card>
+  )
+  return href ? (
+    <Link href={href} className='block h-full'>
+      {card}
+    </Link>
+  ) : (
+    card
+  )
+}
+
+function HubCard({
+  href,
+  icon: Icon,
+  title,
+  value,
+  hint,
+  badge,
+  badgeVariant = 'secondary',
+}: {
+  href: string
+  icon: LucideIcon
+  title: string
+  value: React.ReactNode
+  hint: string
+  badge?: string
+  badgeVariant?: 'default' | 'secondary' | 'destructive' | 'outline'
+}) {
+  return (
+    <Link href={href} className='group block h-full'>
+      <Card className='h-full transition-colors hover:border-foreground/25 hover:bg-muted/20'>
+        <CardHeader className='pb-2'>
+          <div className='flex items-center justify-between gap-2'>
+            <CardDescription className='flex items-center gap-1.5'>
+              <Icon aria-hidden className='size-3.5' strokeWidth={1.75} />
+              {title}
+            </CardDescription>
+            <span className='flex items-center gap-1.5'>
+              {badge && <Badge variant={badgeVariant}>{badge}</Badge>}
+              <ArrowUpRight className='size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5' />
+            </span>
+          </div>
+          <CardTitle className='text-xl tabular-nums'>{value}</CardTitle>
+        </CardHeader>
+        <CardContent className='text-xs text-muted-foreground'>{hint}</CardContent>
+      </Card>
+    </Link>
   )
 }
 
@@ -163,10 +223,24 @@ export function Dashboard() {
   const t = useTranslations('admin.dashboard')
   const common = useTranslations('admin.common')
   const stats = useTranslations('admin.dashboard.stats')
+  const hub = useTranslations('admin.dashboard.hub')
+  const refreshStatusT = useTranslations('admin.refresh.status')
   const health = useTranslations('admin.health')
   const compat = useTranslations('admin.compat')
   const { locale, formatCompact, formatNumber, timeAgo } = useFormat()
   const { data, error, isError, refetch } = useQuery(overviewQueryOptions)
+  const { data: jev } = useQuery(jevStatusQueryOptions)
+  const { data: refresh } = useQuery(refreshStatusQueryOptions)
+
+  const communityWaiting = jev ? jev.review.submissions + jev.review.requests : 0
+  const communityHref = jev && jev.review.submissions === 0 && jev.review.requests > 0
+    ? '/admin/review?type=requests'
+    : '/admin/review?type=submissions'
+  const jevWaiting = jev ? jev.review.plugin + jev.review.category : 0
+  const coveragePct = jev && jev.coverage.total > 0
+    ? Math.round((jev.coverage.current / jev.coverage.total) * 100)
+    : 0
+  const latestRefresh = refresh?.latest
 
   return (
     <>
@@ -185,21 +259,94 @@ export function Dashboard() {
 
         {isError && <QueryError error={error} onRetry={() => refetch()} />}
 
+        <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+          <HubCard
+            href={communityHref}
+            icon={Inbox}
+            title={hub('community.title')}
+            value={jev ? formatNumber(communityWaiting) : <Skeleton className='h-7 w-14' />}
+            badge={communityWaiting > 0 ? hub('actionNeeded') : undefined}
+            badgeVariant={communityWaiting > 0 ? 'default' : 'secondary'}
+            hint={
+              jev
+                ? hub('community.hint', {
+                    submissions: formatNumber(jev.review.submissions),
+                    requests: formatNumber(jev.review.requests),
+                  })
+                : common('loading')
+            }
+          />
+          <HubCard
+            href='/admin/review'
+            icon={ListChecks}
+            title={hub('jevReview.title')}
+            value={jev ? formatNumber(jevWaiting) : <Skeleton className='h-7 w-14' />}
+            hint={
+              jev
+                ? hub('jevReview.hint', {
+                    plugin: formatNumber(jev.review.plugin),
+                    category: formatNumber(jev.review.category),
+                  })
+                : common('loading')
+            }
+          />
+          <HubCard
+            href='/admin/data'
+            icon={DatabaseZap}
+            title={hub('refresh.title')}
+            value={
+              refresh ? (
+                latestRefresh ? refreshStatusT(latestRefresh.status) : hub('refresh.never')
+              ) : (
+                <Skeleton className='h-7 w-20' />
+              )
+            }
+            badge={latestRefresh?.status === 'failed' || latestRefresh?.status === 'interrupted' ? refreshStatusT(latestRefresh.status) : undefined}
+            badgeVariant='destructive'
+            hint={
+              refresh
+                ? latestRefresh
+                  ? hub('refresh.hint', { when: timeAgo(latestRefresh.finishedAt ?? latestRefresh.startedAt) })
+                  : hub('refresh.neverHint')
+                : common('loading')
+            }
+          />
+          <HubCard
+            href='/admin/jev'
+            icon={Sparkles}
+            title={hub('jevCoverage.title')}
+            value={jev ? `${coveragePct}%` : <Skeleton className='h-7 w-14' />}
+            badge={jev?.run?.status === 'running' ? hub('running') : undefined}
+            badgeVariant='default'
+            hint={
+              jev
+                ? hub('jevCoverage.hint', {
+                    current: formatNumber(jev.coverage.current),
+                    total: formatNumber(jev.coverage.total),
+                  })
+                : common('loading')
+            }
+          />
+        </div>
+
         <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6'>
           <StatCard
             title={stats('plugins')}
             icon={Package}
             value={data?.totals.plugins}
+            href='/admin/plugins'
           />
           <StatCard
             title={stats('downloads')}
             icon={Download}
             value={data?.totals.downloadsMonth}
+            href='/admin/plugins?sort=downloads'
           />
           <StatCard
             title={stats('stars')}
             icon={Star}
             value={data?.totals.stars}
+            href='/admin/plugins?sort=stars'
           />
           <StatCard
             title={stats('maintainers')}
@@ -210,6 +357,7 @@ export function Dashboard() {
             title={stats('overrides')}
             icon={SlidersHorizontal}
             value={data?.overrides.total}
+            href='/admin/plugins?overridden=1'
             hint={
               data
                 ? t('overridesHint', {
@@ -224,6 +372,7 @@ export function Dashboard() {
             title={stats('installs30d')}
             icon={PackageCheck}
             value={data?.installs.last30d}
+            href='/admin/installs'
             hint={
               data
                 ? t('installsHint', { count: formatNumber(data.installs.last7d) })

@@ -38,7 +38,17 @@ export async function syncOverrides(): Promise<void> {
       );
       setOverrides(
         new Map<string, Override>(
-          rows.map((r) => [r.packageName, { category: r.category, featured: r.featured, blocked: r.blocked, isPlugin: r.isPlugin }]),
+          rows.map((r) => [
+            r.packageName,
+            {
+              category: r.category,
+              featured: r.featured,
+              blocked: r.blocked,
+              isPlugin: r.isPlugin,
+              title: r.title,
+              descriptionZh: r.descriptionZh,
+            },
+          ]),
         ),
       );
       setJev(
