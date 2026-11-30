@@ -9,7 +9,7 @@
 [Browse OpenDock](https://www.opendock.net) · [Submit a plugin](https://www.opendock.net/submit) · [Report an issue](https://github.com/qunqin24/opendock/issues/new)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)](https://astro.build)
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 
 </div>
 
@@ -17,31 +17,31 @@
 
 OpenDock helps you find and compare OpenCode plugins without digging through manually maintained lists. It refreshes public data from npm and GitHub daily.
 
-- **Plugin discovery:** Finds npm packages with the `opencode-plugin` keyword.
-- **Five leaderboards:** Overall score, GitHub stars, trending this week, downloads, and recently added.
-- **Project health:** Flags archived projects, projects inactive for six months, missing documentation, and missing licenses.
-- **Copyable install config:** Each plugin page includes an `opencode.json` snippet.
-- **Bilingual site:** English and Simplified Chinese, with localized SEO, structured data, and RSS.
-- **Static site:** No application backend, database, or tracking.
+- **Plugin discovery:** Finds npm packages with the `opencode-plugin` keyword. Maintainers can also submit a package on `/submit`.
+- **Ranking and health:** Ranks plugins by real use (downloads, stars, activity, momentum) and flags archived, inactive or undocumented projects.
+- **Install snippets:** Each plugin page shows the command or config for its OpenCode version (V1, V2, OpenCode Desktop).
+- **Categories by Jev:** A decision model sorts plugins into categories and checks that a package really is an OpenCode plugin. Cases it is unsure about go to human review.
+- **MCP server:** Agents can search the directory at `https://www.opendock.net/api/mcp`.
+- **Bilingual site:** English and Simplified Chinese.
 
 ## How it works
 
 ```text
-npm discovery → GitHub metadata → scoring and health checks → plugins.json → Astro build
+npm discovery → GitHub metadata → scoring, health, Jev → snapshot (plugins.json, READMEs) → Next.js site
 ```
 
-The ranking, categorization, and health rules are open source. See the repository layout below.
+The Next.js server runs the crawl itself every day and swaps in the new snapshot only when a run succeeds. Admin overrides, Jev answers, review decisions and submissions live in PostgreSQL and are applied on top of the snapshot.
 
 ## Tech stack
 
 | Area | Tools |
 |---|---|
-| Framework | Astro 7, with static output and ClientRouter navigation |
-| Interactivity | React 19 islands for search and filters on the plugin and category pages |
+| Web app | Next.js 16 (App Router), React 19, next-intl |
+| Database | PostgreSQL with Drizzle ORM (`packages/db`) |
+| Admin | `/admin`, adapted from shadcn-admin |
 | Styling | Tailwind CSS v4 and shadcn/ui design tokens |
-| Search | Fuse.js for page filters and the on-demand site-wide ⌘K search |
-| Hosting | Self-hosted static site served by Nginx |
-| Data refresh | Daily GitHub Actions workflow |
+| Classification | Jev via OpenCode Go (`packages/core`) |
+| Data refresh | Built into the web app, scheduled from `/admin/data` |
 
 ## Local development
 
@@ -50,87 +50,64 @@ pnpm install
 pnpm dev
 ```
 
-The repository includes a data snapshot, so you can start the dev server without a token.
+The repository includes a data snapshot, so the public site runs without any token. The admin, review queues, submissions and the data refresh need PostgreSQL: put `DATABASE_URL` in `apps/web/.env.local`. Migrations run when the server starts, and the first start creates an `admin` account whose password is printed once in the server log.
+
+```bash
+pnpm test     # Crawler and helper tests
+pnpm check    # Type checks (web app and database package)
+pnpm build    # Production build of the web app
+```
 
 ### Refresh the data
+
+From the admin (`/admin/data`, "Refresh now") or from the command line:
 
 ```bash
 pnpm data        # Full crawl, typically 10–20 minutes
 pnpm data:dev    # Crawl 120 packages to check the pipeline quickly
 ```
 
-The crawler caches responses in `.cache/` for 20 hours. Rerunning an interrupted crawl fills in missing results. Use `pnpm data --fresh` to bypass the cache.
-
-Download counts are optional enrichment. Each request has a 10-second timeout, with separate three-minute budgets for weekly and monthly counts. On timeouts, rate limits, or partial responses, the crawler keeps cached or previously committed counts rather than replacing them with zero. Only new packages with no historical count fall back to zero. This fallback also applies with `--fresh`. The logs summarize which counts were updated, cached, retained, or unavailable.
-
-The crawler needs a GitHub token for GraphQL. It uses `gh auth token` locally or `GITHUB_TOKEN` in CI. If you do not have the GitHub CLI, set `GITHUB_TOKEN` in your shell before running the crawler.
-
-```bash
-pnpm test     # HTTP timeout, retry, fallback, and budget regression tests
-pnpm check    # Type checks
-pnpm build    # Static build
-```
+The crawler caches responses in `.cache/` for 20 hours. Use `pnpm data --fresh` to bypass the cache. It needs a GitHub token for GraphQL: `gh auth token` locally, `GITHUB_TOKEN`, or the token saved in `/admin/data`.
 
 ## Repository layout
 
 ```text
+apps/web/              Next.js site, admin and API (MCP, submissions, telemetry)
+packages/db/           Drizzle schema and migrations
+packages/core/         Logic shared by the crawler and the web app (Jev, README reader)
 scripts/
-  fetch-plugins.mjs      Crawler entry point
-  lib/categories.mjs     Category rules
-  lib/score.mjs          Ranking and health checks
-  lib/http.mjs           HTTP retries, GraphQL, and concurrency
+  fetch-plugins.mjs    Crawler entry point
+  lib/categories.mjs   Category rules (used when Jev is off or unsure)
+  lib/score.mjs        Ranking and health checks
 data/
-  curated.json           Featured plugins, exclusions, and overrides
-  history.json           Generated daily star history for growth rankings
-src/
-  data/plugins.json      Generated plugin dataset
-  data/readme/*.md       Generated plugin READMEs, stored separately
-  lib/plugins.ts         Types and sorted views
-  lib/readme.ts          README rendering and sanitization
-  components/            UI components
-  pages/                 Routes
+  curated.json         Featured plugins, exclusions and overrides
+  history.json         Daily star history for growth rankings
+src/data/              Committed snapshot: plugins.json, READMEs, details
+docs/rewrite/          Design notes
 ```
 
 ## Curate the directory
+
+Most curation happens in the admin: category and feature overrides, blocking, and the review queues. Repository-level rules:
 
 | To change | Edit |
 |---|---|
 | Category rules | `scripts/lib/categories.mjs` |
 | Ranking weights | `scripts/lib/score.mjs` |
-| Featured plugins, exclusions, or individual plugin metadata | `data/curated.json` |
-
-```jsonc
-{
-  "featured": ["oh-my-opencode-slim"],
-  "include": ["some-package"],            // Include even without the keyword
-  "blocklist": ["spam-package"],
-  "overrides": {
-    "some-package": { "category": "memory", "title": "A better name" }
-  }
-}
-```
-
-Run `pnpm data` after making changes.
+| Featured plugins, exclusions, plugins listed without the keyword | `data/curated.json` |
 
 ## Deployment
 
-Set `site` in `astro.config.mjs` to your public URL. Astro uses it for canonical URLs, the sitemap, and RSS.
+Production deployment of the Next.js app is still being set up. On a server, set:
 
-The [refresh workflow](.github/workflows/refresh.yml) runs daily at 03:00 UTC. It fetches fresh data, checks types, runs tests, builds the site, commits the snapshot if it changed, and deploys the build to the production server over SSH. You can also run it manually in GitHub Actions.
-
-### Self-hosted automatic deployment
-
-- Configure the repository secrets `OPENDOCK_DEPLOY_HOST`, `OPENDOCK_DEPLOY_KEY`, and `OPENDOCK_DEPLOY_KNOWN_HOSTS`. Pin the SSH host key and keep host verification enabled.
-- Use a dedicated `opendock-deploy` user. Restrict the SSH key to `scripts/deploy-receive.py` with a forced command and no interactive shell or forwarding.
-- Install the script as `/usr/local/bin/opendock-deploy-receive`, owned by root. Give the deploy user write access to `/srv/opendock` and `/srv/opendock/releases`.
-- Mount `/srv/opendock:/site:ro` in Nginx and serve from `/site/current`. The script verifies the uploaded files, switches `current` atomically, and rolls back if the live check fails. It retains recent releases and does not restart the web server.
-- The workflow still deploys when the data is unchanged, so a manual run can restore the live build.
+- `DATABASE_URL` for PostgreSQL;
+- `OPENDOCK_HOME` to one writable directory (a volume). The snapshot, the crawl state and its cache go under it, and an empty directory is filled from the committed data on first start.
 
 ## Known limitations
 
 - **Monorepo stars:** Packages in a monorepo inherit the repository's total stars.
 - **Trending needs history:** Growth is based on daily snapshots, so a fresh installation starts without trending history.
-- **npm discovery only:** Local-only plugins are not discovered automatically.
+- **npm only:** Plugins that are not published to npm cannot be listed.
 
 See the [About page](https://www.opendock.net/about) for details.
 

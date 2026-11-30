@@ -1,0 +1,16 @@
+{
+  "name": "@opendock/core",
+  "private": true,
+  "type": "module",
+  "description": "Logic shared by the data pipeline and the web app.",
+  "exports": {
+    "./jev": {
+      "types": "./src/jev.d.mts",
+      "default": "./src/jev.mjs"
+    },
+    "./npm-readme": {
+      "types": "./src/npm-readme.d.mts",
+      "default": "./src/npm-readme.mjs"
+    }
+  }
+}

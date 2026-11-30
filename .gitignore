@@ -1,8 +1,3 @@
-# build output
-dist/
-# generated types
-.astro/
-
 # dependencies
 node_modules/
 
@@ -23,12 +18,12 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# vercel
-.vercel/
-
-# NOTE: src/data/ and data/history.json are generated but intentionally
-# COMMITTED — they are the data snapshot the site builds from, and the daily
-# refresh workflow diffs against them to compute star growth.
+# NOTE: src/data/ and data/ are generated but intentionally COMMITTED: a
+# fresh clone runs without any tokens, and a server's empty OPENDOCK_HOME is
+# seeded from them on first start (apps/web/lib/seed-data.ts).
 
 # crawler cache (safe to delete; re-fetched on demand)
 .cache/
+# staging and previous snapshot left by the web app's data refresh (lib/refresh)
+src/data.next/
+src/data.prev/

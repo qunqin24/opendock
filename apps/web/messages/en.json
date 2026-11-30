@@ -1,0 +1,414 @@
+{
+  "meta": {
+    "title": "OpenDock — OpenCode plugins",
+    "description": "Find, compare and install OpenCode plugins. Every package on npm, ranked by real use."
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "home": "OpenDock home",
+    "github": "GitHub",
+    "language": "中文",
+    "languageLabel": "切换到中文"
+  },
+  "footer": {
+    "tagline": "An independent directory of OpenCode plugins. Not affiliated with OpenCode.",
+    "status": "{count} plugins · data refreshed daily",
+    "directory": "Directory",
+    "allPlugins": "All plugins",
+    "categories": "Categories",
+    "trending": "Trending",
+    "authors": "For authors",
+    "ranking": "How ranking works",
+    "listing": "Get listed",
+    "report": "Report wrong data",
+    "project": "Project",
+    "dock": "OpenDock for OpenCode",
+    "categoryRequest": "Request a category change",
+    "submit": "Submit a plugin",
+    "mcp": "MCP server"
+  },
+  "search": {
+    "label": "Search plugins",
+    "placeholder": "Search {count} plugins…",
+    "clear": "Clear search",
+    "results": "Search results",
+    "none": "No plugins match “{query}”.",
+    "viewAll": "View all results"
+  },
+  "common": {
+    "noDescription": "No description.",
+    "perMonth": "/mo",
+    "downloadsTitle": "{count} npm downloads last month",
+    "starsTitle": "{count} GitHub stars",
+    "downloadsSr": "downloads a month",
+    "starsSr": "stars",
+    "downloadsPerMonth": "{count} downloads / month",
+    "by": "by {owner}",
+    "lastPushTitle": "Last push to the repository",
+    "compatTitle": "OpenCode versions it supports",
+    "opencode": "OpenCode {versions}",
+    "desktop": "Desktop",
+    "desktopTitle": "Adds its own UI to OpenCode Desktop (ships a ./gui-experimental entry)"
+  },
+  "health": {
+    "ok": "Maintained",
+    "warn": "Check before use",
+    "danger": "Unmaintained",
+    "reason": {
+      "healthy": "Recent activity, with source, README and license",
+      "archived": "Repository is archived",
+      "deprecated": "Marked deprecated on npm",
+      "stale-year": "No update in over a year",
+      "stale": "No update in six months",
+      "no-repo": "No source repository linked on npm",
+      "no-readme": "No README",
+      "no-license": "No license declared",
+      "pending-sync": "Waiting for the daily sync: stars, score and health are filled in then"
+    }
+  },
+  "home": {
+    "title": "Plugins for OpenCode.",
+    "lead": "Browse {count} community plugins, ranked by how much people really use them.",
+    "plugins": "Plugins",
+    "mostUsed": "Most used",
+    "trending": "Trending",
+    "updated": "Recently updated",
+    "categories": "Categories",
+    "dockStatus": "In development",
+    "dockTitle": "Install and manage plugins from inside OpenCode",
+    "dockBody": "The OpenDock plugin brings this directory into OpenCode as a panel: search, install, update and remove plugins without editing config files.",
+    "dockPlanned": "Planned command, not published yet",
+    "mcpLabel": "MCP server · available now",
+    "mcpTitle": "Find plugins from inside your agent",
+    "mcpBody": "Add OpenDock as an MCP server and OpenCode, Claude Code or any other MCP client can search all {count} plugins and get the right install command for your OpenCode version. Read-only, no account or key.",
+    "mcpAsk": "Then just ask:",
+    "mcpExample": {
+      "memory": "\"Find a memory plugin that works with OpenCode V2.\"",
+      "install": "\"How do I install opencode-claude-memory?\"",
+      "compare": "\"Which notification plugins are the most used?\""
+    },
+    "mcpMore": "How to connect",
+    "mcpConnect": "Connect",
+    "mcpEndpoint": "Endpoint",
+    "mcpHint": {
+      "opencode": "Add this to opencode.json. OpenCode connects on its own.",
+      "claude": "Run this in your terminal.",
+      "endpoint": "For any other client that speaks MCP over Streamable HTTP."
+    }
+  },
+  "list": {
+    "metaTitle": "Plugins",
+    "title": "Plugins",
+    "searchTitle": "Search results",
+    "results": "{count, plural, one {# result} other {# results}}",
+    "closest": "No plugin matches every word, showing the {count} closest",
+    "categories": "Categories",
+    "showMore": "Show more",
+    "opencode": "OpenCode",
+    "worksOnV2": "Works on V2",
+    "worksOnV1": "Works on V1",
+    "status": "Status",
+    "maintainedOnly": "Maintained only",
+    "maintained": "Maintained",
+    "layout": "Layout",
+    "listView": "List",
+    "cardsView": "Cards",
+    "sortBy": "Sort by",
+    "sort": {
+      "score": "Best",
+      "downloads": "Most used",
+      "trending": "Trending",
+      "updated": "Recently updated"
+    },
+    "filters": "Filters",
+    "activeFilters": "Active filters",
+    "remove": "Remove {label}",
+    "clearAll": "Clear all",
+    "empty": "No plugins match these filters.",
+    "emptyHint": "Try a single word such as memory, git or auth, or remove a filter.",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}",
+    "pages": "Pages",
+    "submitLink": "Missing a plugin? Submit it",
+    "emptySubmit": "If it is your plugin and not listed yet, submit it.",
+    "submitCta": "Submit a plugin",
+    "worksOnDesktop": "OpenCode Desktop"
+  },
+  "plugin": {
+    "downloadsAMonth": "{count} downloads a month",
+    "noDescription": "No description provided.",
+    "deprecated": "This package is deprecated on npm.",
+    "archived": "This repository is archived and no longer maintained.",
+    "health": "Health",
+    "score": "Score",
+    "scoreValue": "{score} / 100",
+    "seeScorecard": "See the scorecard",
+    "category": "Category",
+    "details": "Details",
+    "author": "Author",
+    "currentVersion": "Current version",
+    "lastUpdated": "Last updated",
+    "created": "Created",
+    "downloads": "Downloads",
+    "downloadsValue": "{count} / month",
+    "stars": "Stars",
+    "starsShared": "{count} (shared repository)",
+    "worksWith": "Works with",
+    "notStated": "Not stated",
+    "license": "License",
+    "none": "None",
+    "sections": "Sections",
+    "tab": {
+      "overview": "Overview",
+      "scorecard": "Scorecard",
+      "updates": "Updates"
+    },
+    "info": "Plugin information",
+    "noReadme": "This package has no README. Check the repository for how to use it.",
+    "noReadmeNoRepo": "This package has no README and links no source repository. Check its npm page for how to use it.",
+    "readmeLanguage": "README in {language}",
+    "showMore": "Show more",
+    "scorecardIntro": "Computed automatically from public npm and GitHub data, refreshed daily. Something wrong?",
+    "letUsKnow": "Let us know",
+    "activelyMaintained": "This plugin is actively maintained.",
+    "hygiene": "Hygiene",
+    "hygieneOk": "README, license, source repository and description all present.",
+    "hygieneMissing": "Missing: {items}.",
+    "missing": {
+      "description": "description",
+      "readme": "README",
+      "license": "license",
+      "repo": "source repository"
+    },
+    "maintenance": "Maintenance",
+    "lastPush": "Last push {when}.",
+    "latestRelease": "Latest release {version}, {when}.",
+    "repoArchived": "Repository archived.",
+    "npmDeprecated": "Deprecated on npm.",
+    "responsiveness": "Responsiveness",
+    "openIssues": "{count, plural, one {# open issue} other {# open issues}} on GitHub.",
+    "noRepo": "No linked repository to check.",
+    "adoption": "Adoption",
+    "adoptionText": "{downloads} downloads last month. {stars} stars, +{delta} in 30 days.",
+    "adoptionShared": "Stars belong to a shared repository, so only part of them count.",
+    "scoreIntro": "Each signal is scaled from 0 to 1, then weighted.",
+    "howRanking": "How ranking works",
+    "archivedScore": "Archived repositories keep about a third of their score.",
+    "signal": {
+      "downloads": "Downloads",
+      "stars": "Stars",
+      "activity": "Recent work",
+      "momentum": "Momentum"
+    },
+    "noReleases": "No release history recorded yet.",
+    "allVersions": "All versions on npm",
+    "related": "Related plugins",
+    "breadcrumb": "Breadcrumb",
+    "plugins": "Plugins",
+    "links": {
+      "npm": "npm",
+      "repo": "Repository",
+      "homepage": "Homepage",
+      "report": "Report wrong data"
+    },
+    "wrongCategory": "Wrong category?"
+  },
+  "actions": {
+    "copy": "Copy install command",
+    "copied": "Copied",
+    "copiedHint": "Copied. {hint}",
+    "blocked": "Copying is blocked here. Use the Install box to select the command.",
+    "more": "More links"
+  },
+  "install": {
+    "title": "Install",
+    "method": "Install method",
+    "terminal": "Terminal",
+    "thisProject": "This project",
+    "allProjects": "All projects",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copiedSr": "Copied to clipboard.",
+    "manual": "Copying is blocked here. The text is selected: press ⌘C or Ctrl+C.",
+    "hint": {
+      "cli": "Run this in your terminal, not inside OpenCode. It installs the plugin for all your projects.",
+      "cliJson": "Or add it by hand to ~/.config/opencode/cli.json. This plugin only runs in the terminal interface.",
+      "project": "To use it in one project only, add this to opencode.json in the project’s root folder.",
+      "v1Project": "Add this to {file} in your project’s root folder.",
+      "v1Global": "Add this to {file} to use it in every project."
+    },
+    "note": {
+      "v1": "Built for OpenCode V1. It does not load in OpenCode V2.",
+      "unknown": "The package does not say which OpenCode version it supports."
+    }
+  },
+  "about": {
+    "metaTitle": "How ranking works",
+    "metaDescription": "How OpenDock scores OpenCode plugins, what the health marks mean, and how to get a plugin listed or corrected.",
+    "title": "About OpenDock",
+    "lead": "OpenDock lists every OpenCode plugin published on npm and ranks them by how much they are really used. It is independent and not affiliated with OpenCode. Data is refreshed daily from public npm and GitHub data, and nobody can pay for a position.",
+    "ranking": "How ranking works",
+    "rankingIntro": "Every plugin gets a score from 0 to 100 from four signals:",
+    "signals": {
+      "downloads": "npm downloads in the last month. The clearest sign that people actually install it.",
+      "stars": "GitHub stars, capped by downloads, so a plugin inside a famous repository does not borrow that repository’s fame.",
+      "activity": "Days since the last push. Full marks within a week, fading to zero after a year.",
+      "momentum": "Stars gained in the last 30 days, relative to size, so new plugins can climb."
+    },
+    "archived": "An archived repository keeps about a third of its score.",
+    "health": "Health marks",
+    "healthBody": {
+      "ok": "Recent activity, with a source repository, README and license.",
+      "warn": "No update in six months, or no linked repository, README or license.",
+      "danger": "Archived, deprecated on npm, or no update in over a year."
+    },
+    "authors": "For plugin authors",
+    "listTitle": "Get listed",
+    "listBody": "Add the <keyword></keyword> keyword to your package.json and publish to npm: your plugin appears after the next daily refresh, and so does every new version. Without the keyword, submit the package instead. A description, repository link, README and license improve your health mark and how well search finds you.",
+    "fixTitle": "Fix wrong data",
+    "fixBody": "Categories are assigned automatically and can be wrong. Maintainers can ask for a category change right here; corrections to the description or repository go through a reviewed override file.",
+    "fixCta": "Request a correction",
+    "removeTitle": "Get removed",
+    "removeBody": "Drop the <keyword></keyword> keyword, or open an issue asking to be blocklisted. The next refresh removes it.",
+    "removeCta": "Request removal",
+    "submitCta": "Submit a plugin",
+    "categoryCta": "Request a category change",
+    "mcpTitle": "Use OpenDock from your agent",
+    "mcpIntro": "OpenDock is also a remote MCP server: your coding agent can search the directory, read a plugin's details and get the right install command for its OpenCode version. Read-only, no account or key.",
+    "mcp": {
+      "endpoint": "Endpoint (Streamable HTTP)",
+      "opencode": "OpenCode: add to opencode.json",
+      "claude": "Claude Code"
+    },
+    "mcpTools": "Tools",
+    "mcpTool": {
+      "search_plugins": "search by words, category and OpenCode version",
+      "get_plugin": "details, install command, health and the start of the README",
+      "list_categories": "the categories and how many plugins each has"
+    }
+  },
+  "author": {
+    "metaDescription": "{count, plural, one {# OpenCode plugin} other {# OpenCode plugins}} by {login}.",
+    "org": "GitHub organisation",
+    "plugins": "{count, plural, one {plugin} other {plugins}}",
+    "downloadsAMonth": "downloads a month",
+    "stars": "stars",
+    "elsewhere": "Elsewhere",
+    "pluginsTab": "Plugins"
+  },
+  "backToTop": {
+    "label": "Back to top",
+    "aria": "Back to top, {percent}% read"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page does not exist, or the plugin was removed from npm. Search for it above, or browse every plugin.",
+    "cta": "Browse all plugins"
+  },
+  "categoryRequest": {
+    "metaTitle": "Request a category change",
+    "metaDescription": "Maintainers can ask to move their plugin to a better-fitting category on OpenDock.",
+    "title": "Request a category change",
+    "lead": "If your plugin sits in the wrong category, tell us which one fits and why. Jev, a decision model, checks the request against the plugin's own description and README.",
+    "how": {
+      "accepted": "When the new category clearly fits better, the change applies right away.",
+      "rejected": "When it clearly does not fit what the plugin does, the request is turned down.",
+      "review": "When Jev cannot tell, a person reviews it."
+    },
+    "url": "Plugin page on OpenDock",
+    "urlPlaceholder": "https://www.opendock.net/plugins/…",
+    "urlHint": "Open your plugin on OpenDock and copy the address.",
+    "currentlyIn": "now in",
+    "category": "Category it belongs in",
+    "categoryPlaceholder": "Choose a category",
+    "reason": "Why",
+    "reasonPlaceholder": "What the plugin mainly does, and why that matches the category you chose.",
+    "reasonHint": "20 to 1000 characters. A clear README helps more than a long explanation.",
+    "submit": "Send request",
+    "sending": "Checking…",
+    "privacy": "No account needed. We store the request, not your address.",
+    "result": {
+      "accepted": {
+        "title": "Category changed",
+        "body": "{plugin} is now listed under {category}."
+      },
+      "rejected": {
+        "title": "Request turned down",
+        "body": "Jev did not find that {category} describes what {plugin} does, judging by its description and README. Make the README say what the plugin is for, then try again."
+      },
+      "review": {
+        "title": "Waiting for review",
+        "body": "Jev could not decide whether {category} fits {plugin} better, so a person will look at it."
+      },
+      "viewPlugin": "View plugin",
+      "another": "Send another request"
+    },
+    "errors": {
+      "badUrl": "That is not a plugin page on OpenDock.",
+      "unknownCategory": "Choose a category from the list.",
+      "sameCategory": "The plugin is already in that category.",
+      "reasonLength": "Explain the change in 20 to 1000 characters.",
+      "pending": "This plugin already has a request waiting for review.",
+      "pluginLimit": "Too many requests for this plugin today. Try again tomorrow.",
+      "rateLimited": "Too many requests from your network. Try again in an hour.",
+      "unavailable": "Requests are not available right now. Try again later.",
+      "network": "Could not reach the server. Check your connection.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "submit": {
+    "metaTitle": "Submit a plugin",
+    "metaDescription": "Maintainers can submit their OpenCode plugin to be listed on OpenDock.",
+    "title": "Submit a plugin",
+    "lead": "Plugins with the opencode-plugin keyword on npm are found automatically. If yours does not have it, submit the npm package here. Jev, a decision model, reads the package and its README to check that it is an OpenCode plugin.",
+    "how": {
+      "accepted": "When it clearly is an OpenCode plugin, it is listed right away. Stars, score and health follow with the next daily sync.",
+      "rejected": "When it clearly is not one, or the package is deprecated, it is not listed.",
+      "review": "When Jev cannot tell, a person reviews it."
+    },
+    "label": "npm package",
+    "placeholder": "opencode-my-plugin or @scope/name",
+    "hint": "The package name, or its npmjs.com URL. It must be published on npm.",
+    "submit": "Submit",
+    "sending": "Checking…",
+    "privacy": "No account needed. We do not store your address.",
+    "keywordTip": "Tip: add the opencode-plugin keyword to package.json and every new version is picked up on its own.",
+    "keywordLink": "How listing works",
+    "result": {
+      "listed": {
+        "title": "Already listed",
+        "body": "{plugin} is already on OpenDock."
+      },
+      "accepted": {
+        "title": "Listed",
+        "body": "{plugin} is now on OpenDock. Stars, score and health are filled in by the next daily sync."
+      },
+      "rejected": {
+        "title": "Not listed",
+        "body": "Judging by its description and README, Jev did not find that {plugin} is an OpenCode plugin. If it is one, say so in the README (what it does and how to add it to OpenCode) and submit it again."
+      },
+      "deprecated": {
+        "title": "Not listed",
+        "body": "{plugin} is marked deprecated on npm."
+      },
+      "review": {
+        "title": "Waiting for review",
+        "body": "Jev could not tell whether {plugin} is an OpenCode plugin, so a person will look at it."
+      },
+      "view": "View plugin",
+      "another": "Submit another"
+    },
+    "errors": {
+      "badName": "Enter an npm package name, such as opencode-my-plugin or @scope/name.",
+      "notFound": "There is no such package on npm.",
+      "pending": "This package is already waiting for review.",
+      "hidden": "This package was reviewed before and is not listed.",
+      "npmDown": "Could not reach npm. Try again later.",
+      "rateLimited": "Too many submissions from your network. Try again in an hour.",
+      "unavailable": "Submissions are not available right now. Try again later.",
+      "network": "Could not reach the server. Check your connection.",
+      "generic": "Something went wrong. Try again."
+    }
+  }
+}

@@ -1,4 +1,4 @@
-name: Validate crawler and site
+name: Validate crawler and web app
 
 on:
   pull_request:
@@ -28,7 +28,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
-      - run: python3 scripts/test/deploy-receive.test.py
+      # Types of the Next.js app and the database package.
       - run: pnpm check
       # Same-repository PRs exercise the complete live pipeline without writing
       # a snapshot commit or deploying. Forks still run tests/check/build.
@@ -38,5 +38,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: pnpm data --fresh --no-translate
-      - name: Build generated site
+      # Production build of the Next.js app (no database needed: the public
+      # site renders from the snapshot).
+      - name: Build the web app
         run: pnpm build

@@ -1,0 +1,686 @@
+{
+  "meta": {
+    "title": "OpenDock Admin",
+    "description": "OpenDock admin console.",
+    "signIn": "Sign in",
+    "overview": "Overview",
+    "plugins": "Plugins",
+    "installs": "Installs",
+    "account": "Account",
+    "appearance": "Appearance",
+    "jev": "Auto-classify",
+    "review": "Review",
+    "jevLog": "Jev log",
+    "refresh": "Data refresh"
+  },
+  "common": {
+    "appName": "OpenDock Admin",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "close": "Close",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "never": "Never",
+    "unknown": "Unknown",
+    "justNow": "just now",
+    "role": {
+      "admin": "admin"
+    },
+    "theme": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
+  },
+  "language": {
+    "label": "Language",
+    "description": "Language of the admin interface.",
+    "en": "English",
+    "zh": "中文",
+    "switchTo": "Switch language"
+  },
+  "errors": {
+    "network": "Cannot reach the server.",
+    "http": "Request failed ({status}).",
+    "generic": "Something went wrong.",
+    "unknown": "Unknown error.",
+    "signInFailed": "Sign in failed.",
+    "sessionExpired": "Session expired. Please sign in again.",
+    "loadTitle": "Could not load data",
+    "loadHint": "The backend may be offline or the database not configured.",
+    "server": {
+      "databaseNotConfigured": "The database is not configured.",
+      "signInRequired": "Sign in required.",
+      "adminsOnly": "Admins only.",
+      "tooManyAttempts": "Too many attempts. Try again in 15 minutes.",
+      "credentialsRequired": "Username and password are required.",
+      "wrongCredentials": "Wrong username or password.",
+      "passwordsRequired": "Current and new password are required.",
+      "passwordTooShort": "The new password needs at least 10 characters.",
+      "passwordSame": "The new password must differ from the current one.",
+      "currentPasswordWrong": "The current password is wrong.",
+      "jsonBodyExpected": "Expected a JSON body.",
+      "noSuchPlugin": "No such plugin.",
+      "unknownCategory": "Unknown category.",
+      "missingPluginName": "Missing plugin name.",
+      "bulkSelectionSize": "Select between 1 and 500 plugins.",
+      "unknownAction": "Unknown action.",
+      "jevRunInProgress": "A run is already in progress.",
+      "jevNoRun": "No run in progress.",
+      "jevKeyMissing": "Set a Jev API key first.",
+      "jevKeyInvalid": "The API key does not look valid.",
+      "jevEndpointHttps": "The endpoint must use https.",
+      "jevEndpointInvalid": "The endpoint is not a valid URL.",
+      "jevModelInvalid": "The model id is not valid.",
+      "jevConcurrency": "Concurrency must be a whole number from 1 to 32.",
+      "jevThresholdRange": "Thresholds must be between 0 and 1.",
+      "jevThresholdOrder": "The \"not a plugin\" threshold must not be above the \"review\" threshold.",
+      "noSuchRequest": "That request no longer exists.",
+      "requestDecided": "This request was already decided.",
+      "noSuchSubmission": "That submission no longer exists.",
+      "submissionDecided": "This submission was already decided.",
+      "refreshRunning": "A refresh is already running.",
+      "refreshNotRunning": "No refresh is running.",
+      "refreshHour": "The hour must be from 0 to 23.",
+      "refreshMinute": "The minute must be from 0 to 59.",
+      "githubTokenInvalid": "The GitHub token does not look valid."
+    }
+  },
+  "nav": {
+    "group": "Admin",
+    "overview": "Overview",
+    "plugins": "Plugins",
+    "installs": "Installs",
+    "settings": "Settings",
+    "tagline": "Plugin directory",
+    "skip": "Skip to Main",
+    "toggleSidebar": "Toggle Sidebar",
+    "sidebarTitle": "Sidebar",
+    "sidebarDescription": "Displays the mobile sidebar.",
+    "jev": "Auto-classify",
+    "review": "Review",
+    "jevLog": "Jev log",
+    "refresh": "Data refresh"
+  },
+  "header": {
+    "search": "Search",
+    "toggleTheme": "Toggle theme",
+    "openThemeSettings": "Open theme settings"
+  },
+  "command": {
+    "title": "Command menu",
+    "description": "Search for a page or run a command.",
+    "placeholder": "Type a command or search...",
+    "empty": "No results found.",
+    "theme": "Theme"
+  },
+  "profile": {
+    "account": "Account",
+    "signOut": "Sign out",
+    "openMenu": "Open account menu"
+  },
+  "signOut": {
+    "title": "Sign out",
+    "description": "Are you sure you want to sign out? You will need to sign in again to access the admin.",
+    "confirm": "Sign out"
+  },
+  "auth": {
+    "title": "Sign in",
+    "description": "Enter your username and password to manage OpenDock.",
+    "username": "Username",
+    "password": "Password",
+    "usernameRequired": "Please enter your username.",
+    "passwordRequired": "Please enter your password.",
+    "submit": "Sign in",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "dashboard": {
+    "title": "Overview",
+    "refreshed": "Data refreshed {when}",
+    "stats": {
+      "plugins": "Plugins",
+      "downloads": "Downloads / month",
+      "stars": "Stars",
+      "maintainers": "Maintainers",
+      "overrides": "Overrides",
+      "installs30d": "Installs (30d)"
+    },
+    "overridesHint": "{featured} featured, {blocked} blocked, {recategorized} recategorized",
+    "installsHint": "{count} in the last 7 days",
+    "health": {
+      "title": "Health",
+      "description": "Maintenance signals across all plugins"
+    },
+    "compat": {
+      "title": "OpenCode compatibility",
+      "description": "Which OpenCode generation plugins target"
+    },
+    "byCategory": "Plugins by category",
+    "topDownloads": {
+      "title": "Top downloads",
+      "description": "Monthly npm downloads"
+    },
+    "trending": {
+      "title": "Trending",
+      "description": "Star growth over the last 7 days"
+    },
+    "noData": "No data yet."
+  },
+  "health": {
+    "ok": "Healthy",
+    "warn": "Warning",
+    "danger": "At risk"
+  },
+  "compat": {
+    "v1": "v1",
+    "v2": "v2",
+    "both": "Both",
+    "unknown": "Unknown"
+  },
+  "plugins": {
+    "title": "Plugins",
+    "description": "Curate the directory: recategorize, feature or block plugins.",
+    "matching": "{count} matching.",
+    "searchPlaceholder": "Search plugins...",
+    "category": "Category",
+    "health": "Health",
+    "overriddenOnly": "Overridden only",
+    "sortBy": "Sort by",
+    "sortLabel": "Sort: {option}",
+    "sort": {
+      "score": "Score",
+      "downloads": "Downloads",
+      "stars": "Stars",
+      "updated": "Recently updated"
+    },
+    "columns": {
+      "title": "Plugin",
+      "category": "Category",
+      "downloads": "Downloads/mo",
+      "stars": "Stars",
+      "score": "Score",
+      "healthLevel": "Health",
+      "flags": "Flags"
+    },
+    "flags": {
+      "featured": "Featured",
+      "blocked": "Blocked",
+      "overridden": "Overridden",
+      "review": "Review",
+      "excluded": "Not a plugin",
+      "reviewHint": "Jev puts the chance that this is an OpenCode plugin at {p}%. Check whether it belongs."
+    },
+    "edit": "Edit",
+    "empty": "No plugins match these filters.",
+    "loadFailed": "Unable to load plugins.",
+    "selectPage": "Select all on this page",
+    "selectRow": "Select {name}"
+  },
+  "bulk": {
+    "toolbar": "Bulk actions",
+    "selected": "{count} selected",
+    "featured": "Featured",
+    "blocked": "Block",
+    "category": "Category",
+    "reset": "Clear overrides",
+    "clear": "Clear selection",
+    "working": "Applying…",
+    "actions": {
+      "feature": "Mark as featured",
+      "unfeature": "Remove from featured",
+      "block": "Block",
+      "unblock": "Unblock"
+    },
+    "done": {
+      "feature": "{count} plugins marked as featured.",
+      "unfeature": "{count} plugins removed from featured.",
+      "block": "{count} plugins blocked.",
+      "unblock": "{count} plugins unblocked.",
+      "category": "Moved {count} plugins.",
+      "reset": "Cleared overrides on {count} plugins."
+    },
+    "confirmBlock": {
+      "title": "Block {count} plugins?",
+      "desc": "They disappear from the public site within 15 seconds. You can unblock them later."
+    },
+    "confirmReset": {
+      "title": "Clear overrides on {count} plugins?",
+      "desc": "Category, featured, blocked and notes go back to the data for these plugins."
+    }
+  },
+  "table": {
+    "asc": "Asc",
+    "desc": "Desc",
+    "hide": "Hide",
+    "view": "View",
+    "toggleColumns": "Toggle columns",
+    "reset": "Reset",
+    "filterPlaceholder": "Filter...",
+    "selected": "{count} selected",
+    "noResults": "No results found.",
+    "clearFilters": "Clear filters"
+  },
+  "pagination": {
+    "pageOf": "Page {page} of {total}",
+    "rowsPerPage": "Rows per page",
+    "first": "Go to first page",
+    "previous": "Go to previous page",
+    "next": "Go to next page",
+    "last": "Go to last page",
+    "goTo": "Go to page {page}"
+  },
+  "override": {
+    "category": "Category",
+    "useData": "Use data",
+    "forceOn": "Force on",
+    "forceOff": "Force off",
+    "featured": "Featured",
+    "blocked": "Blocked (hidden on the public site)",
+    "note": "Note",
+    "notePlaceholder": "Why this override exists",
+    "lastUpdated": "Last updated {when} by {by}.",
+    "remove": "Remove override",
+    "save": "Save",
+    "saved": "Override saved.",
+    "removed": "Override removed."
+  },
+  "installs": {
+    "title": "Installs",
+    "description": "Anonymous, opt-in telemetry from the OpenDock OpenCode plugin.",
+    "range": "{days} days",
+    "empty": "No installs yet. Counts appear once the OpenDock plugin ships and users opt in.",
+    "events": "{count} events",
+    "chartDescription": "Installs, updates and uninstalls per day, last {days} days",
+    "series": {
+      "install": "Install",
+      "update": "Update",
+      "uninstall": "Uninstall"
+    },
+    "topPlugins": "Top plugins",
+    "plugin": "Plugin",
+    "installsColumn": "Installs",
+    "uninstallsColumn": "Uninstalls",
+    "versions": "OpenCode versions",
+    "noVersions": "No version data reported."
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Manage your admin account and the look of this app.",
+    "nav": {
+      "account": "Account",
+      "appearance": "Appearance"
+    },
+    "navPlaceholder": "Settings",
+    "account": {
+      "title": "Account",
+      "description": "Your admin sign-in and password.",
+      "mustChangeTitle": "Change your password to continue",
+      "mustChangeDescription": "This account is still using its initial password. Set a new one before using the rest of the admin.",
+      "username": "Username",
+      "role": "Role",
+      "lastSignIn": "Last sign-in",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "currentRequired": "Please enter your current password.",
+      "newTooShort": "New password must be at least 10 characters.",
+      "confirmRequired": "Please confirm the new password.",
+      "mismatch": "Passwords do not match.",
+      "submit": "Update password",
+      "updated": "Password updated."
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "Customize the appearance of the app. Automatically switch between day and night themes.",
+      "font": "Font",
+      "fontDescription": "Set the font you want to use in the dashboard.",
+      "fonts": {
+        "inter": "Inter",
+        "manrope": "Manrope",
+        "system": "System"
+      },
+      "theme": "Theme",
+      "themeDescription": "Select the theme for the dashboard.",
+      "submit": "Update preferences",
+      "updated": "Preferences updated."
+    }
+  },
+  "config": {
+    "title": "Theme Settings",
+    "description": "Adjust the appearance and layout to suit your preferences.",
+    "reset": "Reset",
+    "resetAll": "Reset all settings to default values",
+    "select": "Select {option}",
+    "preview": "{option} option preview",
+    "theme": {
+      "title": "Theme",
+      "reset": "Reset theme preference to default",
+      "label": "Select theme preference",
+      "description": "Choose between system preference, light mode, or dark mode"
+    },
+    "sidebar": {
+      "title": "Sidebar",
+      "reset": "Reset sidebar style to default",
+      "label": "Select sidebar style",
+      "description": "Choose between inset, floating, or standard sidebar layout",
+      "inset": "Inset",
+      "floating": "Floating",
+      "sidebar": "Sidebar"
+    },
+    "layout": {
+      "title": "Layout",
+      "reset": "Reset layout options to default",
+      "label": "Select layout style",
+      "description": "Choose between default expanded, compact icon-only, or full layout mode",
+      "default": "Default",
+      "icon": "Compact",
+      "offcanvas": "Full layout"
+    }
+  },
+  "notFound": {
+    "title": "Oops! Page Not Found!",
+    "description": "It seems like the page you're looking for does not exist or might have been removed.",
+    "back": "Go Back",
+    "home": "Back to Home"
+  },
+  "generalError": {
+    "title": "Oops! Something went wrong :')",
+    "description": "We apologize for the inconvenience. Please try again later.",
+    "retry": "Try again",
+    "home": "Back to Home"
+  },
+  "jev": {
+    "title": "Auto-classify",
+    "description": "Jev decides each package's category and whether it is an OpenCode plugin at all. Answers it is unsure about go to review.",
+    "run": {
+      "title": "Run",
+      "description": "Runs on the server; you can leave this page. Each package is asked once per published version.",
+      "started": "Run started.",
+      "cancelling": "Cancelling. Answers saved so far are kept.",
+      "status": {
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "interrupted": "Interrupted"
+      },
+      "scope": {
+        "missing": "New and updated packages",
+        "all": "All packages"
+      },
+      "startedAt": "Started {time}",
+      "finishedAt": "Finished {time}",
+      "progressLabel": "Run progress",
+      "progress": "{processed} / {total} ({pct}%)",
+      "counts": "{asked} asked · {cached} reused · {failed} failed",
+      "error": "Error: {message}",
+      "never": "No run yet.",
+      "coverage": {
+        "current": "Up to date",
+        "outdated": "Older version",
+        "missing": "Not analysed"
+      },
+      "reviewSummary": "Waiting for review: {plugin} plugin checks, {category} categories. Hidden as not a plugin: {excluded}.",
+      "openReview": "Open review",
+      "noKey": "Set an API key in the settings to run Jev.",
+      "cancel": "Cancel",
+      "runMissing": "Analyse new and updated ({count})",
+      "runAll": "Re-analyse everything",
+      "confirmAll": "This asks Jev again about all {count} packages and uses Go allowance. Continue?",
+      "viewLog": "See every call in this run"
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Jev is called through OpenCode Go. The key stays on the server and is never sent back to the browser.",
+      "apiKey": "API key",
+      "apiKeyPlaceholder": "Paste an OpenCode Go key",
+      "apiKeyReplace": "Paste a new key to replace it",
+      "apiKeySaved": "Saved ({hint})",
+      "apiKeyEnv": "Using OPENCODE_API_KEY from the server environment ({hint})",
+      "apiKeyNone": "Not set",
+      "removeKey": "Remove saved key",
+      "endpoint": "Endpoint",
+      "model": "Model",
+      "concurrency": "Concurrency",
+      "thresholds": "Thresholds",
+      "categoryThreshold": "Use Jev's category from this probability up",
+      "pluginNo": "Below this: not a plugin, hidden",
+      "pluginYes": "Below this: sent to review",
+      "thresholdHint": "Probabilities from 0 to 1. Changes apply to the site right away, no new run needed.",
+      "reset": "Restore defaults",
+      "save": "Save settings",
+      "saved": "Settings saved.",
+      "keyRemoved": "Saved key removed.",
+      "appliesNextRun": "Endpoint, model and concurrency changes apply to the next run."
+    }
+  },
+  "review": {
+    "title": "Review",
+    "description": "Decide what Jev could not. A decision applies to the site right away and takes the plugin out of the queue.",
+    "tabs": {
+      "plugin": "Plugin?",
+      "category": "Category",
+      "excluded": "Hidden",
+      "requests": "Category requests",
+      "submissions": "Submissions"
+    },
+    "hints": {
+      "plugin": "Jev is unsure whether OpenCode loads these as plugins. They stay listed until you decide.",
+      "category": "Jev's category for these is below the threshold, so the rule-based category is shown for now.",
+      "excluded": "Jev is sure these are not OpenCode plugins, so they are hidden. Restore any it got wrong.",
+      "requests": "Maintainers asked to move these plugins to another category, and Jev could not decide. Accepting applies the requested category.",
+      "submissions": "Maintainers submitted these packages for listing, and Jev could not tell whether they are OpenCode plugins. Listing them marks them as plugins, so the daily crawl keeps them."
+    },
+    "search": "Search name or description",
+    "empty": "Nothing to review here.",
+    "noMatches": "No plugin in this queue matches the search.",
+    "page": "Page {page} of {total}",
+    "prev": "Previous",
+    "next": "Next",
+    "noDescription": "No description",
+    "downloads": "{count}/month",
+    "noReadme": "No README",
+    "repo": "Repository",
+    "pluginP": "Plugin",
+    "jevCategory": "Jev",
+    "currentCategory": "Now",
+    "source": {
+      "curated": "manual",
+      "jev": "Jev",
+      "rules": "rules"
+    },
+    "actions": {
+      "isPlugin": "It is a plugin",
+      "notPlugin": "Not a plugin",
+      "pickCategory": "Category",
+      "setCategory": "Set category",
+      "restore": "Restore",
+      "confirmExcluded": "Keep hidden",
+      "acceptRequest": "Accept",
+      "rejectRequest": "Reject",
+      "list": "List it"
+    },
+    "done": {
+      "plugin": "Marked as a plugin.",
+      "notPlugin": "Marked as not a plugin.",
+      "category": "Category set.",
+      "restored": "Restored as a plugin.",
+      "requestAccepted": "Request accepted, category changed.",
+      "requestRejected": "Request rejected.",
+      "submissionAccepted": "Listed.",
+      "submissionRejected": "Submission turned down."
+    },
+    "requestMoved": "category changed since",
+    "requestError": "Jev was not asked: {message}",
+    "requestedFits": "Requested fits",
+    "currentFits": "Current fits",
+    "manifest": "Plugin SDK",
+    "manifestYes": "declared",
+    "manifestNo": "not declared"
+  },
+  "jevLog": {
+    "title": "Jev log",
+    "description": "Every Jev call: what it was shown, what it answered, and what that changed on the site. Kept for 90 days.",
+    "filters": {
+      "kind": "Source",
+      "allKinds": "All sources",
+      "outcome": "Result",
+      "allOutcomes": "All results",
+      "changed": "Changed something",
+      "review": "Sent to review",
+      "hidden": "Not a plugin / turned down",
+      "error": "Errors",
+      "search": "Search package",
+      "run": "Run {id}",
+      "clearRun": "Show all runs"
+    },
+    "summary": "{count} calls · {tokens} input tokens · ${cost} list price · ${allowance} of Go allowance",
+    "empty": "No Jev calls match.",
+    "page": "Page {page} of {total}",
+    "prev": "Previous",
+    "next": "Next",
+    "kind": {
+      "classify": "Classification",
+      "category_request": "Category request",
+      "submission": "Submission"
+    },
+    "columns": {
+      "time": "When",
+      "kind": "Source",
+      "package": "Package",
+      "result": "Result",
+      "plugin": "Plugin",
+      "tokens": "Tokens",
+      "duration": "Time"
+    },
+    "result": {
+      "error": "Call failed",
+      "categoryChanged": "Category {from} → {to}",
+      "categoryKept": "Category stays {category} ({source})",
+      "pluginChanged": "Plugin check {from} → {to}",
+      "source": {
+        "curated": "manual",
+        "jev": "Jev",
+        "rules": "rules"
+      },
+      "verdict": {
+        "yes": "plugin",
+        "review": "sent to review",
+        "no": "hidden: not a plugin",
+        "unknown": "unknown"
+      },
+      "request": {
+        "accepted": "Request accepted: {from} → {to}",
+        "rejected": "Request turned down: stays {from} (asked {to})",
+        "review": "Request sent to review ({from} → {to})"
+      },
+      "submission": {
+        "accepted": "Submission listed under {category}",
+        "rejected": "Submission turned down",
+        "review": "Submission sent to review"
+      }
+    },
+    "detail": {
+      "error": "Error: {message}",
+      "outcome": "What happened",
+      "categoryBefore": "Category before",
+      "categoryRequested": "Requested",
+      "categoryAfter": "Category after",
+      "jevPick": "Jev's pick",
+      "pluginP": "Plugin probability",
+      "verdict": "Plugin check",
+      "manifest": "Plugin SDK declared",
+      "yes": "yes",
+      "no": "no",
+      "requestedFits": "Requested fits",
+      "currentFits": "Current fits",
+      "decision": "Decision",
+      "thresholds": "Thresholds",
+      "answers": "Jev's answers",
+      "confidence": "confidence",
+      "yesProbability": "probability of yes",
+      "sent": "What Jev was shown",
+      "readme": "README excerpt ({chars} characters)",
+      "questions": "Questions (JSON)",
+      "usage": "Call",
+      "model": "Model",
+      "tokens": "Tokens",
+      "cost": "List price",
+      "allowance": "Go allowance",
+      "duration": "Duration",
+      "attempts": "Attempts",
+      "run": "Run",
+      "ref": "Request / submission"
+    }
+  },
+  "refresh": {
+    "title": "Data refresh",
+    "description": "Re-crawls npm and GitHub and rebuilds the plugin data. Runs on this server: the published data is only replaced once a run succeeds.",
+    "trigger": {
+      "schedule": "Scheduled",
+      "manual": "Manual"
+    },
+    "step": {
+      "prepare": "Preparing",
+      "crawl": "Crawling npm and GitHub",
+      "authors": "Author profiles",
+      "check": "Checking",
+      "publish": "Publishing"
+    },
+    "status": {
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "interrupted": "Interrupted"
+    },
+    "run": {
+      "title": "Latest run",
+      "dataFrom": "The site's data is from {time}.",
+      "runningFor": "started {time}",
+      "finished": "finished {time}",
+      "summary": "{plugins} plugins (+{added} / −{removed}) in {duration}.",
+      "error": "Error: {message}",
+      "log": "Run output",
+      "noOutput": "No output yet.",
+      "never": "No refresh has run on this server yet.",
+      "start": "Refresh now",
+      "cancel": "Cancel",
+      "started": "Refresh started.",
+      "cancelling": "Cancelling. The published data stays as it was.",
+      "duration": "A full run takes about 20 minutes."
+    },
+    "schedule": {
+      "title": "Schedule",
+      "next": "Next run: {time}",
+      "off": "The daily run is off.",
+      "enabled": "Run every day",
+      "time": "Time (UTC)",
+      "local": "{time} your time",
+      "translate": "Translate new descriptions",
+      "translateHint": "Chinese descriptions for new plugins, through Bing. Best effort.",
+      "token": "GitHub token",
+      "tokenPlaceholder": "Paste a GitHub token",
+      "tokenReplace": "Paste a new token to replace it",
+      "tokenSaved": "Saved ({hint})",
+      "tokenEnv": "Using GITHUB_TOKEN from the server environment ({hint})",
+      "tokenNone": "Not set",
+      "removeToken": "Remove saved token",
+      "tokenHint": "For stars, activity and READMEs (GitHub GraphQL). A token without any scopes is enough. Stays on the server.",
+      "save": "Save",
+      "saved": "Schedule saved.",
+      "tokenRemoved": "Saved token removed."
+    },
+    "history": {
+      "title": "Recent runs",
+      "started": "Started",
+      "trigger": "Trigger",
+      "status": "Status",
+      "plugins": "Plugins",
+      "changes": "Added / removed",
+      "duration": "Duration",
+      "error": "Error"
+    }
+  }
+}

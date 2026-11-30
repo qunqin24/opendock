@@ -1,72 +1,84 @@
 # OpenDock
 
-Static plugin directory and rankings for OpenCode, built with Astro 7.
-Pure static output — no backend, no database. Data is refreshed daily by a
-GitHub Actions cron and committed to the repo.
+Plugin directory and rankings for OpenCode: a Next.js 16 app
+(`apps/web`) backed by PostgreSQL, in a pnpm workspace. The public site
+renders from a JSON snapshot; admin curation, Jev answers, review
+decisions and maintainer submissions live in the database and are applied
+on top of it.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Start the dev server |
-| `pnpm build` | Production build |
-| `pnpm check` | Type checking (`astro check`) |
+| `pnpm dev` | Start the Next.js dev server (port 3000) |
+| `pnpm build` | Production build of the web app |
+| `pnpm check` | Type checking (web app and `packages/db`) |
+| `pnpm test` | Crawler and helper tests (`scripts/test/`) |
+| `pnpm db:migrate` | Apply database migrations (they also run on server start) |
 | `pnpm data` | Full data pipeline run (npm + GitHub + downloads) |
 | `pnpm data:dev` | Data pipeline with a ~120 package subset (fast) |
+| `pnpm jev:eval` | Compare Jev's categories and plugin check against the regex rules (needs `OPENCODE_API_KEY`; writes `.cache/jev-report.md`) |
 
 Requires Node `>=22.12.0` and pnpm (see `packageManager` in `package.json`).
+The admin and everything database-backed need `DATABASE_URL` in
+`apps/web/.env.local`; without it the public site still runs from the
+snapshot and admin/API routes return 503.
 
-## Dev server
+## Layout
 
-When starting the dev server, use background mode:
-
-```
-astro dev --background
-```
-
-Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
+- `apps/web` — the Next.js app. Public pages under `app/[locale]/`
+  (English unprefixed, Chinese under `/zh`, next-intl), admin under
+  `app/admin/`, API routes under `app/api/` (auth, admin, MCP at
+  `/api/mcp`, maintainer submissions and category requests, telemetry).
+- `packages/db` — Drizzle schema (`src/schema.ts`) and SQL migrations
+  (`drizzle/`). Generate a migration with `pnpm exec drizzle-kit generate`
+  in that package after changing the schema.
+- `packages/core` — plain JS shared by the crawler and the web app: Jev
+  (`src/jev.mjs`) and the npm tarball README reader.
+- `scripts/` — the data pipeline (`fetch-plugins.mjs`, `fetch-authors.mjs`,
+  `lib/score.mjs`, `lib/categories.mjs`, …) and its tests.
+- `data/` — `curated.json` (featured, blocklist, include, overrides) and
+  generated history/translations. `src/data/` — the committed snapshot
+  (`plugins.json`, `readme/`, `details/`, `authors.json`).
 
 ## Architecture
 
-- **Data pipeline** — `scripts/fetch-plugins.mjs` + `scripts/lib/`
-  (`score.mjs` for scoring/health signals, `categories.mjs` for
-  classification, `http.mjs`/`cache.mjs` for fetching). Reads npm,
-  GitHub GraphQL, and the npm downloads API; merges star-history deltas
-  from `data/history.json` and human overrides/blocklist from
-  `data/curated.json`; writes `src/data/plugins.json` and per-plugin
-  READMEs into `src/data/readme/`.
-- **Pages** — `src/pages/` (index, rankings, categories, plugin detail
-  pages, search index, RSS, submit, about). English owns the bare paths;
-  Chinese lives under `src/pages/zh/`.
-- **Interactive islands** — `src/components/PluginExplorer.tsx` is the
-  only React island (search/filter on `/plugins` and category pages).
-  Everything else is `.astro`. Full-site search is the ⌘K command palette
-  (`CommandPalette.astro`) backed by Fuse.js, with the index loaded on
-  demand from `search-index.json.ts`.
-- **Styling** — Tailwind CSS v4 with shadcn/ui design tokens; global
-  styles in `src/styles/global.css`.
-- **i18n** — `src/lib/i18n.ts`; locales `en` (default, unprefixed) and
-  `zh` (`/zh/`), configured in `astro.config.mjs`. The `site` URL there
-  drives canonicals, hreflang, sitemap, RSS, and JSON-LD — changing it
-  moves all of them.
+- **Data pipeline** — reads npm, GitHub GraphQL and the npm downloads API;
+  merges star history from `data/history.json` and overrides from
+  `data/curated.json`; writes the snapshot. With `OPENCODE_API_KEY` (an
+  OpenCode Go key) it asks Jev for each package's category and whether it
+  is an OpenCode plugin at all.
+- **Data refresh** — `apps/web/lib/refresh/` runs the pipeline on the
+  server (daily at a time set in `/admin/data`, or on demand), writes into
+  a staging directory and swaps it in only when the run succeeds. On a
+  server, set `OPENDOCK_HOME` to one writable directory (a volume): the
+  snapshot goes to `snapshot/`, curated/history/translations to `state/`,
+  the crawler cache to `cache/`, and an empty directory is filled from the
+  committed data on first start (`apps/web/lib/paths.ts`,
+  `scripts/lib/paths.mjs`). Without it the repo layout is used.
+- **Data layer** — `apps/web/lib/data.ts` loads the snapshot and applies
+  overrides, Jev answers and accepted submissions (`lib/overrides.ts`
+  reloads them from the database at most every 15 seconds).
+- **Jev** — classification runs, the review queues, category requests and
+  submissions are in `apps/web/lib/jev/`, `lib/category-requests.ts` and
+  `lib/submissions.ts`; every Jev call is logged to `jev_log`.
+- **Styling** — Tailwind CSS v4 with shadcn/ui tokens. Public site styles in
+  `app/[locale]/site.css`; the admin has its own entry.
+- Production deployment of the Next.js app is not set up yet.
 
 ## Conventions
 
-- Plugin data snapshots (`src/data/plugins.json`, READMEs) are committed;
-  cloning the repo works without any tokens.
-- Do not edit `src/data/plugins.json` by hand — fix the pipeline or the
-  overrides in `data/curated.json`, then rerun `pnpm data:dev` or `pnpm data`.
-- After changes, run `pnpm check` to verify types.
+- The snapshot (`src/data/`) and `data/` are committed; cloning the repo
+  works without any tokens.
+- Do not edit `src/data/plugins.json` by hand — fix the pipeline or
+  `data/curated.json`, or use an override in the admin.
+- Admin message files (`apps/web/messages/admin/{en,zh}.json`) must have
+  the same keys; `pnpm test` checks it.
+- After changes, run `pnpm check` and `pnpm test`.
 
 ## Documentation
 
-Full documentation: https://docs.astro.build
-
-Consult these guides before working on related tasks:
-
-- [Adding pages, dynamic routes, or middleware](https://docs.astro.build/en/guides/routing/)
-- [Working with Astro components](https://docs.astro.build/en/basics/astro-components/)
-- [Using React, Vue, Svelte, or other framework components](https://docs.astro.build/en/guides/framework-components/)
-- [Adding or managing content](https://docs.astro.build/en/guides/content-collections/)
-- [Adding styles or using Tailwind](https://docs.astro.build/en/guides/styling/)
-- [Supporting multiple languages](https://docs.astro.build/en/guides/internationalization/)
+- Next.js: https://nextjs.org/docs
+- next-intl: https://next-intl.dev/docs
+- Drizzle ORM: https://orm.drizzle.team/docs/overview
+- Design notes for the rewrite: `docs/rewrite/DESIGN.md`

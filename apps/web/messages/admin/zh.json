@@ -1,0 +1,686 @@
+{
+  "meta": {
+    "title": "OpenDock 管理后台",
+    "description": "OpenDock 管理后台。",
+    "signIn": "登录",
+    "overview": "概览",
+    "plugins": "插件",
+    "installs": "安装统计",
+    "account": "账户",
+    "appearance": "外观",
+    "jev": "自动分类",
+    "review": "复审",
+    "jevLog": "Jev 记录",
+    "refresh": "数据刷新"
+  },
+  "common": {
+    "appName": "OpenDock 管理后台",
+    "cancel": "取消",
+    "continue": "继续",
+    "close": "关闭",
+    "retry": "重试",
+    "loading": "加载中…",
+    "never": "从未",
+    "unknown": "未知",
+    "justNow": "刚刚",
+    "role": {
+      "admin": "管理员"
+    },
+    "theme": {
+      "light": "浅色",
+      "dark": "深色",
+      "system": "跟随系统"
+    }
+  },
+  "language": {
+    "label": "语言",
+    "description": "管理后台界面使用的语言。",
+    "en": "English",
+    "zh": "中文",
+    "switchTo": "切换语言"
+  },
+  "errors": {
+    "network": "无法连接到服务器。",
+    "http": "请求失败（{status}）。",
+    "generic": "出了点问题。",
+    "unknown": "未知错误。",
+    "signInFailed": "登录失败。",
+    "sessionExpired": "登录已过期，请重新登录。",
+    "loadTitle": "无法加载数据",
+    "loadHint": "后端可能已离线，或数据库尚未配置。",
+    "server": {
+      "databaseNotConfigured": "数据库尚未配置。",
+      "signInRequired": "请先登录。",
+      "adminsOnly": "仅限管理员访问。",
+      "tooManyAttempts": "尝试次数过多，请 15 分钟后再试。",
+      "credentialsRequired": "请输入用户名和密码。",
+      "wrongCredentials": "用户名或密码错误。",
+      "passwordsRequired": "请输入当前密码和新密码。",
+      "passwordTooShort": "新密码至少需要 10 个字符。",
+      "passwordSame": "新密码不能与当前密码相同。",
+      "currentPasswordWrong": "当前密码不正确。",
+      "jsonBodyExpected": "请求体应为 JSON。",
+      "noSuchPlugin": "没有这个插件。",
+      "unknownCategory": "未知的分类。",
+      "missingPluginName": "缺少插件名称。",
+      "bulkSelectionSize": "请选择 1 到 500 个插件。",
+      "unknownAction": "未知的操作。",
+      "jevRunInProgress": "已经有一次运行在进行中。",
+      "jevNoRun": "当前没有正在进行的运行。",
+      "jevKeyMissing": "请先设置 Jev 的 API key。",
+      "jevKeyInvalid": "这个 API key 看起来不对。",
+      "jevEndpointHttps": "接口地址必须使用 https。",
+      "jevEndpointInvalid": "接口地址不是有效的网址。",
+      "jevModelInvalid": "模型 ID 不合法。",
+      "jevConcurrency": "并发数必须是 1 到 32 之间的整数。",
+      "jevThresholdRange": "阈值必须在 0 到 1 之间。",
+      "jevThresholdOrder": "“不是插件”的阈值不能高于“复审”的阈值。",
+      "noSuchRequest": "这条申请已不存在。",
+      "requestDecided": "这条申请已经处理过了。",
+      "noSuchSubmission": "这条提交已不存在。",
+      "submissionDecided": "这条提交已经处理过了。",
+      "refreshRunning": "已经有一次刷新在运行。",
+      "refreshNotRunning": "当前没有正在运行的刷新。",
+      "refreshHour": "小时必须在 0 到 23 之间。",
+      "refreshMinute": "分钟必须在 0 到 59 之间。",
+      "githubTokenInvalid": "这个 GitHub token 看起来不对。"
+    }
+  },
+  "nav": {
+    "group": "管理",
+    "overview": "概览",
+    "plugins": "插件",
+    "installs": "安装统计",
+    "settings": "设置",
+    "tagline": "插件目录",
+    "skip": "跳到主要内容",
+    "toggleSidebar": "切换侧边栏",
+    "sidebarTitle": "侧边栏",
+    "sidebarDescription": "显示移动端侧边栏。",
+    "jev": "自动分类",
+    "review": "复审",
+    "jevLog": "Jev 记录",
+    "refresh": "数据刷新"
+  },
+  "header": {
+    "search": "搜索",
+    "toggleTheme": "切换主题",
+    "openThemeSettings": "打开主题设置"
+  },
+  "command": {
+    "title": "命令面板",
+    "description": "搜索页面或执行命令。",
+    "placeholder": "输入命令或搜索…",
+    "empty": "没有找到结果。",
+    "theme": "主题"
+  },
+  "profile": {
+    "account": "账户",
+    "signOut": "退出登录",
+    "openMenu": "打开账户菜单"
+  },
+  "signOut": {
+    "title": "退出登录",
+    "description": "确定要退出登录吗？之后需要重新登录才能访问管理后台。",
+    "confirm": "退出登录"
+  },
+  "auth": {
+    "title": "登录",
+    "description": "输入用户名和密码以管理 OpenDock。",
+    "username": "用户名",
+    "password": "密码",
+    "usernameRequired": "请输入用户名。",
+    "passwordRequired": "请输入密码。",
+    "submit": "登录",
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码"
+  },
+  "dashboard": {
+    "title": "概览",
+    "refreshed": "数据更新于{when}",
+    "stats": {
+      "plugins": "插件",
+      "downloads": "月下载量",
+      "stars": "Star 数",
+      "maintainers": "维护者",
+      "overrides": "人工干预",
+      "installs30d": "安装量（30 天）"
+    },
+    "overridesHint": "{featured} 个精选，{blocked} 个已屏蔽，{recategorized} 个已改分类",
+    "installsHint": "近 7 天共 {count}",
+    "health": {
+      "title": "健康度",
+      "description": "所有插件的维护状况"
+    },
+    "compat": {
+      "title": "OpenCode 兼容性",
+      "description": "插件面向的 OpenCode 版本代际"
+    },
+    "byCategory": "各分类插件数",
+    "topDownloads": {
+      "title": "下载量排行",
+      "description": "npm 月下载量"
+    },
+    "trending": {
+      "title": "热门趋势",
+      "description": "近 7 天 Star 增长"
+    },
+    "noData": "暂无数据。"
+  },
+  "health": {
+    "ok": "健康",
+    "warn": "需关注",
+    "danger": "有风险"
+  },
+  "compat": {
+    "v1": "v1",
+    "v2": "v2",
+    "both": "两者兼容",
+    "unknown": "未知"
+  },
+  "plugins": {
+    "title": "插件",
+    "description": "维护插件目录：调整分类、设为精选或屏蔽插件。",
+    "matching": "共 {count} 个匹配。",
+    "searchPlaceholder": "搜索插件…",
+    "category": "分类",
+    "health": "健康度",
+    "overriddenOnly": "仅看已干预",
+    "sortBy": "排序方式",
+    "sortLabel": "排序：{option}",
+    "sort": {
+      "score": "评分",
+      "downloads": "下载量",
+      "stars": "Star 数",
+      "updated": "最近更新"
+    },
+    "columns": {
+      "title": "插件",
+      "category": "分类",
+      "downloads": "月下载量",
+      "stars": "Star 数",
+      "score": "评分",
+      "healthLevel": "健康度",
+      "flags": "标记"
+    },
+    "flags": {
+      "featured": "精选",
+      "blocked": "已屏蔽",
+      "overridden": "已干预",
+      "review": "待复核",
+      "excluded": "非插件",
+      "reviewHint": "Jev 判断它是 OpenCode 插件的概率只有 {p}%，请确认是否保留"
+    },
+    "edit": "编辑",
+    "empty": "没有符合筛选条件的插件。",
+    "loadFailed": "无法加载插件。",
+    "selectPage": "选择本页全部",
+    "selectRow": "选择 {name}"
+  },
+  "bulk": {
+    "toolbar": "批量操作",
+    "selected": "已选 {count} 个",
+    "featured": "精选",
+    "blocked": "屏蔽",
+    "category": "分类",
+    "reset": "清除干预",
+    "clear": "取消选择",
+    "working": "正在处理…",
+    "actions": {
+      "feature": "设为精选",
+      "unfeature": "取消精选",
+      "block": "屏蔽",
+      "unblock": "取消屏蔽"
+    },
+    "done": {
+      "feature": "已将 {count} 个插件设为精选。",
+      "unfeature": "已取消 {count} 个插件的精选。",
+      "block": "已屏蔽 {count} 个插件。",
+      "unblock": "已取消屏蔽 {count} 个插件。",
+      "category": "已移动 {count} 个插件。",
+      "reset": "已清除 {count} 个插件的人工干预。"
+    },
+    "confirmBlock": {
+      "title": "屏蔽 {count} 个插件？",
+      "desc": "它们会在 15 秒内从公开网站消失，之后可以随时取消屏蔽。"
+    },
+    "confirmReset": {
+      "title": "清除 {count} 个插件的人工干预？",
+      "desc": "这些插件的分类、精选、屏蔽和备注都会恢复为数据中的原始值。"
+    }
+  },
+  "table": {
+    "asc": "升序",
+    "desc": "降序",
+    "hide": "隐藏",
+    "view": "视图",
+    "toggleColumns": "显示或隐藏列",
+    "reset": "重置",
+    "filterPlaceholder": "筛选…",
+    "selected": "已选 {count} 项",
+    "noResults": "没有找到结果。",
+    "clearFilters": "清除筛选"
+  },
+  "pagination": {
+    "pageOf": "第 {page} 页，共 {total} 页",
+    "rowsPerPage": "每页行数",
+    "first": "跳到第一页",
+    "previous": "上一页",
+    "next": "下一页",
+    "last": "跳到最后一页",
+    "goTo": "跳到第 {page} 页"
+  },
+  "override": {
+    "category": "分类",
+    "useData": "沿用数据",
+    "forceOn": "强制开启",
+    "forceOff": "强制关闭",
+    "featured": "精选",
+    "blocked": "屏蔽（在公开站点隐藏）",
+    "note": "备注",
+    "notePlaceholder": "为什么要做这项干预",
+    "lastUpdated": "最后更新于 {when}，操作人 {by}。",
+    "remove": "移除干预",
+    "save": "保存",
+    "saved": "干预已保存。",
+    "removed": "干预已移除。"
+  },
+  "installs": {
+    "title": "安装统计",
+    "description": "来自 OpenDock OpenCode 插件的匿名、需用户主动开启的统计数据。",
+    "range": "{days} 天",
+    "empty": "暂无安装数据。OpenDock 插件发布并有用户选择开启统计后，这里会显示计数。",
+    "events": "{count} 次事件",
+    "chartDescription": "近 {days} 天每日的安装、更新和卸载次数",
+    "series": {
+      "install": "安装",
+      "update": "更新",
+      "uninstall": "卸载"
+    },
+    "topPlugins": "热门插件",
+    "plugin": "插件",
+    "installsColumn": "安装",
+    "uninstallsColumn": "卸载",
+    "versions": "OpenCode 版本",
+    "noVersions": "没有上报版本数据。"
+  },
+  "settings": {
+    "title": "设置",
+    "description": "管理你的管理员账户和后台界面外观。",
+    "nav": {
+      "account": "账户",
+      "appearance": "外观"
+    },
+    "navPlaceholder": "设置",
+    "account": {
+      "title": "账户",
+      "description": "你的管理员登录信息与密码。",
+      "mustChangeTitle": "请先修改密码",
+      "mustChangeDescription": "此账户仍在使用初始密码。请先设置新密码，再使用管理后台的其他功能。",
+      "username": "用户名",
+      "role": "角色",
+      "lastSignIn": "上次登录",
+      "currentPassword": "当前密码",
+      "newPassword": "新密码",
+      "confirmPassword": "确认新密码",
+      "currentRequired": "请输入当前密码。",
+      "newTooShort": "新密码至少需要 10 个字符。",
+      "confirmRequired": "请再次输入新密码。",
+      "mismatch": "两次输入的密码不一致。",
+      "submit": "更新密码",
+      "updated": "密码已更新。"
+    },
+    "appearance": {
+      "title": "外观",
+      "description": "自定义后台的外观，可在日间与夜间主题之间自动切换。",
+      "font": "字体",
+      "fontDescription": "选择后台使用的字体。",
+      "fonts": {
+        "inter": "Inter",
+        "manrope": "Manrope",
+        "system": "系统字体"
+      },
+      "theme": "主题",
+      "themeDescription": "选择后台的主题。",
+      "submit": "更新偏好设置",
+      "updated": "偏好设置已更新。"
+    }
+  },
+  "config": {
+    "title": "主题设置",
+    "description": "调整外观和布局，以符合你的使用习惯。",
+    "reset": "重置",
+    "resetAll": "将所有设置恢复为默认值",
+    "select": "选择{option}",
+    "preview": "{option}选项预览",
+    "theme": {
+      "title": "主题",
+      "reset": "将主题偏好恢复为默认",
+      "label": "选择主题偏好",
+      "description": "在跟随系统、浅色模式和深色模式之间选择"
+    },
+    "sidebar": {
+      "title": "侧边栏",
+      "reset": "将侧边栏样式恢复为默认",
+      "label": "选择侧边栏样式",
+      "description": "在内嵌、悬浮和标准侧边栏布局之间选择",
+      "inset": "内嵌",
+      "floating": "悬浮",
+      "sidebar": "标准"
+    },
+    "layout": {
+      "title": "布局",
+      "reset": "将布局选项恢复为默认",
+      "label": "选择布局样式",
+      "description": "在默认展开、紧凑图标和全屏布局之间选择",
+      "default": "默认",
+      "icon": "紧凑",
+      "offcanvas": "全屏布局"
+    }
+  },
+  "notFound": {
+    "title": "哎呀，页面不存在！",
+    "description": "你要找的页面不存在，或已被移除。",
+    "back": "返回上一页",
+    "home": "回到首页"
+  },
+  "generalError": {
+    "title": "哎呀，出错了 :')",
+    "description": "给你带来不便，我们深表歉意。请稍后再试。",
+    "retry": "重试",
+    "home": "回到首页"
+  },
+  "jev": {
+    "title": "自动分类",
+    "description": "用 Jev 判断每个包的分类，以及它到底是不是 OpenCode 插件。Jev 拿不准的会放进复审。",
+    "run": {
+      "title": "运行",
+      "description": "在服务器上运行，离开这个页面也不会中断。每个包的每个版本只问一次。",
+      "started": "已开始运行。",
+      "cancelling": "正在取消，已经拿到的结果会保留。",
+      "status": {
+        "running": "运行中",
+        "done": "已完成",
+        "failed": "失败",
+        "cancelled": "已取消",
+        "interrupted": "已中断"
+      },
+      "scope": {
+        "missing": "新包和有更新的包",
+        "all": "全部包"
+      },
+      "startedAt": "{time}开始",
+      "finishedAt": "{time}结束",
+      "progressLabel": "运行进度",
+      "progress": "{processed} / {total}（{pct}%）",
+      "counts": "调用 {asked} 次 · 沿用 {cached} 个 · 失败 {failed} 个",
+      "error": "错误：{message}",
+      "never": "还没有运行过。",
+      "coverage": {
+        "current": "已是最新",
+        "outdated": "分析的是旧版本",
+        "missing": "未分析"
+      },
+      "reviewSummary": "待复审：是否插件 {plugin} 个，分类 {category} 个。已判定不是插件并隐藏：{excluded} 个。",
+      "openReview": "去复审",
+      "noKey": "先在设置里填好 API key 才能运行。",
+      "cancel": "取消",
+      "runMissing": "分析新包和有更新的包（{count}）",
+      "runAll": "全部重新分析",
+      "confirmAll": "会对全部 {count} 个包重新调用 Jev，消耗 Go 额度。确定吗？",
+      "viewLog": "查看这次运行的每一条记录"
+    },
+    "settings": {
+      "title": "设置",
+      "description": "Jev 通过 OpenCode Go 调用。key 只保存在服务器上，不会回传到浏览器。",
+      "apiKey": "API key",
+      "apiKeyPlaceholder": "粘贴 OpenCode Go 的 key",
+      "apiKeyReplace": "粘贴新的 key 以替换",
+      "apiKeySaved": "已保存（{hint}）",
+      "apiKeyEnv": "正在使用服务器环境变量 OPENCODE_API_KEY（{hint}）",
+      "apiKeyNone": "未设置",
+      "removeKey": "删除已保存的 key",
+      "endpoint": "接口地址",
+      "model": "模型",
+      "concurrency": "并发数",
+      "thresholds": "阈值",
+      "categoryThreshold": "分类概率不低于此值时，采用 Jev 的分类",
+      "pluginNo": "插件概率低于此值：判定不是插件并隐藏",
+      "pluginYes": "插件概率低于此值：放进复审",
+      "thresholdHint": "取值 0 到 1。保存后立即对前台生效，不需要重新运行。",
+      "reset": "恢复默认",
+      "save": "保存设置",
+      "saved": "设置已保存。",
+      "keyRemoved": "已删除保存的 key。",
+      "appliesNextRun": "接口地址、模型和并发数的修改从下一次运行开始生效。"
+    }
+  },
+  "review": {
+    "title": "复审",
+    "description": "Jev 拿不准的由你决定。决定后立即对前台生效，并从队列中移出。",
+    "tabs": {
+      "plugin": "是否插件",
+      "category": "分类",
+      "excluded": "已隐藏",
+      "requests": "分类申请",
+      "submissions": "插件提交"
+    },
+    "hints": {
+      "plugin": "Jev 不确定 OpenCode 会不会把这些包当插件加载。你决定之前，它们仍会在前台显示。",
+      "category": "Jev 给这些包的分类概率低于阈值，所以前台暂时用规则分类。",
+      "excluded": "Jev 确定这些不是 OpenCode 插件，已从前台隐藏。判断错了的可以恢复。",
+      "requests": "插件作者申请把插件移到别的分类，Jev 无法判断。采纳后会改成作者申请的分类。",
+      "submissions": "作者提交了这些包申请收录，Jev 无法确定它们是不是 OpenCode 插件。收录后会标记为插件，每日同步不会再把它们去掉。"
+    },
+    "search": "搜索名称或描述",
+    "empty": "这里没有需要复审的插件。",
+    "noMatches": "这个队列里没有符合搜索的插件。",
+    "page": "第 {page} 页，共 {total} 页",
+    "prev": "上一页",
+    "next": "下一页",
+    "noDescription": "没有描述",
+    "downloads": "每月 {count} 次下载",
+    "noReadme": "没有 README",
+    "repo": "仓库",
+    "pluginP": "插件概率",
+    "jevCategory": "Jev 分类",
+    "currentCategory": "当前分类",
+    "source": {
+      "curated": "人工",
+      "jev": "Jev",
+      "rules": "规则"
+    },
+    "actions": {
+      "isPlugin": "是插件",
+      "notPlugin": "不是插件",
+      "pickCategory": "选择分类",
+      "setCategory": "设为此分类",
+      "restore": "恢复为插件",
+      "confirmExcluded": "确认隐藏",
+      "acceptRequest": "采纳",
+      "rejectRequest": "驳回",
+      "list": "收录"
+    },
+    "done": {
+      "plugin": "已确认是插件。",
+      "notPlugin": "已标记为不是插件。",
+      "category": "分类已设定。",
+      "restored": "已恢复为插件。",
+      "requestAccepted": "已采纳，分类已修改。",
+      "requestRejected": "已驳回申请。",
+      "submissionAccepted": "已收录。",
+      "submissionRejected": "已驳回提交。"
+    },
+    "requestMoved": "提交后分类已变",
+    "requestError": "未能询问 Jev：{message}",
+    "requestedFits": "申请分类合适度",
+    "currentFits": "现分类合适度",
+    "manifest": "插件 SDK",
+    "manifestYes": "已声明",
+    "manifestNo": "未声明"
+  },
+  "jevLog": {
+    "title": "Jev 记录",
+    "description": "每一次 Jev 调用：给它看了什么、它怎么回答、因此对前台做了什么改动。保留 90 天。",
+    "filters": {
+      "kind": "来源",
+      "allKinds": "全部来源",
+      "outcome": "结果",
+      "allOutcomes": "全部结果",
+      "changed": "有改动",
+      "review": "转复审",
+      "hidden": "非插件 / 驳回",
+      "error": "出错",
+      "search": "搜索包名",
+      "run": "运行 {id}",
+      "clearRun": "显示全部运行"
+    },
+    "summary": "共 {count} 次调用 · 输入 {tokens} 个 token · 标价 ${cost} · 占用 Go 额度 ${allowance}",
+    "empty": "没有符合条件的 Jev 调用。",
+    "page": "第 {page} 页，共 {total} 页",
+    "prev": "上一页",
+    "next": "下一页",
+    "kind": {
+      "classify": "批量分类",
+      "category_request": "分类申请",
+      "submission": "插件提交"
+    },
+    "columns": {
+      "time": "时间",
+      "kind": "来源",
+      "package": "包",
+      "result": "结果",
+      "plugin": "插件概率",
+      "tokens": "Token",
+      "duration": "耗时"
+    },
+    "result": {
+      "error": "调用失败",
+      "categoryChanged": "分类 {from} → {to}",
+      "categoryKept": "分类不变：{category}（{source}）",
+      "pluginChanged": "插件判定 {from} → {to}",
+      "source": {
+        "curated": "人工",
+        "jev": "Jev",
+        "rules": "规则"
+      },
+      "verdict": {
+        "yes": "是插件",
+        "review": "转复审",
+        "no": "判定非插件并隐藏",
+        "unknown": "未知"
+      },
+      "request": {
+        "accepted": "申请通过：{from} → {to}",
+        "rejected": "申请驳回：保持 {from}（申请 {to}）",
+        "review": "申请转复审（{from} → {to}）"
+      },
+      "submission": {
+        "accepted": "提交已收录，分类 {category}",
+        "rejected": "提交已驳回",
+        "review": "提交转复审"
+      }
+    },
+    "detail": {
+      "error": "错误：{message}",
+      "outcome": "结果",
+      "categoryBefore": "原分类",
+      "categoryRequested": "申请分类",
+      "categoryAfter": "新分类",
+      "jevPick": "Jev 的选择",
+      "pluginP": "插件概率",
+      "verdict": "插件判定",
+      "manifest": "声明了插件 SDK",
+      "yes": "是",
+      "no": "否",
+      "requestedFits": "申请分类合适度",
+      "currentFits": "现分类合适度",
+      "decision": "决定",
+      "thresholds": "阈值",
+      "answers": "Jev 的回答",
+      "confidence": "置信度",
+      "yesProbability": "回答“是”的概率",
+      "sent": "发给 Jev 的内容",
+      "readme": "README 摘录（{chars} 字符）",
+      "questions": "问题（JSON）",
+      "usage": "调用信息",
+      "model": "模型",
+      "tokens": "Token",
+      "cost": "标价",
+      "allowance": "Go 额度",
+      "duration": "耗时",
+      "attempts": "请求次数",
+      "run": "所属运行",
+      "ref": "申请 / 提交"
+    }
+  },
+  "refresh": {
+    "title": "数据刷新",
+    "description": "重新抓取 npm 和 GitHub，重建插件数据。在本服务器上运行，只有整次运行成功后才会替换线上数据。",
+    "trigger": {
+      "schedule": "定时",
+      "manual": "手动"
+    },
+    "step": {
+      "prepare": "准备中",
+      "crawl": "抓取 npm 和 GitHub",
+      "authors": "作者资料",
+      "check": "检查结果",
+      "publish": "发布"
+    },
+    "status": {
+      "running": "运行中",
+      "done": "已完成",
+      "failed": "失败",
+      "cancelled": "已取消",
+      "interrupted": "已中断"
+    },
+    "run": {
+      "title": "最近一次运行",
+      "dataFrom": "网站当前数据生成于{time}。",
+      "runningFor": "{time}开始",
+      "finished": "{time}结束",
+      "summary": "共 {plugins} 个插件（新增 {added}，移除 {removed}），耗时 {duration}。",
+      "error": "错误：{message}",
+      "log": "运行输出",
+      "noOutput": "还没有输出。",
+      "never": "这台服务器上还没有运行过刷新。",
+      "start": "立即刷新",
+      "cancel": "取消",
+      "started": "已开始刷新。",
+      "cancelling": "正在取消，线上数据保持不变。",
+      "duration": "完整跑一次大约 20 分钟。"
+    },
+    "schedule": {
+      "title": "定时",
+      "next": "下次运行：{time}",
+      "off": "每日定时运行已关闭。",
+      "enabled": "每天自动运行",
+      "time": "时间（UTC）",
+      "local": "即你所在时区的 {time}",
+      "translate": "翻译新描述",
+      "translateHint": "通过 Bing 为新插件生成中文描述，尽力而为。",
+      "token": "GitHub token",
+      "tokenPlaceholder": "粘贴 GitHub token",
+      "tokenReplace": "粘贴新的 token 以替换",
+      "tokenSaved": "已保存（{hint}）",
+      "tokenEnv": "正在使用服务器环境变量 GITHUB_TOKEN（{hint}）",
+      "tokenNone": "未设置",
+      "removeToken": "删除已保存的 token",
+      "tokenHint": "用于获取星数、活跃度和 README（GitHub GraphQL）。不勾选任何权限的 token 就够用。只保存在服务器上。",
+      "save": "保存",
+      "saved": "定时设置已保存。",
+      "tokenRemoved": "已删除保存的 token。"
+    },
+    "history": {
+      "title": "运行记录",
+      "started": "开始时间",
+      "trigger": "触发方式",
+      "status": "状态",
+      "plugins": "插件数",
+      "changes": "新增 / 移除",
+      "duration": "耗时",
+      "error": "错误"
+    }
+  }
+}
