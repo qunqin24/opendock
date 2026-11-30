@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "next dev -p 3000",
-    "build": "next build",
-    "start": "next start -p 3000",
+    "build": "next build && node scripts/prepare-standalone.mjs",
+    "start": "HOSTNAME=0.0.0.0 node .next/standalone/apps/web/server.js",
     "typecheck": "tsc --noEmit",
     "admin:reset-password": "node --env-file-if-exists=.env.local scripts/reset-admin-password.ts"
   },
