@@ -86,7 +86,8 @@
       "refreshHour": "The hour must be from 0 to 23.",
       "refreshMinute": "The minute must be from 0 to 59.",
       "githubTokenInvalid": "The GitHub token does not look valid.",
-      "noSuchRefreshRun": "No such refresh run."
+      "noSuchRefreshRun": "No such refresh run.",
+      "githubTokenMissing": "Set a GitHub token first."
     }
   },
   "nav": {
@@ -765,7 +766,9 @@
       "cancel": "Cancel",
       "started": "Refresh started.",
       "cancelling": "Cancelling. The published data stays as it was.",
-      "duration": "A full run takes about 20 minutes."
+      "duration": "A full run takes about 20 minutes.",
+      "noTokenTitle": "A GitHub token is needed",
+      "noToken": "The refresh reads stars, activity and READMEs from GitHub's API. <link>Create a fine-grained token</link> (public repositories, read-only, no extra permissions), paste it under GitHub token and save. Or set GITHUB_TOKEN on the server."
     },
     "schedule": {
       "title": "Schedule",

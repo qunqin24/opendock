@@ -36,6 +36,7 @@ const SERVER_ERRORS: Record<string, ServerKey> = {
   'The hour must be from 0 to 23.': 'refreshHour',
   'The minute must be from 0 to 59.': 'refreshMinute',
   'The GitHub token does not look valid.': 'githubTokenInvalid',
+  'Set a GitHub token first.': 'githubTokenMissing',
   'No such request.': 'noSuchRequest',
   'No such submission.': 'noSuchSubmission',
   'This submission was already decided.': 'submissionDecided',

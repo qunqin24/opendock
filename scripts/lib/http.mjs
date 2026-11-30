@@ -65,7 +65,7 @@ export async function getJSON(url, {
 
 export async function graphql(query, variables = {}) {
   const token = githubToken();
-  if (!token) throw new Error('No GitHub token. Set GITHUB_TOKEN or run `gh auth login`.');
+  if (!token) throw new Error('No GitHub token. Paste one under GitHub token in /admin/data or set GITHUB_TOKEN on the server (locally, `gh auth login` also works).');
 
   let lastErr;
   for (let attempt = 0; attempt < 6; attempt++) {
