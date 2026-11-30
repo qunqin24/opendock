@@ -114,6 +114,27 @@ snapshot and admin/API routes return 503.
   message file. The admin stays English and Chinese (`ADMIN_LOCALES`).
 - After changes, run `pnpm check` and `pnpm test`.
 
+## Landing changes
+
+The maintainer wants finished work on `main` right away, visible in the dev
+server they keep running from the main checkout. Do not leave it waiting in
+an open PR.
+
+1. Work on a branch (in a worktree if the main checkout is busy), commit
+   with a Conventional Commit message (release-please reads them).
+2. Run `pnpm check` and `pnpm test`; check the change in the browser.
+3. Push, open the PR, and merge it at once:
+   `gh pr merge <n> --merge --admin`. `--admin` skips the required checks
+   that are still running (the full refresh smoke test takes ~25 minutes);
+   do not wait for them. Without `--delete-branch` (it would switch the
+   local checkout); delete the remote branch with
+   `gh api -X DELETE repos/qunqin24/opendock/git/refs/heads/<branch>`.
+4. In the main checkout: `git pull --ff-only` on `main`, so the running
+   `pnpm dev` picks the change up. Tell the maintainer it is live there.
+
+Not this way: the release-please PR (`chore: release x.y.z`) is merged only
+when the maintainer asks, and nothing here skips `pnpm check` / `pnpm test`.
+
 ## Documentation
 
 - Next.js: https://nextjs.org/docs
