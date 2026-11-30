@@ -2,7 +2,8 @@ import en from '@/messages/en.json';
 import zh from '@/messages/zh.json';
 import { getCategories, getCategory, getPlugin, getPlugins, getReadme, getVersions, isDesktop, searchPluginsDetailed, type Plugin, type SortKey } from './data';
 import { installOptions } from './install';
-import { categoryDescription, categoryLabel, pluginDescription } from './localize';
+import { categoryDescription, categoryLabel } from './localize';
+import { pluginDescription } from './plugin-description';
 import { APP_VERSION } from './version';
 
 /**

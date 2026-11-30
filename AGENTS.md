@@ -49,6 +49,15 @@ snapshot and admin/API routes return 503.
   `data/curated.json`; writes the snapshot. With `OPENCODE_API_KEY` (an
   OpenCode Go key) it asks Jev for each package's category and whether it
   is an OpenCode plugin at all.
+- **Translated descriptions** — Bing's web translator (unofficial, rate
+  limited, never fails the run; `scripts/lib/translate.mjs`) fills
+  `descriptionZh` and, for the other site languages
+  (`scripts/lib/description-locales.mjs`), `<snapshot>/descriptions/<locale>.json`.
+  Short descriptions go several per request, one per line. Every answer is
+  cached in `data/translations.json`, so a run only asks for new text.
+  `pnpm translate --online [--only ja,de]` backfills without a crawl. The site
+  reads them in `apps/web/lib/plugin-description.ts`; category names for those
+  languages are in `apps/web/lib/category-i18n.ts`.
 - **Data refresh** — `apps/web/lib/refresh/` runs the pipeline on the
   server (daily at a time set in `/admin/data`, or on demand), writes into
   a staging directory and swaps it in only when the run succeeds. On a

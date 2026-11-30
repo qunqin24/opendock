@@ -4,7 +4,8 @@ import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { getCategory, isDesktop, type Plugin } from '@/lib/data';
 import { COMPAT_LABEL, formatRelative } from '@/lib/format';
-import { categoryLabel, pluginDescription } from '@/lib/localize';
+import { categoryLabel } from '@/lib/localize';
+import { pluginDescription } from '@/lib/plugin-description';
 import { Downloads, HealthMark, STROKE, Stars } from './icons';
 import { PluginAvatar } from './plugin-avatar';
 

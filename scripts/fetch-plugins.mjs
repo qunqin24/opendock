@@ -37,6 +37,7 @@ import { classify, ALL_CATEGORIES } from './lib/categories.mjs';
 import { computeScore, healthSignals, credibleStars } from './lib/score.mjs';
 import { BingTranslator } from './lib/translate.mjs';
 import { TranslationCache, translateDescriptions, formatStats } from './lib/descriptions.mjs';
+import { DESCRIPTION_LOCALES } from './lib/description-locales.mjs';
 import { findReadmeVariants, guessLang } from './lib/readme-langs.mjs';
 import { detectCompat, detectSurfaces, recentVersions } from './lib/compat.mjs';
 import { fetchNpmReadme } from './lib/npm-readme.mjs';
@@ -55,6 +56,8 @@ const OUT_FILE = path.join(SNAPSHOT_DIR, 'plugins.json');
 const README_DIR = path.join(SNAPSHOT_DIR, 'readme');
 // Changelog and community data, also per plugin and only read by detail pages.
 const DETAILS_DIR = path.join(SNAPSHOT_DIR, 'details');
+// <locale>.json: package name → description in that language (apps/web/lib/plugin-description.ts).
+const DESCRIPTIONS_DIR = path.join(SNAPSHOT_DIR, 'descriptions');
 const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
 const CURATED_FILE = path.join(DATA_DIR, 'curated.json');
 // Packages Jev judged not to be OpenCode plugins, kept in git for review.
@@ -695,6 +698,26 @@ async function main() {
     for (const p of kept) p.descriptionZh = result.get(p.name) ?? null;
     await cache.save({ force: true });
     log(`  ${formatStats(stats)}`);
+
+    // The other site languages, one file each. Same cache and the same
+    // translator, so once Bing stops answering the rest is cache-only.
+    await rm(DESCRIPTIONS_DIR, { recursive: true, force: true });
+    await mkdir(DESCRIPTIONS_DIR, { recursive: true });
+    const deadline = Date.now() + 20 * 60_000;
+    for (const [locale, target] of Object.entries(DESCRIPTION_LOCALES)) {
+      const r = await translateDescriptions(kept, {
+        translator,
+        cache,
+        target,
+        maxNew: translateMax,
+        budgetMs: Math.max(0, deadline - Date.now()),
+        log,
+      });
+      const map = Object.fromEntries(kept.map((p) => [p.name, r.result.get(p.name)]).filter(([, text]) => text));
+      await writeFile(path.join(DESCRIPTIONS_DIR, `${locale}.json`), JSON.stringify(map));
+      await cache.save({ force: true });
+      log(`  ${locale}: ${Object.keys(map).length} descriptions (${formatStats(r.stats)})`);
+    }
   } catch (err) {
     log(`  translation skipped: ${err?.message ?? err}`);
   }
