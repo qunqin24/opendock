@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build && node scripts/prepare-standalone.mjs",
-    "start": "HOSTNAME=0.0.0.0 node --env-file-if-exists=.env.local .next/standalone/apps/web/server.js",
+    "start": "node scripts/start.mjs",
     "typecheck": "tsc --noEmit",
     "admin:reset-password": "node --env-file-if-exists=.env.local scripts/reset-admin-password.ts"
   },

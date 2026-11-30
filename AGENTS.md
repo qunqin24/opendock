@@ -67,8 +67,11 @@ snapshot and admin/API routes return 503.
 - **Production** — `pnpm build` runs `next build` and then
   `apps/web/scripts/prepare-standalone.mjs`, which copies `.next/static`
   and `public/` into `.next/standalone/apps/web`; `pnpm start` runs that
-  server with `HOSTNAME=0.0.0.0` and loads `apps/web/.env.local` (the
-  standalone server does not read it by itself). Keep it that way: any other HOSTNAME
+  server through `apps/web/scripts/start.mjs`, which pins
+  `HOSTNAME=0.0.0.0`, loads `apps/web/.env.local` and sets
+  `OPENDOCK_REPO_DIR` to the checkout (the server chdirs into the
+  standalone folder, so relative paths would miss the snapshot, crawler
+  and migrations). Keep it that way: any other HOSTNAME
   (Docker sets the container id) makes next-intl's rewrites external and
   every English page redirects to itself. Do not run `next build` while
   `next dev` is running; it breaks the dev server's `.next` (reload loop).

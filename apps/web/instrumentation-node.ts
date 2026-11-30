@@ -6,8 +6,9 @@
 import path from 'node:path';
 import { runMigrations } from '@opendock/db';
 import { ensureAdmin } from './lib/auth/bootstrap';
+import { repoDir } from './lib/paths';
 
-const folder = process.env.OPENDOCK_MIGRATIONS_DIR ?? path.resolve(process.cwd(), '../../packages/db/drizzle');
+const folder = process.env.OPENDOCK_MIGRATIONS_DIR ?? path.join(repoDir(), 'packages/db/drizzle');
 try {
   await runMigrations(folder);
   await ensureAdmin();
