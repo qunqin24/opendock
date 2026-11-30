@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0](https://github.com/qunqin24/opendock/compare/v0.1.0...v0.2.0) (2026-11-30)
+
+
+### Features
+
+* **api:** review API with admin-managed keys ([391c1c9](https://github.com/qunqin24/opendock/commit/391c1c906ab89084823cd0a14f2a2824077104f2))
+* **seo:** structured data, share cards, category landing pages ([8908fab](https://github.com/qunqin24/opendock/commit/8908fab38331aed1b3c9821fe66b1ab2b07d37c9))
+* **web:** Umami analytics for the public pages ([deaf225](https://github.com/qunqin24/opendock/commit/deaf2255bedf574f14f92cf9bf89bec56d9e7162))
+
+
+### Bug Fixes
+
+* **admin:** say a GitHub token is needed before a refresh can run ([f20c662](https://github.com/qunqin24/opendock/commit/f20c662630e57972e41ad4d35a70e5dca06d419a))
+
+
+### Build and Deployment
+
+* **deps:** TypeScript 7, @hookform/resolvers 7 and minor updates ([699f0f7](https://github.com/qunqin24/opendock/commit/699f0f77c4e676cae43a96829aad67e57d142798))
+
 ## 0.1.0 (2026-11-30)
 
 First release of the Next.js site.
