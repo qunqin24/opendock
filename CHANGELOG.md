@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.2.0](https://github.com/qunqin24/opendock/compare/v0.1.0...v0.2.0) (2026-11-30)
+
+
+### Features
+
+* **api:** review API with admin-managed keys ([391c1c9](https://github.com/qunqin24/opendock/commit/391c1c906ab89084823cd0a14f2a2824077104f2))
+* **api:** review API with admin-managed keys for scripts and agents ([1bc324f](https://github.com/qunqin24/opendock/commit/1bc324f5154a12a6955ddf36e4a7142c5b40df39))
+* **seo:** structured data, share cards, category landing pages ([8908fab](https://github.com/qunqin24/opendock/commit/8908fab38331aed1b3c9821fe66b1ab2b07d37c9))
+* **seo:** structured data, share cards, category landing pages ([ca23790](https://github.com/qunqin24/opendock/commit/ca237909fc26888c05b4f8b9b1202275a4c6b7bd))
+* **web:** Umami analytics for the public pages ([deaf225](https://github.com/qunqin24/opendock/commit/deaf2255bedf574f14f92cf9bf89bec56d9e7162))
+* **web:** Umami analytics for the public pages, set in the admin ([13d5981](https://github.com/qunqin24/opendock/commit/13d598117ae18e683dcdf1c45a6fbad1a7ad5c66))
+
+
+### Bug Fixes
+
+* **admin:** say a GitHub token is needed before a refresh can run ([f20c662](https://github.com/qunqin24/opendock/commit/f20c662630e57972e41ad4d35a70e5dca06d419a))
+* **admin:** say a GitHub token is needed before a refresh can run ([6254913](https://github.com/qunqin24/opendock/commit/625491309bc2257a5790eb03dc22e675b833762c))
+
+
+### Build and Deployment
+
+* **deps:** bump TypeScript to 7, @hookform/resolvers to 7 and minor updates ([720c91f](https://github.com/qunqin24/opendock/commit/720c91fa0d51f3e88730442dcf4db32ec16b64d6))
+* **deps:** TypeScript 7, @hookform/resolvers 7 and minor updates ([699f0f7](https://github.com/qunqin24/opendock/commit/699f0f77c4e676cae43a96829aad67e57d142798))
+
 ## 0.1.0 (2026-11-30)
 
 First release of the Next.js site.
