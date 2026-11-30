@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@opendock/core": "workspace:*",
-    "@hookform/resolvers": "^5.2.2",
+    "@hookform/resolvers": "^7.0.9",
     "@opendock/db": "workspace:*",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-avatar": "^1.1.11",
