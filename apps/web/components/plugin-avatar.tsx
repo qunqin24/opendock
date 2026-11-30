@@ -69,51 +69,64 @@ export const categoryTone = (categoryId: string): CategoryTone => CATEGORY_TONES
 
 const avatarUrl = (url: string, size: number) => `${url}${url.includes('?') ? '&' : '?'}s=${size}`;
 
+/** sm: search results · md: lists and cards · lg: the plugin page header. */
+const SIZES = {
+  sm: { box: 'size-9', px: 36, radius: 'rounded-lg', badge: 'size-4 rounded-[5px]', badgeIcon: 'size-[10px]', tileIcon: 'size-[18px]' },
+  md: { box: 'size-10', px: 40, radius: 'rounded-lg', badge: 'size-[18px] rounded-md', badgeIcon: 'size-[11px]', tileIcon: 'size-5' },
+  lg: { box: 'size-16 sm:size-[72px]', px: 72, radius: 'rounded-2xl', badge: 'size-6 rounded-lg', badgeIcon: 'size-3.5', tileIcon: 'size-8' },
+} as const;
+
 /**
- * Plugin visual mark: GitHub owner avatar with a tiny tinted category badge,
- * falling back to a soft tinted category tile when no avatar is available.
+ * Plugin visual mark, used everywhere a plugin is listed: GitHub owner
+ * avatar with a tiny tinted category badge, falling back to a soft tinted
+ * category tile when no avatar is available. `ringClass` matches the badge's
+ * outline to the background it sits on.
  */
 export function PluginAvatar({
   avatar,
   categoryId,
   categoryIcon,
   title,
+  size = 'md',
   ringClass = 'ring-[var(--card)] group-hover:ring-[var(--card-hover)]',
 }: {
   avatar: string | null;
   categoryId: string;
   categoryIcon?: string;
   title?: string;
+  size?: keyof typeof SIZES;
   ringClass?: string;
 }) {
   const tone = categoryTone(categoryId);
   const icon = categoryIcon ?? 'package';
+  const s = SIZES[size];
 
   if (avatar) {
     return (
-      <span className="relative size-10 shrink-0" title={title}>
+      <span className={`relative shrink-0 ${s.box}`} title={title}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={avatarUrl(avatar, 80)}
+          src={avatarUrl(avatar, s.px * 2)}
           alt=""
-          width={40}
-          height={40}
-          loading="lazy"
+          width={s.px}
+          height={s.px}
+          // The page header's mark is above the fold.
+          loading={size === 'lg' ? 'eager' : 'lazy'}
           decoding="async"
-          className="size-10 rounded-lg bg-[var(--pill)] object-cover ring-1 ring-black/8 dark:ring-white/10"
+          className={`${s.box} ${s.radius} bg-[var(--pill)] object-cover ring-1 ring-black/8 dark:ring-white/10`}
         />
         <span
-          className={`absolute -right-1 -bottom-1 grid size-[18px] place-items-center rounded-md ring-2 transition-colors ${ringClass} ${tone.badge}`}
+          className={`absolute -right-1 -bottom-1 grid place-items-center ring-2 transition-colors ${s.badge} ${ringClass} ${tone.badge}`}
         >
-          <CatIcon name={icon} className="size-[11px]" />
+          <CatIcon name={icon} className={s.badgeIcon} />
         </span>
       </span>
     );
   }
 
   return (
-    <span className={`grid size-10 shrink-0 place-items-center rounded-lg ring-1 ring-inset ${tone.tile}`} title={title}>
-      <CatIcon name={icon} className="size-5" />
+    <span className={`grid shrink-0 place-items-center ring-1 ring-inset ${s.box} ${s.radius} ${tone.tile}`} title={title}>
+      <CatIcon name={icon} className={s.tileIcon} />
     </span>
   );
 }

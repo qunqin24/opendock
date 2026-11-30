@@ -3,13 +3,13 @@
 import { Search, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
-import { CatIcon } from '@/components/icons';
 import { useRouter } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import type { PluginCard } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
+import { PluginAvatar } from '@/components/plugin-avatar';
 
-type Result = PluginCard & { title: string; owner: string | null; categoryLabel: string | null; categoryIcon: string };
+type Result = PluginCard & { title: string; owner: string | null; ownerAvatar: string | null; categoryLabel: string | null; categoryIcon: string };
 
 interface Answer {
   q: string;
@@ -168,9 +168,14 @@ export function SiteSearch({ total }: { total: number }) {
                 onClick={() => go(i)}
                 className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 ${i === active ? 'bg-[var(--card-hover)]' : ''}`}
               >
-                <span className="tile grid size-9 shrink-0 place-items-center rounded-lg">
-                  <CatIcon name={r.categoryIcon} className="size-[18px]" />
-                </span>
+                <PluginAvatar
+                  avatar={r.ownerAvatar}
+                  categoryId={r.category}
+                  categoryIcon={r.categoryIcon}
+                  title={r.categoryLabel ?? undefined}
+                  size="sm"
+                  ringClass={i === active ? 'ring-[var(--card-hover)]' : 'ring-[var(--card)]'}
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium">{r.title || r.name}</span>
                   <span className="block truncate text-[13px] text-[var(--muted)]">{r.owner ?? r.name}</span>

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, LayoutGrid, List, Monitor, SlidersHorizontal, X } from 'lucide-react';
+import { LayoutGrid, List, Monitor, SlidersHorizontal, X } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CatIcon, HealthMark } from '@/components/icons';
@@ -12,6 +12,7 @@ import { formatNumber } from '@/lib/format';
 import { categoryLabel } from '@/lib/localize';
 import { alternates } from '@/lib/seo';
 import { syncOverrides } from '@/lib/overrides';
+import { Pager } from '@/components/pager';
 
 const PAGE_SIZE = 30;
 const SORT_IDS: SortKey[] = ['score', 'downloads', 'trending', 'updated'];
@@ -236,25 +237,7 @@ export default async function PluginsPage({ params, searchParams }: Props) {
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{slice.map((p) => <PluginCard key={p.name} p={p} />)}</ul>
         )}
 
-        {pages > 1 && (
-          <nav aria-label={t('pages')} className="mt-10 flex items-center justify-between text-[14px]">
-            {page > 1 ? (
-              <Link href={href({ page: String(page - 1) })} className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 hover:bg-[var(--pill)]">
-                <ChevronLeft aria-hidden className="size-4" strokeWidth={1.75} /> {t('previous')}
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="font-[family-name:var(--font-site-mono)] text-[13px] text-[var(--faint)]">{t('page', { page: String(page), pages: String(pages) })}</span>
-            {page < pages ? (
-              <Link href={href({ page: String(page + 1) })} className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 hover:bg-[var(--pill)]">
-                {t('next')} <ChevronRight aria-hidden className="size-4" strokeWidth={1.75} />
-              </Link>
-            ) : (
-              <span />
-            )}
-          </nav>
-        )}
+        <Pager page={page} pages={pages} href={(n) => href({ page: String(n) })} />
       </div>
     </div>
   );
