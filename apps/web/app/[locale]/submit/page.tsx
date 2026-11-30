@@ -7,7 +7,7 @@ import type { Locale } from '@/i18n/routing';
 import { getCategories, getPlugin } from '@/lib/data';
 import { categoryLabel } from '@/lib/localize';
 import { syncOverrides } from '@/lib/overrides';
-import { alternates } from '@/lib/seo';
+import { pageMetadata } from '@/lib/seo';
 
 /**
  * The one page for plugin authors: get a package listed (default) or move a
@@ -28,7 +28,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { locale } = await params;
   const tab = tabOf((await searchParams).type);
   const t = await getTranslations({ locale, namespace: NAMESPACE[tab] });
-  return { title: t('metaTitle'), description: t('metaDescription'), alternates: alternates(locale, '/submit') };
+  return pageMetadata({ locale, path: '/submit', title: t('metaTitle'), description: t('metaDescription') });
 }
 
 export default async function SubmitPage({ params, searchParams }: Props) {

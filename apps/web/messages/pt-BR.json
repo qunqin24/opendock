@@ -102,7 +102,7 @@
     }
   },
   "list": {
-    "metaTitle": "Plugins",
+    "metaTitle": "Todos os plugins do OpenCode",
     "title": "Plugins",
     "searchTitle": "Resultados da busca",
     "results": "{count, plural, one {# resultado} other {# resultados}}",
@@ -138,7 +138,8 @@
     "submitLink": "Faltou um plugin? Envie-o",
     "emptySubmit": "Se o plugin é seu e ainda não está na lista, envie-o.",
     "submitCta": "Enviar um plugin",
-    "worksOnDesktop": "OpenCode Desktop"
+    "worksOnDesktop": "OpenCode Desktop",
+    "categoryMetaTitle": "Plugins de {category} para OpenCode"
   },
   "plugin": {
     "downloadsAMonth": "{count} downloads por mês",
@@ -218,7 +219,9 @@
       "report": "Informar dados incorretos"
     },
     "wrongCategory": "Categoria errada?",
-    "republish": "Republicado por {publisher} a partir do mesmo repositório que <original></original>. As estrelas ficam com o original."
+    "republish": "Republicado por {publisher} a partir do mesmo repositório que <original></original>. As estrelas ficam com o original.",
+    "metaTitle": "{title} — plugin do OpenCode",
+    "metaDescription": "{title} é um plugin do OpenCode. Veja os downloads, a manutenção e como instalar."
   },
   "actions": {
     "copy": "Copiar comando de instalação",

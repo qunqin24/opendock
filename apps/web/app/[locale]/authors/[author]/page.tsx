@@ -10,7 +10,8 @@ import { getCategory } from '@/lib/data';
 import { formatCount, formatNumber } from '@/lib/format';
 import { categoryLabel } from '@/lib/localize';
 import { pluginDescription } from '@/lib/plugin-description';
-import { alternates } from '@/lib/seo';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 import { syncOverrides } from '@/lib/overrides';
 import { Pager } from '@/components/pager';
 import { PluginAvatar } from '@/components/plugin-avatar';
@@ -28,11 +29,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a = getAuthor(decodeURIComponent(author));
   if (!a) return {};
   const t = await getTranslations({ locale, namespace: 'author' });
-  return {
+  return pageMetadata({
+    locale,
+    path: `/authors/${a.key}`,
     title: a.profile?.name ?? a.login,
     description: a.profile?.bio ?? t('metaDescription', { count: a.plugins.length, login: a.login }),
-    alternates: alternates(locale, `/authors/${a.key}`),
-  };
+    type: 'profile',
+    ...(a.avatar ? { image: `${a.avatar}${a.avatar.includes('?') ? '&' : '?'}s=400` } : {}),
+  });
 }
 
 export default async function AuthorPage({ params, searchParams }: Props) {
@@ -69,6 +73,21 @@ export default async function AuthorPage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl px-5 pt-12 sm:px-6 sm:pt-20">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'ProfilePage',
+          url: absoluteUrl(locale, `/authors/${a.key}`),
+          mainEntity: {
+            '@type': profile?.type === 'org' ? 'Organization' : 'Person',
+            name: profile?.name ?? a.login,
+            alternateName: a.login,
+            ...(profile?.bio ? { description: profile.bio } : {}),
+            ...(a.avatar ? { image: a.avatar } : {}),
+            sameAs: links.map((l) => l.href),
+          },
+        }}
+      />
       <div className="grid gap-8 md:grid-cols-[8rem_minmax(0,1fr)_14rem] md:gap-12">
         <div>
           {a.avatar ? (

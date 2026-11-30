@@ -102,7 +102,7 @@
     }
   },
   "list": {
-    "metaTitle": "プラグイン",
+    "metaTitle": "OpenCode プラグイン一覧",
     "title": "プラグイン",
     "searchTitle": "検索結果",
     "results": "{count, plural, other {# 件}}",
@@ -138,7 +138,8 @@
     "submitLink": "プラグインが見つかりませんか？登録する",
     "emptySubmit": "ご自身のプラグインでまだ掲載されていない場合は、登録してください。",
     "submitCta": "プラグインを登録",
-    "worksOnDesktop": "OpenCode Desktop"
+    "worksOnDesktop": "OpenCode Desktop",
+    "categoryMetaTitle": "OpenCode の{category}プラグイン"
   },
   "plugin": {
     "downloadsAMonth": "月間ダウンロード {count}",
@@ -218,7 +219,9 @@
       "report": "データの誤りを報告"
     },
     "wrongCategory": "カテゴリが違いますか？",
-    "republish": "{publisher} が <original></original> と同じリポジトリから再公開したものです。スターは元のパッケージに帰属します。"
+    "republish": "{publisher} が <original></original> と同じリポジトリから再公開したものです。スターは元のパッケージに帰属します。",
+    "metaTitle": "{title} — OpenCode プラグイン",
+    "metaDescription": "{title} は OpenCode のプラグインです。ダウンロード数、メンテナンス状況、インストール方法を確認できます。"
   },
   "actions": {
     "copy": "インストールコマンドをコピー",

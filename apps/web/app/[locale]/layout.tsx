@@ -14,7 +14,8 @@ import { LANG_TAG, routing, type Locale } from '@/i18n/routing';
 import { umamiScript } from '@/lib/analytics';
 import { getMeta } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
-import { alternates } from '@/lib/seo';
+import { absoluteUrl, alternates, SITE } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
 import '../globals.css';
 import './site.css';
 import { syncOverrides } from '@/lib/overrides';
@@ -59,6 +60,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   const t = await getTranslations('footer');
   const nav = await getTranslations('nav');
   const meta = getMeta();
+  const siteMeta = await getTranslations('meta');
   const umami = await umamiScript();
 
   // Internal links go through the locale-aware Link; outside links are plain anchors.
@@ -147,6 +149,31 @@ export default async function LocaleLayout({ children, params }: Props) {
             </footer>
           </div>
         </NextIntlClientProvider>
+        <JsonLd
+          data={[
+            {
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              name: 'OpenDock',
+              url: absoluteUrl(locale, '/'),
+              inLanguage: LANG_TAG[locale],
+              description: siteMeta('description'),
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: { '@type': 'EntryPoint', urlTemplate: `${absoluteUrl(locale, '/plugins')}?q={search_term_string}` },
+                'query-input': 'required name=search_term_string',
+              },
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Organization',
+              name: 'OpenDock',
+              url: SITE,
+              logo: `${SITE}/icon.svg`,
+              sameAs: [REPO],
+            },
+          ]}
+        />
         {umami && (
           <Script
             src={umami.src}

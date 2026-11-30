@@ -102,7 +102,7 @@
     }
   },
   "list": {
-    "metaTitle": "插件",
+    "metaTitle": "全部 OpenCode 插件",
     "title": "插件",
     "searchTitle": "搜索结果",
     "results": "{count, number} 个结果",
@@ -138,7 +138,8 @@
     "submitLink": "没找到你的插件？提交收录",
     "emptySubmit": "如果这是你的插件、还没被收录，可以直接提交。",
     "submitCta": "提交插件",
-    "worksOnDesktop": "OpenCode 桌面版"
+    "worksOnDesktop": "OpenCode 桌面版",
+    "categoryMetaTitle": "OpenCode {category}插件"
   },
   "plugin": {
     "downloadsAMonth": "月下载 {count}",
@@ -218,7 +219,9 @@
       "report": "报告数据错误"
     },
     "wrongCategory": "分类不对？",
-    "republish": "这是 {publisher} 用同一个源码仓库重新发布的版本，原包是 <original></original>。星标只计入原包。"
+    "republish": "这是 {publisher} 用同一个源码仓库重新发布的版本，原包是 <original></original>。星标只计入原包。",
+    "metaTitle": "{title} — OpenCode 插件",
+    "metaDescription": "{title} 是一个 OpenCode 插件。在这里查看它的下载量、维护情况和安装方法。"
   },
   "actions": {
     "copy": "复制安装命令",

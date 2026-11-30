@@ -9,10 +9,10 @@ import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { dataVersion, getCategories, getCategory, getPlugins, isDesktop, searchPluginsDetailed, type CompatFilter, type SortKey } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
-import { categoryLabel } from '@/lib/localize';
-import { alternates } from '@/lib/seo';
+import { categoryDescription, categoryLabel } from '@/lib/localize';
 import { syncOverrides } from '@/lib/overrides';
 import { Pager } from '@/components/pager';
+import { pageMetadata } from '@/lib/seo';
 
 const PAGE_SIZE = 30;
 const SORT_IDS: SortKey[] = ['score', 'downloads', 'trending', 'updated'];
@@ -22,10 +22,27 @@ type Search = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<Search> };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+/**
+ * One indexable page per category (`/plugins?category=memory`, its own title
+ * and description); every other filter, sort or page points back to it or
+ * to /plugins. Search results are not indexed.
+ */
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
+  const sp = await searchParams;
   const t = await getTranslations({ locale, namespace: 'list' });
-  return { title: t('metaTitle'), alternates: alternates(locale, '/plugins') };
+  const meta = await getTranslations({ locale, namespace: 'meta' });
+  const c = one(sp.category) ? getCategory(one(sp.category)!) : undefined;
+  if (one(sp.q)) return pageMetadata({ locale, path: '/plugins', title: t('searchTitle'), noindex: true });
+  if (c) {
+    return pageMetadata({
+      locale,
+      path: `/plugins?category=${c.id}`,
+      title: t('categoryMetaTitle', { category: categoryLabel(c, locale) }),
+      description: categoryDescription(c, locale),
+    });
+  }
+  return pageMetadata({ locale, path: '/plugins', title: t('metaTitle'), description: meta('description') });
 }
 
 // Recounted whenever the data changes (a refresh, an admin override).

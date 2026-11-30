@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { getAuthorKeys } from '@/lib/authors';
-import { getMeta, getPlugins } from '@/lib/data';
+import { getCategories, getMeta, getPlugins } from '@/lib/data';
 import { syncOverrides } from '@/lib/overrides';
 import { languageAlternates } from '@/lib/seo';
 
-const SITE = 'https://www.opendock.net';
+import { SITE } from '@/lib/seo';
 
 /** Every public page in every language, with hreflang alternates. Rebuilt on each request so new plugins show up. */
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     alternates: { languages: languageAlternates(path, SITE) },
   });
   const pages = ['/', '/plugins', '/about', '/submit'].map((p) => entry(p, generated, p === '/' ? 1 : 0.8));
+  // Category pages are the only filtered lists meant to be indexed (see plugins/page.tsx).
+  const categories = getCategories().filter((c) => c.count > 0).map((c) => entry(`/plugins?category=${c.id}`, generated, 0.7));
   const plugins = getPlugins().map((p) => entry(`/plugins/${p.slug}`, p.pushedAt ? new Date(p.pushedAt) : generated, 0.6));
   const authors = getAuthorKeys().map((key) => entry(`/authors/${key}`, generated, 0.4));
-  return [...pages, ...plugins, ...authors];
+  return [...pages, ...categories, ...plugins, ...authors];
 }
