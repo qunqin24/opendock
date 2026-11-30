@@ -14,7 +14,8 @@
     "refresh": "数据刷新",
     "audit": "操作记录",
     "about": "关于与更新",
-    "apiKeys": "API 密钥"
+    "apiKeys": "API 密钥",
+    "analytics": "统计分析"
   },
   "common": {
     "appName": "OpenDock 管理后台",
@@ -91,7 +92,11 @@
       "githubTokenMissing": "请先设置 GitHub token。",
       "apiKeyName": "请给密钥起个名字。",
       "noSuchApiKey": "这个密钥不存在。",
-      "apiKeyScope": "未知的权限范围。"
+      "apiKeyScope": "未知的权限范围。",
+      "analyticsUrl": "脚本地址无效。",
+      "analyticsHttps": "脚本地址必须使用 https。",
+      "analyticsId": "网站 ID 必须是 Umami 显示的那个 UUID。",
+      "analyticsDomains": "域名请用逗号分隔，只填主机名。"
     }
   },
   "nav": {
@@ -379,7 +384,8 @@
       "account": "账户",
       "appearance": "外观",
       "about": "关于与更新",
-      "apiKeys": "API 密钥"
+      "apiKeys": "API 密钥",
+      "analytics": "统计分析"
     },
     "navPlaceholder": "设置",
     "account": {
@@ -470,6 +476,24 @@
       "revoked": "已撤销“{name}”。",
       "revokedBadge": "已撤销",
       "revokedCount": "已撤销 {count} 个"
+    },
+    "analytics": {
+      "title": "统计分析",
+      "description": "用你的 Umami 统计公开站点的访问量。后台页面不会被统计。",
+      "status": "状态：",
+      "on": "已开启",
+      "off": "未开启",
+      "snippet": "跟踪代码",
+      "snippetHint": "把 Umami 里的跟踪代码整段粘贴进来（设置 → 网站 → 编辑 → 跟踪代码），会自动读出脚本地址和网站 ID。",
+      "scriptUrl": "脚本地址",
+      "websiteId": "网站 ID",
+      "domains": "只统计这些域名",
+      "domainsHint": "多个用逗号分隔，例如 www.opendock.net。这样本地开发和预览环境不会算进去。留空表示所有域名都统计。",
+      "events": "另外会作为 Umami 事件上报：install-copy（附 method）、language-switch（附 to）、plugin-submit、category-request。",
+      "save": "保存",
+      "turnOff": "关闭统计",
+      "saved": "已保存，公开页面几分钟内会加载统计脚本。",
+      "turnedOff": "已关闭统计。"
     }
   },
   "config": {

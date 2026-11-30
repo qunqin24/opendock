@@ -46,6 +46,8 @@ export function PluginActions({ command, where, links }: Props) {
       <button
         type="button"
         onClick={copy}
+        data-umami-event="install-copy"
+        data-umami-event-method="header"
         className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--fg)] px-5 text-[15px] font-medium text-[var(--bg)] transition-opacity hover:opacity-85"
       >
         {state === 'copied' ? <Check aria-hidden strokeWidth={2} className="size-4" /> : <Copy aria-hidden strokeWidth={1.75} className="size-4" />}

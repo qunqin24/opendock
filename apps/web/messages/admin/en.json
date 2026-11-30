@@ -14,7 +14,8 @@
     "refresh": "Data refresh",
     "audit": "Audit log",
     "about": "About & updates",
-    "apiKeys": "API keys"
+    "apiKeys": "API keys",
+    "analytics": "Analytics"
   },
   "common": {
     "appName": "OpenDock Admin",
@@ -91,7 +92,11 @@
       "githubTokenMissing": "Set a GitHub token first.",
       "apiKeyName": "Give the key a name.",
       "noSuchApiKey": "This key does not exist.",
-      "apiKeyScope": "Unknown scope."
+      "apiKeyScope": "Unknown scope.",
+      "analyticsUrl": "The script URL is not valid.",
+      "analyticsHttps": "The script URL must use https.",
+      "analyticsId": "The website ID must be the UUID Umami shows.",
+      "analyticsDomains": "Domains must be host names separated by commas."
     }
   },
   "nav": {
@@ -379,7 +384,8 @@
       "account": "Account",
       "appearance": "Appearance",
       "about": "About & updates",
-      "apiKeys": "API keys"
+      "apiKeys": "API keys",
+      "analytics": "Analytics"
     },
     "navPlaceholder": "Settings",
     "account": {
@@ -470,6 +476,24 @@
       "revoked": "Revoked “{name}”.",
       "revokedBadge": "Revoked",
       "revokedCount": "{count} revoked"
+    },
+    "analytics": {
+      "title": "Analytics",
+      "description": "Count visits to the public site with your Umami. The admin is never tracked.",
+      "status": "Status:",
+      "on": "On",
+      "off": "Off",
+      "snippet": "Tracking code",
+      "snippetHint": "Paste the code from Umami (Settings → Websites → Edit → Tracking code). The URL and website ID are read from it.",
+      "scriptUrl": "Script URL",
+      "websiteId": "Website ID",
+      "domains": "Only count these domains",
+      "domainsHint": "Comma-separated, e.g. www.opendock.net. Keeps local development and previews out of the numbers. Empty = every domain.",
+      "events": "Also sent as Umami events: install-copy (with method), language-switch (with to), plugin-submit and category-request.",
+      "save": "Save",
+      "turnOff": "Turn off",
+      "saved": "Saved. Public pages load the script within a few minutes.",
+      "turnedOff": "Analytics is off."
     }
   },
   "config": {

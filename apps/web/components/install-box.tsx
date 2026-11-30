@@ -42,6 +42,8 @@ export function InstallBox({ options, note, title }: { options: InstallOption[];
     <button
       type="button"
       onClick={onCopy}
+      data-umami-event="install-copy"
+      data-umami-event-method={option.id}
       className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[12px] transition-colors ${
         copy === 'copied'
           ? 'bg-[var(--fg)] font-medium text-[var(--bg)]'

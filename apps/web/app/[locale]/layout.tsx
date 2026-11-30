@@ -3,6 +3,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Geist_Mono, Inter } from 'next/font/google';
 import { notFound } from 'next/navigation';
+import Script from 'next/script';
 import { BackToTop } from '@/components/back-to-top';
 import { ScrollRestore } from '@/components/scroll-restore';
 import { LocaleSwitch } from '@/components/locale-switch';
@@ -10,6 +11,7 @@ import { Logo } from '@/components/logo';
 import { SiteSearch } from '@/components/site-search';
 import { Link } from '@/i18n/navigation';
 import { LANG_TAG, routing, type Locale } from '@/i18n/routing';
+import { umamiScript } from '@/lib/analytics';
 import { getMeta } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
 import { alternates } from '@/lib/seo';
@@ -57,6 +59,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   const t = await getTranslations('footer');
   const nav = await getTranslations('nav');
   const meta = getMeta();
+  const umami = await umamiScript();
 
   // Internal links go through the locale-aware Link; outside links are plain anchors.
   const footer = [
@@ -144,6 +147,14 @@ export default async function LocaleLayout({ children, params }: Props) {
             </footer>
           </div>
         </NextIntlClientProvider>
+        {umami && (
+          <Script
+            src={umami.src}
+            data-website-id={umami.websiteId}
+            {...(umami.domains ? { 'data-domains': umami.domains } : {})}
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   );
