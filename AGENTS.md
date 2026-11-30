@@ -74,7 +74,8 @@ snapshot and admin/API routes return 503.
   `lib/submissions.ts`; every Jev call is logged to `jev_log`.
 - **External API** — `/api/v1` (`app/api/v1/`), for scripts and agents:
   the review queues (`/api/v1/review/{plugins,categories,excluded,submissions,category-requests}`)
-  and their decisions, described at `/api/v1/openapi.json`. Callers send
+  and their decisions, described at `/api/v1/openapi.json` and in
+  `docs/review-api.md` (+ `.zh-CN.md`; update them with the routes). Callers send
   `Authorization: Bearer odk_…`; admins create and revoke keys in
   `/admin/settings/api-keys` (`lib/api-keys.ts`, table `api_keys`, only the
   SHA-256 is stored). Actions run as the key's creator and the audit log

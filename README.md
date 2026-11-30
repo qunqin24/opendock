@@ -132,7 +132,7 @@ The admin shows the running version under **Settings → About & updates** and c
 
 ### Review API
 
-Hand the review queue to a script or your own agent: create a key under **Settings → API keys** in the admin, then call `/api/v1/review/...` with `Authorization: Bearer odk_…`. The endpoints are described at `/api/v1/openapi.json`. Decisions take effect right away and the audit log records which key made them.
+Hand the review queue to a script or your own agent: create a key under **Settings → API keys** in the admin, then call `/api/v1/review/...` with `Authorization: Bearer odk_…`. Decisions take effect right away and the audit log records which key made them. See the **[Review API guide](docs/review-api.md)** for every endpoint, examples and notes for agents; `/api/v1/openapi.json` has the same in OpenAPI form.
 
 ## Known limitations
 

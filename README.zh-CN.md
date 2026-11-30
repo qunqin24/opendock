@@ -132,7 +132,7 @@ docker compose logs web   # 首次启动会在日志里打印一次管理员密�
 
 ### 复审接口
 
-可以把复审交给脚本或你自己的 Agent：在后台 **设置 → API 密钥** 生成一个密钥，然后带上 `Authorization: Bearer odk_…` 调用 `/api/v1/review/...`。接口说明见 `/api/v1/openapi.json`。决定会立即生效，操作记录里会写明是哪个密钥做的。
+可以把复审交给脚本或你自己的 Agent：在后台 **设置 → API 密钥** 生成一个密钥，然后带上 `Authorization: Bearer odk_…` 调用 `/api/v1/review/...`。决定会立即生效，操作记录里会写明是哪个密钥做的。每个接口的用法、示例和给 Agent 的建议见 **[复审接口文档](docs/review-api.zh-CN.md)**；`/api/v1/openapi.json` 是同样内容的 OpenAPI 版本。
 
 ## 已知限制
 
