@@ -132,7 +132,8 @@ function summary(p: Plugin, l: Lang, origin: string) {
     title: p.title || p.name,
     description: pluginDescription(p, l),
     category: c ? { id: c.id, name: categoryLabel(c, l) } : { id: p.category, name: p.category },
-    downloadsMonth: p.downloadsMonth,
+    // null when npm's count could not be fetched, rather than a misleading 0.
+    downloadsMonth: p.downloadsMonthUnknown ? null : p.downloadsMonth,
     stars: p.starsCredited,
     opencode: p.opencode ?? 'unknown',
     // Adds its own UI to OpenCode Desktop (exports ./gui-experimental).

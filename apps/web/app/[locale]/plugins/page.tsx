@@ -233,7 +233,7 @@ export default async function PluginsPage({ params, searchParams }: Props) {
         ) : view === 'list' ? (
           <ul className="mt-4">{slice.map((p) => <PluginListItem key={p.name} p={p} />)}</ul>
         ) : (
-          <ul className="mt-6 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">{slice.map((p) => <PluginCard key={p.name} p={p} />)}</ul>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{slice.map((p) => <PluginCard key={p.name} p={p} />)}</ul>
         )}
 
         {pages > 1 && (

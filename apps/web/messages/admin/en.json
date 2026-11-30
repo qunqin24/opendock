@@ -11,7 +11,8 @@
     "jev": "Auto-classify",
     "review": "Review",
     "jevLog": "Jev log",
-    "refresh": "Data refresh"
+    "refresh": "Data refresh",
+    "audit": "Audit log"
   },
   "common": {
     "appName": "OpenDock Admin",
@@ -83,11 +84,17 @@
       "refreshNotRunning": "No refresh is running.",
       "refreshHour": "The hour must be from 0 to 23.",
       "refreshMinute": "The minute must be from 0 to 59.",
-      "githubTokenInvalid": "The GitHub token does not look valid."
+      "githubTokenInvalid": "The GitHub token does not look valid.",
+      "noSuchRefreshRun": "No such refresh run."
     }
   },
   "nav": {
     "group": "Admin",
+    "groups": {
+      "operations": "Operations",
+      "automation": "Data & automation",
+      "system": "System"
+    },
     "overview": "Overview",
     "plugins": "Plugins",
     "installs": "Installs",
@@ -100,7 +107,8 @@
     "jev": "Auto-classify",
     "review": "Review",
     "jevLog": "Jev log",
-    "refresh": "Data refresh"
+    "refresh": "Data refresh",
+    "audit": "Audit log"
   },
   "header": {
     "search": "Search",
@@ -138,6 +146,28 @@
   "dashboard": {
     "title": "Overview",
     "refreshed": "Data refreshed {when}",
+    "hub": {
+      "actionNeeded": "Action needed",
+      "running": "Running",
+      "community": {
+        "title": "Community queue",
+        "hint": "{submissions} submissions · {requests} category requests"
+      },
+      "jevReview": {
+        "title": "Jev review",
+        "hint": "{plugin} plugin checks · {category} categories"
+      },
+      "refresh": {
+        "title": "Data refresh",
+        "never": "Never run",
+        "hint": "Latest {when}",
+        "neverHint": "Has not run on this server yet"
+      },
+      "jevCoverage": {
+        "title": "Jev coverage",
+        "hint": "{current} / {total} analysed"
+      }
+    },
     "stats": {
       "plugins": "Plugins",
       "downloads": "Downloads / month",
@@ -186,6 +216,16 @@
     "category": "Category",
     "health": "Health",
     "overriddenOnly": "Overridden only",
+    "views": {
+      "all": "All",
+      "featured": "Featured",
+      "blocked": "Blocked",
+      "overridden": "Overridden"
+    },
+    "compat": "Compatibility",
+    "allCompat": "All versions",
+    "source": "Category source",
+    "allSources": "All sources",
     "sortBy": "Sort by",
     "sortLabel": "Sort: {option}",
     "sort": {
@@ -271,12 +311,28 @@
     "goTo": "Go to page {page}"
   },
   "override": {
+    "snapshot": {
+      "downloads": "Downloads/mo",
+      "stars": "Stars",
+      "compat": "Compat",
+      "source": "Source: {source}",
+      "pluginP": "Plugin {pct}%",
+      "jevCategory": "Jev pick: {category} ({pct}%)",
+      "publicPage": "Public page"
+    },
     "category": "Category",
     "useData": "Use data",
     "forceOn": "Force on",
     "forceOff": "Force off",
     "featured": "Featured",
     "blocked": "Blocked (hidden on the public site)",
+    "isPlugin": "OpenCode plugin check",
+    "isPluginData": "Let Jev decide",
+    "isPluginYes": "Confirm as plugin",
+    "isPluginNo": "Not a plugin (hide)",
+    "titleOverride": "Title override",
+    "descriptionZh": "Chinese description override",
+    "originalEn": "Original English: {text}",
     "note": "Note",
     "notePlaceholder": "Why this override exists",
     "lastUpdated": "Last updated {when} by {by}.",
@@ -328,7 +384,15 @@
       "confirmRequired": "Please confirm the new password.",
       "mismatch": "Passwords do not match.",
       "submit": "Update password",
-      "updated": "Password updated."
+      "updated": "Password updated.",
+      "sessions": {
+        "title": "Active sessions",
+        "description": "Where this admin account is currently signed in.",
+        "revokeOthers": "Sign out other sessions",
+        "revoked": "Signed out {count} other sessions.",
+        "current": "This device",
+        "meta": "Signed in {created} · expires {expires}"
+      }
     },
     "appearance": {
       "title": "Appearance",
@@ -393,6 +457,10 @@
   "jev": {
     "title": "Auto-classify",
     "description": "Jev decides each package's category and whether it is an OpenCode plugin at all. Answers it is unsure about go to review.",
+    "tabs": {
+      "overview": "Run & settings",
+      "log": "Call log"
+    },
     "run": {
       "title": "Run",
       "description": "Runs on the server; you can leave this page. Each package is asked once per published version.",
@@ -458,6 +526,23 @@
   "review": {
     "title": "Review",
     "description": "Decide what Jev could not. A decision applies to the site right away and takes the plugin out of the queue.",
+    "groups": {
+      "community": "Community",
+      "jev": "Jev queues"
+    },
+    "bulk": {
+      "selectAll": "Select all on page",
+      "selectPage": "Select all on this page",
+      "selectOne": "Select {name}",
+      "selected": "{count} selected",
+      "isPlugin": "Confirm as plugin",
+      "notPlugin": "Mark not a plugin",
+      "restore": "Restore as plugin",
+      "confirmExcluded": "Keep hidden",
+      "clear": "Clear",
+      "doneConfirm": "Confirmed {count} packages as plugins.",
+      "doneExclude": "Marked {count} packages as not plugins."
+    },
     "tabs": {
       "plugin": "Plugin?",
       "category": "Category",
@@ -680,7 +765,36 @@
       "plugins": "Plugins",
       "changes": "Added / removed",
       "duration": "Duration",
-      "error": "Error"
+      "error": "Error",
+      "log": "Log",
+      "viewLog": "View log"
+    },
+    "logFilter": {
+      "all": "All",
+      "errors": "Warnings & errors",
+      "noMatches": "No warnings or errors matched in this log."
     }
+  },
+  "audit": {
+    "title": "Audit log",
+    "description": "Timeline of manual overrides, review decisions, and automated actions.",
+    "filters": {
+      "action": "Action",
+      "allActions": "All actions",
+      "search": "Search target or action..."
+    },
+    "total": "{count} entries",
+    "empty": "No audit entries match.",
+    "system": "System / Jev",
+    "columns": {
+      "time": "When",
+      "actor": "Actor",
+      "action": "Action",
+      "target": "Target",
+      "detail": "Detail"
+    },
+    "page": "Page {page} of {total}",
+    "prev": "Previous",
+    "next": "Next"
   }
 }

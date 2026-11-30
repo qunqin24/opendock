@@ -1,7 +1,7 @@
 import { auditLog, getDb, pluginOverrides, pluginSubmissions } from '@opendock/db';
 import { askJev, jevCategory, pluginVerdict, type JevAnswer, type JevTrace } from '@opendock/core/jev';
 import { fetchNpmReadme } from '@opendock/core/npm-readme';
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, sql } from 'drizzle-orm';
 import { getAnyPlugin, getCategories, getCategory, getPlugin, type Compat, type Plugin } from './data';
 import { jevLogRow, writeJevLog } from './jev/log';
 import { loadJevSettings } from './jev/settings';
@@ -256,16 +256,22 @@ export async function acceptedSubmissions() {
 
 const pending = sql`${pluginSubmissions.status} in ('review', 'error')`;
 
-export async function countPendingSubmissions(): Promise<number> {
-  const [row] = await getDb().select({ n: sql<number>`count(*)::int` }).from(pluginSubmissions).where(pending);
+const pendingWhere = (q?: string) => {
+  const term = q?.trim();
+  if (!term) return pending;
+  return and(pending, ilike(pluginSubmissions.packageName, `%${term}%`));
+};
+
+export async function countPendingSubmissions(q?: string): Promise<number> {
+  const [row] = await getDb().select({ n: sql<number>`count(*)::int` }).from(pluginSubmissions).where(pendingWhere(q));
   return row?.n ?? 0;
 }
 
-export async function listPendingSubmissions(page: number, pageSize: number) {
+export async function listPendingSubmissions(page: number, pageSize: number, q?: string) {
   const rows = await getDb()
     .select()
     .from(pluginSubmissions)
-    .where(pending)
+    .where(pendingWhere(q))
     .orderBy(pluginSubmissions.createdAt)
     .limit(pageSize)
     .offset((page - 1) * pageSize);

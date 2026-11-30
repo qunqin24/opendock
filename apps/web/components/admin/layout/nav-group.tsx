@@ -175,6 +175,8 @@ function SidebarMenuCollapsedDropdown({
 }
 
 function checkIsActive(pathname: string, item: NavItem, mainNav = false) {
+  if (item.url === '/admin/settings/account' && pathname.startsWith('/admin/settings')) return true
+  if (item.url === '/admin/jev' && pathname.startsWith('/admin/jev')) return true
   return (
     pathname === item.url ||
     !!item?.items?.filter((i) => i.url === pathname).length || // child nav is active

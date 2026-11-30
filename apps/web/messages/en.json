@@ -48,7 +48,8 @@
     "compatTitle": "OpenCode versions it supports",
     "opencode": "OpenCode {versions}",
     "desktop": "Desktop",
-    "desktopTitle": "Adds its own UI to OpenCode Desktop (ships a ./gui-experimental entry)"
+    "desktopTitle": "Adds its own UI to OpenCode Desktop (ships a ./gui-experimental entry)",
+    "downloadsUnknown": "npm download count not available yet"
   },
   "health": {
     "ok": "Maintained",
@@ -69,6 +70,11 @@
   "home": {
     "title": "Plugins for OpenCode.",
     "lead": "Browse {count} community plugins, ranked by how much people really use them.",
+    "browseAll": "Browse all plugins",
+    "submitPlugin": "Submit a plugin",
+    "statPlugins": "{count} plugins",
+    "statDownloads": "{count} monthly downloads",
+    "statMaintainers": "{count} maintainers",
     "plugins": "Plugins",
     "mostUsed": "Most used",
     "trending": "Trending",

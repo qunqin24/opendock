@@ -40,6 +40,7 @@ const SERVER_ERRORS: Record<string, ServerKey> = {
   'No such submission.': 'noSuchSubmission',
   'This submission was already decided.': 'submissionDecided',
   'This request was already decided.': 'requestDecided',
+  'No such refresh run.': 'noSuchRefreshRun',
   'The "not a plugin" threshold must not be above the "review" threshold.': 'jevThresholdOrder',
 }
 

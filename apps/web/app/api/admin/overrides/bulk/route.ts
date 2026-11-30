@@ -2,10 +2,10 @@ import { auditLog, getDb, pluginOverrides } from '@opendock/db';
 import { and, inArray, isNull } from 'drizzle-orm';
 import { type NextRequest } from 'next/server';
 import { body, fail, json, requireAdmin } from '@/lib/api';
-import { getBasePlugin, getCategory } from '@/lib/data';
+import { getAnyPlugin, getBasePlugin, getCategory } from '@/lib/data';
 import { reloadOverrides } from '@/lib/overrides';
 
-const BULK_ACTIONS = ['feature', 'unfeature', 'block', 'unblock', 'category', 'reset'] as const;
+const BULK_ACTIONS = ['feature', 'unfeature', 'block', 'unblock', 'category', 'reset', 'confirm-plugin', 'exclude-plugin'] as const;
 type BulkAction = (typeof BULK_ACTIONS)[number];
 type Input = { names?: unknown; action?: unknown; category?: unknown };
 
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     ? [...new Set(input.names.filter((n): n is string => typeof n === 'string').map((n) => n.trim()).filter(Boolean))]
     : [];
   if (names.length === 0 || names.length > MAX_NAMES) return fail(400, `Select between 1 and ${MAX_NAMES} plugins.`);
-  if (names.some((n) => !getBasePlugin(n))) return fail(404, 'No such plugin.');
+  if (names.some((n) => !getAnyPlugin(n))) return fail(404, 'No such plugin.');
 
   const action = input.action as BulkAction;
   if (!BULK_ACTIONS.includes(action)) return fail(400, 'Unknown action.');
@@ -41,13 +41,15 @@ export async function POST(req: NextRequest) {
     }
     const now = new Date();
     for (const name of names) {
-      const base = getBasePlugin(name)!;
+      const base = getBasePlugin(name) ?? getAnyPlugin(name)!;
       const set =
         action === 'category'
           ? { category: category === base.category ? null : category }
           : action === 'feature' || action === 'unfeature'
             ? { featured: (action === 'feature') === base.featured ? null : action === 'feature' }
-            : { blocked: action === 'block' ? true : null };
+            : action === 'confirm-plugin' || action === 'exclude-plugin'
+              ? { isPlugin: action === 'confirm-plugin' }
+              : { blocked: action === 'block' ? true : null };
       await tx
         .insert(pluginOverrides)
         .values({ packageName: name, ...set, updatedAt: now, updatedBy: user.id })
@@ -62,6 +64,9 @@ export async function POST(req: NextRequest) {
           isNull(pluginOverrides.category),
           isNull(pluginOverrides.featured),
           isNull(pluginOverrides.blocked),
+          isNull(pluginOverrides.isPlugin),
+          isNull(pluginOverrides.title),
+          isNull(pluginOverrides.descriptionZh),
           isNull(pluginOverrides.note),
         ),
       );

@@ -26,9 +26,16 @@ export function HealthMark({ level, withLabel = false, className = 'size-3.5' }:
   );
 }
 
-export function Downloads({ n, className = '' }: { n: number; className?: string }) {
+export function Downloads({ n, unknown = false, className = '' }: { n: number; unknown?: boolean; className?: string }) {
   const t = useTranslations('common');
   const locale = useLocale() as Locale;
+  if (unknown) {
+    return (
+      <span className={`inline-flex items-center gap-1 ${className}`} title={t('downloadsUnknown')}>
+        <Download aria-hidden className="size-3" strokeWidth={STROKE} />—<span className="sr-only"> {t('downloadsUnknown')}</span>
+      </span>
+    );
+  }
   return (
     <span className={`inline-flex items-center gap-1 ${className}`} title={t('downloadsTitle', { count: formatNumber(n, locale) })}>
       <Download aria-hidden className="size-3" strokeWidth={STROKE} />

@@ -48,7 +48,8 @@
     "compatTitle": "支持的 OpenCode 版本",
     "opencode": "OpenCode {versions}",
     "desktop": "桌面版",
-    "desktopTitle": "为 OpenCode 桌面版提供自己的界面（包含 ./gui-experimental 入口）"
+    "desktopTitle": "为 OpenCode 桌面版提供自己的界面（包含 ./gui-experimental 入口）",
+    "downloadsUnknown": "暂未取到 npm 下载量"
   },
   "health": {
     "ok": "维护中",
@@ -69,6 +70,11 @@
   "home": {
     "title": "OpenCode 插件市场",
     "lead": "浏览 {count} 个社区插件，按真实使用情况排名。",
+    "browseAll": "浏览全部插件",
+    "submitPlugin": "提交插件",
+    "statPlugins": "{count} 个插件",
+    "statDownloads": "{count} 月下载",
+    "statMaintainers": "{count} 位开发者",
     "plugins": "插件",
     "mostUsed": "最常用",
     "trending": "本周上升",

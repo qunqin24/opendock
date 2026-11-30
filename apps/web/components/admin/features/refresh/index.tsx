@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
   cancelRefresh,
+  refreshRunDetailQueryOptions,
   refreshStatusQueryKey,
   refreshStatusQueryOptions,
   saveRefreshSettings,
@@ -28,8 +29,16 @@ import {
 } from '@/components/admin/ui/card'
 import { Input } from '@/components/admin/ui/input'
 import { Label } from '@/components/admin/ui/label'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/admin/ui/sheet'
 import { Skeleton } from '@/components/admin/ui/skeleton'
 import { Switch } from '@/components/admin/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@/components/admin/ui/tabs'
 import { Main } from '@/components/admin/layout/main'
 import { PageHeader } from '@/components/admin/page-header'
 import { PasswordInput } from '@/components/admin/password-input'
@@ -76,19 +85,43 @@ function StatusBadge({ run }: { run: Pick<RefreshRun, 'status'> }) {
 
 const duration = (ms: number | undefined) => (ms === undefined ? '–' : `${Math.floor(ms / 60_000)}:${String(Math.round((ms % 60_000) / 1000)).padStart(2, '0')}`)
 
+const WARN_OR_ERROR_RE = /error|warn|fail|err\b|✖|⚠/i
+
+function filterLog(log: string, mode: 'all' | 'errors'): string {
+  if (!log || mode === 'all') return log
+  return log
+    .split('\n')
+    .filter((line) => WARN_OR_ERROR_RE.test(line))
+    .join('\n')
+}
+
+function LogFilterToggle({ mode, onChange }: { mode: 'all' | 'errors'; onChange: (v: 'all' | 'errors') => void }) {
+  const t = useTranslations('admin.refresh.logFilter')
+  return (
+    <Tabs value={mode} onValueChange={(v) => onChange(v as 'all' | 'errors')}>
+      <TabsList className='h-7'>
+        <TabsTrigger value='all' className='px-2.5 text-xs'>{t('all')}</TabsTrigger>
+        <TabsTrigger value='errors' className='px-2.5 text-xs'>{t('errors')}</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  )
+}
+
 function RunCard({ status }: { status: RefreshStatus }) {
   const t = useTranslations('admin.refresh.run')
+  const tf = useTranslations('admin.refresh.logFilter')
   const ts = useTranslations('admin.refresh')
   const { timeAgo, formatNumber } = useFormat()
   const queryClient = useQueryClient()
   const run = status.latest
   const running = run?.status === 'running'
   const logRef = useRef<HTMLPreElement>(null)
+  const [logMode, setLogMode] = useState<'all' | 'errors'>('all')
 
   useEffect(() => {
     const el = logRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [run?.log])
+    if (el && logMode === 'all') el.scrollTop = el.scrollHeight
+  }, [run?.log, logMode])
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: refreshStatusQueryKey })
   const start = useMutation({
@@ -105,6 +138,8 @@ function RunCard({ status }: { status: RefreshStatus }) {
       refresh()
     },
   })
+
+  const filteredLog = run?.log ? filterLog(run.log, logMode) : ''
 
   return (
     <Card>
@@ -135,12 +170,16 @@ function RunCard({ status }: { status: RefreshStatus }) {
             {run.error && (
               <p className='rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive'>{t('error', { message: run.error })}</p>
             )}
+            <div className='flex items-center justify-between gap-2'>
+              <span className='text-xs font-medium text-muted-foreground'>{t('log')}</span>
+              <LogFilterToggle mode={logMode} onChange={setLogMode} />
+            </div>
             <pre
               ref={logRef}
               className='h-72 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap'
               aria-label={t('log')}
             >
-              {run.log || t('noOutput')}
+              {filteredLog || (logMode === 'errors' && run.log ? tf('noMatches') : t('noOutput'))}
             </pre>
           </>
         ) : (
@@ -265,44 +304,100 @@ function History({ runs }: { runs: RefreshRun[] }) {
   const t = useTranslations('admin.refresh.history')
   const ts = useTranslations('admin.refresh')
   const { dateTimeUtc, formatNumber } = useFormat()
+  const [openRunId, setOpenRunId] = useState<string | null>(null)
   if (!runs.length) return null
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('title')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className='overflow-x-auto'>
-          <table className='w-full text-sm'>
-            <thead className='text-left text-xs text-muted-foreground'>
-              <tr className='border-b'>
-                <th className='py-2 pe-3 font-medium'>{t('started')}</th>
-                <th className='py-2 pe-3 font-medium'>{t('trigger')}</th>
-                <th className='py-2 pe-3 font-medium'>{t('status')}</th>
-                <th className='py-2 pe-3 text-right font-medium'>{t('plugins')}</th>
-                <th className='py-2 pe-3 text-right font-medium'>{t('changes')}</th>
-                <th className='py-2 pe-3 text-right font-medium'>{t('duration')}</th>
-                <th className='py-2 font-medium'>{t('error')}</th>
-              </tr>
-            </thead>
-            <tbody className='divide-y'>
-              {runs.map((r) => (
-                <tr key={r.id}>
-                  <td className='py-2 pe-3 whitespace-nowrap'>{dateTimeUtc(r.startedAt)}</td>
-                  <td className='py-2 pe-3'>{ts(`trigger.${r.trigger}`)}</td>
-                  <td className='py-2 pe-3'><StatusBadge run={r} /></td>
-                  <td className='py-2 pe-3 text-right tabular-nums'>{r.summary?.plugins === undefined ? '–' : formatNumber(r.summary.plugins)}</td>
-                  <td className='py-2 pe-3 text-right tabular-nums'>
-                    {r.summary?.addedCount === undefined ? '–' : `+${r.summary.addedCount} / −${r.summary.removedCount ?? 0}`}
-                  </td>
-                  <td className='py-2 pe-3 text-right tabular-nums'>{duration(r.summary?.durationMs)}</td>
-                  <td className='max-w-80 truncate py-2 text-destructive' title={r.error ?? undefined}>{r.error ?? ''}</td>
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('title')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className='overflow-x-auto'>
+            <table className='w-full text-sm'>
+              <thead className='text-left text-xs text-muted-foreground'>
+                <tr className='border-b'>
+                  <th className='py-2 pe-3 font-medium'>{t('started')}</th>
+                  <th className='py-2 pe-3 font-medium'>{t('trigger')}</th>
+                  <th className='py-2 pe-3 font-medium'>{t('status')}</th>
+                  <th className='py-2 pe-3 text-right font-medium'>{t('plugins')}</th>
+                  <th className='py-2 pe-3 text-right font-medium'>{t('changes')}</th>
+                  <th className='py-2 pe-3 text-right font-medium'>{t('duration')}</th>
+                  <th className='py-2 pe-3 font-medium'>{t('error')}</th>
+                  <th className='py-2 text-right font-medium'>{t('log')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className='divide-y'>
+                {runs.map((r) => (
+                  <tr key={r.id}>
+                    <td className='py-2 pe-3 whitespace-nowrap'>{dateTimeUtc(r.startedAt)}</td>
+                    <td className='py-2 pe-3'>{ts(`trigger.${r.trigger}`)}</td>
+                    <td className='py-2 pe-3'><StatusBadge run={r} /></td>
+                    <td className='py-2 pe-3 text-right tabular-nums'>{r.summary?.plugins === undefined ? '–' : formatNumber(r.summary.plugins)}</td>
+                    <td className='py-2 pe-3 text-right tabular-nums'>
+                      {r.summary?.addedCount === undefined ? '–' : `+${r.summary.addedCount} / −${r.summary.removedCount ?? 0}`}
+                    </td>
+                    <td className='py-2 pe-3 text-right tabular-nums'>{duration(r.summary?.durationMs)}</td>
+                    <td className='max-w-72 truncate py-2 pe-3 text-destructive' title={r.error ?? undefined}>{r.error ?? ''}</td>
+                    <td className='py-2 text-right'>
+                      <Button variant='ghost' size='sm' className='h-7 px-2 text-xs' onClick={() => setOpenRunId(r.id)}>
+                        {t('viewLog')}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+      <HistoryLogSheet runId={openRunId} onClose={() => setOpenRunId(null)} />
+    </>
+  )
+}
+
+function HistoryLogSheet({ runId, onClose }: { runId: string | null; onClose: () => void }) {
+  const tr = useTranslations('admin.refresh.run')
+  const tf = useTranslations('admin.refresh.logFilter')
+  const ts = useTranslations('admin.refresh')
+  const { dateTimeUtc } = useFormat()
+  const [mode, setMode] = useState<'all' | 'errors'>('all')
+  const { data, isPending, isError, error, refetch } = useQuery(refreshRunDetailQueryOptions(runId))
+
+  useEffect(() => {
+    setMode('all')
+  }, [runId])
+
+  const text = data?.log ? filterLog(data.log, mode) : ''
+
+  return (
+    <Sheet open={runId !== null} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent className='flex flex-col gap-0 sm:max-w-2xl'>
+        <SheetHeader className='text-start'>
+          <SheetTitle>{tr('log')}</SheetTitle>
+          <SheetDescription>
+            {data ? `${dateTimeUtc(data.startedAt)} · ${ts(`trigger.${data.trigger}`)}` : runId}
+          </SheetDescription>
+        </SheetHeader>
+        <div className='flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4'>
+          {isError && <QueryError error={error} onRetry={() => refetch()} />}
+          {isPending && !isError && <Skeleton className='h-72 w-full' />}
+          {data && (
+            <>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <div className='flex items-center gap-2'>
+                  <StatusBadge run={data} />
+                  {data.error && <span className='text-xs text-destructive'>{data.error}</span>}
+                </div>
+                <LogFilterToggle mode={mode} onChange={setMode} />
+              </div>
+              <pre className='min-h-0 flex-1 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap'>
+                {text || (mode === 'errors' && data.log ? tf('noMatches') : tr('noOutput'))}
+              </pre>
+            </>
+          )}
         </div>
-      </CardContent>
-    </Card>
+      </SheetContent>
+    </Sheet>
   )
 }

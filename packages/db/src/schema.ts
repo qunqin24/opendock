@@ -45,6 +45,9 @@ export const pluginOverrides = pgTable('plugin_overrides', {
    * queue: true keeps it whatever Jev says, false hides it like `blocked`.
    */
   isPlugin: boolean('is_plugin'),
+  /** Manual display copy overrides; null falls back to snapshot data. */
+  title: text('title'),
+  descriptionZh: text('description_zh'),
   note: text('note'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),

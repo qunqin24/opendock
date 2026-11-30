@@ -40,6 +40,7 @@ import { Skeleton } from '@/components/admin/ui/skeleton'
 import { Main } from '@/components/admin/layout/main'
 import { PageHeader } from '@/components/admin/page-header'
 import { QueryError } from '@/components/admin/query-state'
+import { JevNavTabs } from './nav-tabs'
 
 const KINDS: JevLogKind[] = ['classify', 'category_request', 'submission']
 const OUTCOMES: JevLogOutcomeFilter[] = ['changed', 'review', 'hidden', 'error']
@@ -82,9 +83,12 @@ export function JevLog() {
     <>
       <PageHeader />
       <Main className='space-y-4'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight'>{t('title')}</h1>
-          <p className='text-sm text-muted-foreground'>{t('description')}</p>
+        <div className='flex flex-wrap items-end justify-between gap-3'>
+          <div>
+            <h1 className='text-2xl font-bold tracking-tight'>{t('title')}</h1>
+            <p className='text-sm text-muted-foreground'>{t('description')}</p>
+          </div>
+          <JevNavTabs />
         </div>
 
         <div className='flex flex-wrap items-center gap-2'>
