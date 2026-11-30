@@ -12,7 +12,8 @@
     "review": "复审",
     "jevLog": "Jev 记录",
     "refresh": "数据刷新",
-    "audit": "操作记录"
+    "audit": "操作记录",
+    "about": "关于与更新"
   },
   "common": {
     "appName": "OpenDock 管理后台",
@@ -108,7 +109,8 @@
     "review": "复审",
     "jevLog": "Jev 记录",
     "refresh": "数据刷新",
-    "audit": "操作记录"
+    "audit": "操作记录",
+    "updateAvailable": "有新版本：v{version}"
   },
   "header": {
     "search": "搜索",
@@ -195,7 +197,12 @@
       "title": "热门趋势",
       "description": "近 7 天 Star 增长"
     },
-    "noData": "暂无数据。"
+    "noData": "暂无数据。",
+    "update": {
+      "title": "OpenDock {version} 已发布",
+      "description": "这台服务器当前运行的是 v{current}。",
+      "link": "查看更新内容和升级方法"
+    }
   },
   "health": {
     "ok": "健康",
@@ -362,10 +369,11 @@
   },
   "settings": {
     "title": "设置",
-    "description": "管理你的管理员账户和后台界面外观。",
+    "description": "管理你的管理员账户、后台界面外观和版本更新。",
     "nav": {
       "account": "账户",
-      "appearance": "外观"
+      "appearance": "外观",
+      "about": "关于与更新"
     },
     "navPlaceholder": "设置",
     "account": {
@@ -408,6 +416,29 @@
       "themeDescription": "选择后台的主题。",
       "submit": "更新偏好设置",
       "updated": "偏好设置已更新。"
+    },
+    "about": {
+      "title": "关于与更新",
+      "description": "这台服务器运行的版本，以及有没有更新的版本发布。",
+      "version": "版本",
+      "commit": "提交",
+      "builtAt": "构建时间",
+      "checkNow": "检查更新",
+      "checkedAt": "上次检查：{when}",
+      "checkFailed": "检查失败：{error}",
+      "available": "有新版本 {version}",
+      "upToDate": "已是最新版本",
+      "unknown": "状态未知",
+      "noReleases": "还没有发布过版本",
+      "latestTitle": "最新版本：v{version}",
+      "viewOnGithub": "在 GitHub 上查看",
+      "noNotes": "这个版本没有更新说明。",
+      "howTitle": "怎么更新",
+      "howDocker": "用 Docker Compose 部署的（在 docker-compose.yml 所在目录执行）：",
+      "howSource": "从源码部署的：",
+      "howNote": "新版本启动时会自动执行数据库迁移，数据目录会保留。",
+      "disabledTitle": "已关闭检查更新",
+      "disabledDescription": "服务器设置了 OPENDOCK_UPDATE_CHECK=0，不会向 GitHub 查询新版本。"
     }
   },
   "config": {

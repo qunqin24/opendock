@@ -1,6 +1,7 @@
 import { getDb, hasDatabase } from '@opendock/db';
 import { sql } from 'drizzle-orm';
 import { getMeta } from '@/lib/data';
+import { APP_COMMIT, APP_VERSION } from '@/lib/version';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,5 +28,5 @@ export async function GET() {
     }
   }
   const ok = snapshot !== null && database !== 'down';
-  return Response.json({ ok, snapshot, database }, { status: ok ? 200 : 503, headers: { 'cache-control': 'no-store' } });
+  return Response.json({ ok, version: APP_VERSION, commit: APP_COMMIT, snapshot, database }, { status: ok ? 200 : 503, headers: { 'cache-control': 'no-store' } });
 }

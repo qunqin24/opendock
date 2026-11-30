@@ -23,6 +23,9 @@ COPY packages/db/package.json packages/db/
 COPY packages/core/package.json packages/core/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --store-dir /pnpm/store
 COPY . .
+# The commit shown in /admin/settings/about (there is no .git in the build context).
+ARG OPENDOCK_COMMIT=""
+ENV OPENDOCK_COMMIT=${OPENDOCK_COMMIT}
 # next build + copy .next/static and public into the standalone folder.
 RUN pnpm build
 

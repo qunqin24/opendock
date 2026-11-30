@@ -3,6 +3,7 @@ import zh from '@/messages/zh.json';
 import { getCategories, getCategory, getPlugin, getPlugins, getReadme, getVersions, isDesktop, searchPluginsDetailed, type Plugin, type SortKey } from './data';
 import { installOptions } from './install';
 import { categoryDescription, categoryLabel, pluginDescription } from './localize';
+import { APP_VERSION } from './version';
 
 /**
  * OpenDock as a remote MCP server (Streamable HTTP, stateless): an agent can
@@ -15,7 +16,7 @@ import { categoryDescription, categoryLabel, pluginDescription } from './localiz
  * full, which the Streamable HTTP transport allows.
  */
 
-export const SERVER_INFO = { name: 'opendock', title: 'OpenDock', version: '1.0.0' };
+export const SERVER_INFO = { name: 'opendock', title: 'OpenDock', version: APP_VERSION };
 
 /** Public address of this endpoint, shown on the site for people to copy. */
 export const MCP_URL = 'https://www.opendock.net/api/mcp';
