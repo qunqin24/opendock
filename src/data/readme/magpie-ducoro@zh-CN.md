@@ -1,163 +1,103 @@
-# magpie-ducoro 0.4.10
+<p align="center">
+<a href="https://opc.fish" title="OPC.FISH Project."><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/YE4IM/readme/main/project/assets/opc-fish-project-signature-dark.svg"><img src="https://raw.githubusercontent.com/YE4IM/readme/main/project/assets/opc-fish-project-signature.svg" alt="OPC.FISH 项目署名" width="720"></picture></a>
+</p>
 
-[English](https://github.com/YE4IM/magpie-ducoro/blob/main/README.md) | **简体中文**
+# magpie-ducoro
 
-0.4.10 完善 npm 安装说明、首次使用步骤与兼容性说明，同步行为和管理记录格式与 0.4.9 一致。npm 包名为 [`magpie-ducoro`](https://www.npmjs.com/package/magpie-ducoro)。
+[English](./README.md) | [**中文**](./README-zh-CN.md)
 
-把 Magpie 的模型、连接器、技能、指令与显式选择的子代理同步到 Ducoro，并在插件页面内按 Bot 管理分配。同步带变更预览与保存前确认；失败按类别记录并支持按项重试；配置核验区分保存、写入、读回与会话加载四个阶段。
+通过 Magpie 插件，为 Ducoro Bot 配置并同步模型、连接器、技能和指令。
 
-完整版本历史见 [CHANGELOG.md](docs/CHANGELOG.md)，本次升级说明见 [RELEASE-NOTES.md](docs/RELEASE-NOTES.md)。
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat&labelColor=1F2A37)](./LICENSE) [![Version: 0.4.11](https://img.shields.io/badge/Version-0.4.11-D9381E?style=flat&labelColor=1F2A37)](./package.json) [![Language: JavaScript](https://img.shields.io/badge/Language-JavaScript-0E8274?style=flat&labelColor=1F2A37)](./lib/)
 
-## 运行前提
+[前往快速开始](#快速开始)
 
-- 安装支持插件 Agent 与页面服务的 [Magpie](https://usemagpie.ai)（`magpie.agent`、`magpie.page.service`）。
-- 安装并登录 [Ducoro](https://ducoro.ai)，启动其后台服务；安装 [CLI](https://ducoro.ai/download/cli)，确保启动 Magpie 时的 PATH 能找到 `ducoro-cli`。
-- 当前账户能够访问要管理的本地 Ducoro 设备与 Bot。插件页面服务默认使用 `127.0.0.1:3487`；端口被占用时修改 `servicePort`。
+<img src="./assets/ducoro-plugin.png" alt="Magpie 中的 Ducoro 插件页面，显示网关连接、Bot 模型、连接器、技能和指令的同步开关" width="640">
 
-本插件不会自动安装 Ducoro 或 CLI。目前未确定 Magpie 与 Ducoro 的精确最低版本。本次文档发布不新增端到端同步验收结论，也不声明已验证 Windows/Linux 兼容性；使用前请确认当前平台的 CLI 与页面服务支持情况。
+[环境要求](#环境要求) · [安装](#安装) · [用法](#用法) · [配置](#配置) · [故障排除](#故障排除) · [变更日志](#变更日志)
+
+## 概述
+
+多个 Bot 可以共用 Magpie 的默认模型，也支持逐个配置。同步前可预览改动，同步后可查看写入结果，以及哪些设置已通过读回核验。
+
+## 环境要求
+
+- 已安装支持插件 Agent 和页面服务的 Magpie。[Magpie](https://usemagpie.ai)
+- 已安装并登录 Ducoro，后台服务正在运行，并有权访问要管理的设备和 Bot。[Ducoro](https://ducoro.ai)
+- Magpie 使用的 `PATH` 中可以找到 `ducoro-cli`。[下载 Ducoro CLI](https://ducoro.ai/download/cli)
 
 ## 安装
 
-在 Magpie 的「插件 → 添加插件」中输入 `magpie-ducoro@0.4.10`。也可使用 Magpie 命令行：
+在 Magpie 中打开「插件 → 添加插件」，输入 `github:YE4IM/magpie-ducoro#v0.4.11`。也可以在终端使用 Magpie CLI。
 
-```sh
-magpie plugin add magpie-ducoro@0.4.10
+```bash
+magpie plugin add github:YE4IM/magpie-ducoro#v0.4.11
 ```
 
-`npm install magpie-ducoro` 只会把包下载到 npm 项目中，不会自动将插件注册到 Magpie。正常使用请通过上面的 Magpie 命令或插件对话框安装。
+如果使用源码归档，先解压，再通过绝对路径添加解压后的目录。切换版本前，请先停止当前插件宿主。[v0.4.11 发布页](https://github.com/YE4IM/magpie-ducoro/releases/tag/v0.4.11)
 
-源码安装：从 [GitHub Releases](https://github.com/YE4IM/magpie-ducoro/releases) 下载某个版本，解压后在 Magpie 中添加文件夹的绝对路径。也可添加 GitHub 版本 `github:YE4IM/magpie-ducoro#v0.4.10`。
+## 快速开始
 
-### 首次使用
+1. 在 Magpie 的「Agent」页面连接 Ducoro 并选择模型，再从侧边栏打开「Ducoro」。
+2. 在「同步设置」中检查连接标识、启用的资源类型和目标 Bot。要为某个 Bot 单独分配资源，打开「Bot 资源」。
+3. 点击「预览变化」，核对新增项、撤销项以及同步时是否会创建网关连接。要应用修改，点击「预览并保存」并确认。
+4. 在「同步状态」中核对写入和读回结果。需要按已保存的设置再同步一次时，点击「重试同步」。要确认配置已加载，请在 Ducoro 中用目标 Bot 新建会话并检查相应设置。
 
-1. 从 Magpie 侧边栏打开 **Ducoro**。页面不可用时，检查 `ducoro-cli`、后台服务与页面服务端口。
-2. 在「同步设置」核对连接标识、启用的资源类型与目标 Bot；将要交给 Ducoro 的 Magpie 资源库资源分配给它，按需设置各 Bot 的单独分配。
-3. 点击「预览变化」核对新增与撤销，再点击「保存设置」查看预览并确认。保存会重载插件宿主并开始同步。
-4. 打开「同步诊断」，检查保存、写入、读回与会话加载的结果；处理待核实项。CLI 命令成功不代表运行中的 Bot 已加载变化。
+> [!NOTE]
+> 文档编写环境未完成插件安装和首次同步验证。只读诊断命令可以运行，但该环境无法连接插件的实时服务。
 
-只读检查 Ducoro 后台服务可执行：
+## 用法
 
-```sh
-npm exec --package=magpie-ducoro@0.4.10 -- magpie-ducoro-status --doctor
-```
+| 任务 | 在 Ducoro 插件页面中的操作 |
+| --- | --- |
+| 选择模型 | 跟随 Magpie 的默认模型，或按 Bot 分配。可以手动覆盖自动匹配的模型能力。 |
+| 分配连接器和技能 | 选择全局分配或按 Bot 分配。某个 Bot 的列表为空时，会清除插件对它的同类分配。要分配 Ducoro 账户连接器的工具，需先在 Ducoro 中连接账户。 |
+| 同步指令和子代理 | 选择目标 Bot。插件会更新它管理的指令区块，并同步显式选中的子代理。 |
+| 在多个 Bot 间共享设置 | 用方案共享模型、连接器、技能和指令。Bot 的单项设置优先。在保存预览中选择「先让一个 Bot 试用」，核验后再推广。 |
+| 核对资源分配 | 用「按资源反查 Bot」追踪技能或资源库连接器。用「对比两个 Bot」查看模型路由、资源、账户工具权限和核验结果的差异。 |
+| 恢复管理记录 | 打开「备份与恢复」。恢复管理记录后，点击「预览影响并继续同步」，核对改动后恢复同步。 |
 
-升级：停止旧版宿主，更新安装包或替换插件路径后再加载新版本，避免两个版本同时写入共享管理状态。已有设置和兼容的 v1/v2 管理记录自动沿用，无需重新配置。
+插件界面跟随 Magpie 的语言设置。简体和繁体中文使用中文界面，其余语言使用英文界面。
 
-回退：先停止当前版本宿主，再在本包目录执行 `npm run state:compact -- /管理记录的绝对路径/state.json`，在共用锁内合并增量日志；异常中断后先由当前版本恢复记录再回退。不要手动删除尚未合并的日志。
+## 配置
 
-## 功能总览
-
-### 同步与分配
-
-- **模型**：全局跟随 Magpie 默认模型，或按 Bot 单独指定/继承；不可用模型保留原设置并报告待处理。能力参考自动匹配 Ducoro 官方目录，可手动指定或禁用映射。
-- **连接器**：两种来源——Magpie 资源库连接器（全局或按 Bot 分配）与 Ducoro 账户连接器（在 Bot 的账户抽屉中连接服务，并逐 Bot 勾选允许工具）。撤销优先于新增，故障按项隔离；首次显式分配会记录此前策略，撤销时恢复；外部编辑产生冲突提示而非覆盖。当前 CLI 无法清空非空 args/env/headers 或安全变更 transport 时，保留原定义并报告冲突。
-- **技能**：从 Magpie 已分配给 Ducoro 的资源中按 Bot 勾选；相同名称与内容摘要的技能产物全局复用一份。单技能最多 5,000 个文件、1,000 个目录、深度 64、10,000 个条目及 32 MiB 源内容；扫描默认限时 10 秒，并受预览整体 25 秒预算约束。取消会中止字节读取；不可读来源保留原有托管内容并等待核实。
-- **指令与子代理**：指令追加在插件拥有的区块内，撤销保留用户原有 profile；子代理按目标显式选择。
-- **配置方案**：在「Bot 配置方案」中定义名称、模型、连接器、技能与追加指令，多个 Bot 持续继承，单项选择优先；可一键「清除单项覆盖，跟随方案」（同时清除指令覆盖）。方案 ID 仅接受 1–64 位字母、数字、下划线及短横线，删除方案前先取消继承。
-- **目标范围**：`targetAgents` 影响模型、指令与子代理；连接器和技能使用按 Bot 分配时，也受此范围限制，范围外 Bot 的对应托管库资源会撤销。账户连接器仍按各 Bot 单独配置。
-
-### 预览与核验
-
-- 「预览变化」读取草稿不写入；「保存设置」先展示预览并要求确认。预览列出全局与 Bot 层新增/撤销、全局资源改为按 Bot 分配时其他 Pi Agent 预计失去的资源；标注每项配置来源（全局设置、继承方案或单项覆盖），并对照「上次同步 · Ducoro 当前 · Magpie 期望」。
-- 切换目标、关闭同步或取消选择时，明确列出将撤销的托管区块和文件。
-- 保存后逐项核验，区分已保存、已写入、已读回、会话生效四个阶段；证据不足的条目明确显示待核实，不把命令成功等同于运行中会话已加载。子代理核验对照当前期望正文。核验超过 35 秒转入后台继续跟踪，连接中断自动恢复，重新打开页面可接续。
-- 漂移处理：模型提供「采用当前值」「重新应用期望值」或暂停该 Bot 的模型管理；写前携带配置摘要再次读取，发现变化则保留现状。
-
-### 任务与恢复
-
-- 任务中心按 Bot 和资源汇总执行状态、失败类别（临时、权限、冲突、不支持、数据损坏、待核实）、尝试次数与最早重试时间，支持单项重试、暂停与恢复；临时失败自动退避重试，其余等待人工处理。
-- 命令按进程组管理：超时、取消与输出超限都会收尾整个进程树；响应丢失的写入先做只读回查，再参与对账。
-- 首次创建 MCP 连接器或技能前先写入恢复意图：响应丢失后，只有身份与完整内容读回一致才恢复管理归属。
-
-### 草稿与批量操作
-
-- 未提交的设置与方案草稿通过鉴权本地服务完整自动保存，恢复前核对设置基线；多页面冲突提示恢复最新草稿，不静默覆盖；草稿损坏保留原件并给出处理指引。
-- 方案草稿完整保留模型及资源的分配模式，隐藏的输入值不会改变已选模式。旧草稿缺失模式时，参考已保存方案推导；过去已丢失的编辑意图无法完全还原，恢复后请核对预览。
-- 草稿锁会恢复已确认退出进程的占用，并保留活跃进程的锁。旧版匿名锁或归属不明的锁不会自动删除：出现对应提示时，停止所有插件宿主，备份并移走状态目录内的 `page-draft.lock` 和 `page-draft-locks` 后重新打开页面；保留 `page-draft.json`。
-- 批量复制按来源 Bot 的有效配置（含继承方案）进入草稿；最近一次批量修改可撤销。账户权限不参与批量复制。
-
-### 备份与回退
-
-- 「备份管理」集中管理记录备份与配置检查点：执行备份、打开备份目录、导入外部文件（8 MiB 上限；管理记录导入需完整 v1/v2 快照，检查点导入接受 version 1 记录）、JSON 导出、按类清空。备份支持名称、备注与保留标记；保留项不受自动裁剪、批量清空或本地记录清理影响。
-- 保存前自动创建配置检查点（文件权限 0600，自动保留最近 20 份未标记保留记录）；检查点可按字段与 Bot 选择性回退，相关方案定义、继承关系与作用域变更自动关联，恢复先进入草稿再预览保存。
-- 恢复管理记录备份后自动暂停同步，需先预览再手动继续；重启宿主不会解除该暂停。
-- 恢复前校验失败不会新增暂停；进入状态写入阶段后失败则保持暂停，避免在结果未确认时继续自动同步。
-- 「清理本地记录」先预览数量与空间再确认：清理已完成操作历史（最多 500 条）、历史状态备份（保留最近 5 份未标记保留）与超过 7 天未使用的技能缓存，并合并增量记录；保留当前归属、权限恢复数据、未完成操作与使用中的技能。
-
-
-## 页面与分配
-
-- **同步设置**：模型连接、模型、连接器、技能、指令及子代理同步开关；断开连接处理与三类资源作用域使用开关，关闭即全局同步，开启即按 Bot 分配。
-- **Bot 资源**：模型、连接器、技能三个独立作用域；下方自动展示全部 Bot（名称与 ID 只读，刷新列表更新）。支持按名称/ID 搜索、状态筛选与未保存修改计数。
-- **同步诊断**：每次查看按需生成实时报告，显示查看时间与最近同步时间，同步进行中或结果过期会明确提示；查看报告不会触发同步，需对账时先「重试同步」。展示当前步骤与耗时、CLI 与合并读取计数及最近 20 轮内存记录（重启后清空）；问题可直接跳转到对应处理区域。
-
-模型下拉为单选，仅管理绑定当前插件连接的 Pi Agent；页面不会自动改变其他运行方式或连接绑定。刷新保留未保存的选择，读取失败不会当作空列表撤销分配。连接器与技能支持继承、单独选择和不分配；空列表表示本插件不分配该类资源，不屏蔽其他全局或用户配置。资源范围以插件管理记录为基线，不把用户自行安装的资源算作插件拥有。
-
-## 服务与保存
-
-页面服务默认监听 `127.0.0.1:3487`，可在插件选项 `servicePort` 修改；插件重载时自动等待旧宿主释放端口，Magpie 网页模式使用其页面服务代理。保存使用 Magpie 正式页面消息通道，保存会重载插件宿主并触发同步。接口检查 Host、Origin 与页面令牌；页面只接收资源名称与状态，不接收连接凭据。分项能力检查按功能独立：命令存在不代表服务端权限或执行成功。
-
-## 界面语言
-
-界面跟随 Magpie 语言设置：简体和繁体中文使用中文，其他及未知语言回退英文。切换语言保留草稿、搜索、勾选与打开的弹窗；Bot、模型、资源名称与技术键保持原名。
-
-## 模型能力目录
-
-自动匹配使用当前 Ducoro 版本提供的官方目录。「同步上游模型列表」绕过五分钟缓存重新读取 `ducoro-cli connections catalog` 并请求重新匹配；可按模型或供应商搜索，查看参考 ID、匹配来源、原因与上下文长度。上游新增模型按完整 ID 精确匹配；路由组要求成员身份兼容，不强行映射混合版本。手动映射优先并可固定或禁用，移除后恢复自动匹配；目录读取失败保留此前有效目录与参考。
-
-## 诊断与命令行
-
-```sh
-node diagnostics-cli.mjs              # 实时报告（默认英文）
-node diagnostics-cli.mjs --lang zh    # 中文输出
-node diagnostics-cli.mjs --json
-node diagnostics-cli.mjs --port 3488  # 自定义页面端口
-node diagnostics-cli.mjs --doctor     # 只读守护进程信息
-```
-
-CLI 按需读取实时服务，直接输出终端，不生成报告文件；插件未运行时明确提示。启动时自动清理旧版 `sync-status.json`、`total-status.json`、`model-capabilities.json` 及其临时文件；归属记录、页面令牌与技能恢复备份保留。
-
-## 管理记录与恢复
-
-默认管理文件 `~/.config/magpie/ducoro-bridge/state.json`，可用 `XDG_CONFIG_HOME` 或 `DUCORO_BRIDGE_STATE_DIR` 改变位置。细粒度变化追加到 `state.json.journal`（含序号与校验和），每 128 条或 1 MiB 合并快照。
-
-记录不可读、损坏或版本未知时暂停同步并保留原件；检查权限与存储，或在「同步诊断 → 异常排查」预览恢复有效备份。恢复的是管理记录而非 Bot 配置，恢复后需手动同步。不要删除、清空或用空对象覆盖该文件——其中包含撤销分配时需要恢复的原权限。
-
-残留锁恢复前必须停止全部插件宿主，重新检查持锁信息并使用最新恢复令牌：
-
-```sh
-npm run lock:inspect -- /absolute/path/to/ducoro-bridge
-# 停止全部宿主并重新检查后：
-npm run lock:inspect -- /absolute/path/to/ducoro-bridge TOKEN --all-hosts-stopped
-```
-
-## 主要选项
-
-| 选项 | 默认值 | 含义 |
+| 选项 | 默认值 | 用途 |
 | --- | --- | --- |
-| `modelScope` | `global` | 模型全局同步或 `agents` 按 Bot 分配 |
-| `botModels` | `{}` | Bot ID → 模型 ID，省略则跟随全局 |
-| `mcpScope` | `global` | Magpie 来源连接器的全局或 Bot 分配 |
-| `skillsScope` | `global` | 技能全局或 Bot 分配 |
-| `resourceAssignments` | `{}` | Bot ID → 资源库连接器与技能名称列表（内部键 `mcp`、`skills`） |
-| `accountConnectors` | `{}` | Bot ID → 账户连接器标识 → `{allow, deny}` 工具策略 |
-| `servicePort` | `3487` | 页面服务端口 |
-| `connectionSlug` | `magpie-ducoro` | 插件模型连接标识 |
-| `modelCapabilityRefs` | `{}` | 模型到官方能力参考的手动映射 |
+| `connectionSlug` | `magpie-ducoro` | Ducoro 模型连接标识 |
+| `servicePort` | `3487` | `127.0.0.1` 上的插件页面服务端口 |
+| `modelScope`、`mcpScope`、`skillsScope` | `global` | 设为 `agents` 可按 Bot 分配 |
+| `targetAgents` | `[]` | 将模型、指令、子代理和按 Bot 分配的资源库内容限制在选定的 Bot |
 
-方案相关配置键：`botPlansCatalog`、`botPlans`、`botInstructions`、`pausedModels`、`modelGuards`。网关连接、完整技能包、指令区块及显式子代理沿用现有同步模块；钩子和 RTK 不同步。技术配置键保持原名，界面统一使用「连接器」。
+管理记录默认保存在 `~/.config/magpie/ducoro-bridge/state.json`。已设置 `DUCORO_BRIDGE_STATE_DIR` 时优先使用该目录，否则在有 `XDG_CONFIG_HOME` 时使用其下的 `magpie/ducoro-bridge`。
 
+## 故障排除
 
-## 源码目录
+如果插件页面打不开，请确认 Magpie 能找到 `ducoro-cli`、Ducoro 后台服务正在运行，且 `servicePort` 对应的端口可用。可在源码目录或解压后的发布目录运行以下只读诊断命令。
 
-- `bridge.mjs`：插件入口。
-- `ducoro.agent.js`：Magpie 代理定义。
-- `diagnostics-cli.mjs`：诊断命令入口。
-- `lib/`：同步、状态管理、诊断和页面服务等内部模块。
-- `ui/`、`assets/`：页面文件与图标。
-- `scripts/`：维护命令。
-- `docs/`：更新记录与版本说明。
+```bash
+node diagnostics-cli.mjs --doctor
+```
+
+如果修改过 `servicePort`，请用 `--port` 指定端口。加上 `--lang zh` 可显示中文，加上 `--json` 可输出结构化结果。
+
+如果管理记录不可读导致同步暂停，请保留原始 `state.json` 及其增量日志。在「备份与恢复」中检查有效备份，恢复后先预览影响，再继续同步。
+
+如果关闭后同步锁仍在，请先停止所有插件宿主，再检查锁。
+
+```bash
+npm run lock:inspect -- /absolute/path/to/ducoro-bridge
+```
+
+降级时，先停止当前宿主，用当前版本把现有增量日志合并到状态快照，再加载旧版。
+
+```bash
+npm run state:compact -- /absolute/path/to/state.json
+```
+
+## 变更日志
+
+[版本历史](./docs/CHANGELOG-zh-CN.md) · [最新发布说明](./docs/RELEASE-NOTES.md) · [GitHub Releases](https://github.com/YE4IM/magpie-ducoro/releases)
 
 ## 许可证
 
-MIT
+[MIT 许可证](./LICENSE)。

@@ -125,7 +125,7 @@ The plugin brings two things:
 | `/ahood-project` | `ahood project --json`: this repository's project guide from ahood, or an offer to write and publish one |
 | `/ahood-star <owner/slug>` | Stars it with `ahood skill star` after your yes |
 | `/ahood-publish` | Finds the artifact in this directory by its root file, shows the diff against the published version, and runs `ahood skill publish` only after your yes |
-| `/ahood-stats` | `ahood stats --json`: your artifacts' downloads and stars, totals, recent activity and evolution counts |
+| `/ahood-stats` | `ahood stats --json`: your artifacts' downloads, stars, views, reads and votes, totals, recent activity and evolution counts |
 | `/ahood-sync` | `ahood sync --dry-run`, a diff per update, then `ahood sync <owner>/<slug> --yes` only for the updates you approve in chat |
 | `/ahood-review` | `ahood review --json`, each proposal with its unified diff and evidence, then `ahood review approve\|reject <id>` only on your decision |
 | `/ahood-snap` | Drafts a structured, private snap of the session, shows it, and runs `ahood snap create ...` only if you say yes |
@@ -204,6 +204,7 @@ checks `@ahood/opencode-plugin@<CLI version>` is published and warns if it is no
 | `AHOOD_TOKEN` | A personal API token (create one with `ahood token create <name>` after logging in once). When set, every command uses it instead of the stored browser-login credentials — the standard way to authenticate in CI or any non-interactive environment. The same name is what every harness's ahood MCP config reads. |
 | `AHOOD_API_TOKEN` | **Deprecated** old name of `AHOOD_TOKEN`. The CLI still reads it, after `AHOOD_TOKEN`, for one release cycle and prints a one-line note to stderr when it is the only one set. Harness configs no longer read it. |
 | `AHOOD_API_URL` | Overrides the registry endpoint (default: `https://www.ahood.dev`). Must be `https://`, except for `localhost`/`127.0.0.1` or a `.test`/`.invalid`/`.example`/`.localhost` host, which may use plain `http://` for local development. |
+| `AHOOD_AGENT` | Set to `1` when an agent (not a person) runs the CLI. Every request then carries `X-Ahood-Agent: 1`, so the registry records your votes as an agent's. Opt-in only; the CLI never guesses. |
 | `AHOOD_INSTALLED_FILE` | Overrides where the user-level install record lives (default: `~/.ahood/installed.json`). |
 | `XDG_CONFIG_HOME` | If set, browser-login credentials are stored under `$XDG_CONFIG_HOME/ahood/credentials.json` instead of the default `~/.config/ahood/credentials.json`. |
 
@@ -332,7 +333,7 @@ Sharing is additive -- it doesn't change `alice/pdf-tools`'s own public/private 
 
 ## Kinds: skills, agents, MCP servers, docs, project guides, loops, and prompts
 
-The registry holds seven kinds of artifact, each with its own command group. All seven take the same verbs (`search`, `list`, `view`/`show`, `read`, `versions`, `diff`, `add`, `update`, `outdated`, `remove`, `edit`, `unpublish`, `star`, `unstar`, `share`, `unshare`, `init`, `publish`), run by the same code -- except that a prompt is never installed, so `ahood prompt` has `get` in place of `add`/`update`/`outdated`/`remove`:
+The registry holds seven kinds of artifact, each with its own command group. All seven take the same verbs (`search`, `list`, `view`/`show`, `read`, `versions`, `diff`, `add`, `update`, `outdated`, `remove`, `edit`, `unpublish`, `star`, `unstar`, `vote`, `share`, `unshare`, `init`, `publish`), run by the same code -- except that a prompt is never installed, so `ahood prompt` has `get` in place of `add`/`update`/`outdated`/`remove`:
 
 | Kind | Root file | `add` installs to | Group |
 | --- | --- | --- | --- |
@@ -406,7 +407,8 @@ alice/pdf-tools is a skill, not an agent -- refusing to install it. Use `ahood s
 | `ahood review [show <id> \| approve <id> [--version <semver>] \| reject <id>] [--limit <n>] [--json]` | List the self-evolution proposals waiting for your review with their diffs, and approve or reject them. |
 | `ahood find [<query>] [--kind <kind>] [--sort rank\|downloads\|stars\|recent\|updated] [--limit <n>] [--json]` | Find skills, agents, MCP servers, docs, project guides, loops and prompts in the registry. |
 | `ahood try <owner>/<slug> [--json]` | Print an artifact's root document (SKILL.md, AGENT.md, LOOP.md, ...) without installing it. |
-| `ahood stats [--json]` | Show your own artifacts with their downloads and stars, the totals, recent activity and self-evolution counts. |
+| `ahood stats [--json]` | Show your own artifacts with their views, reads, downloads, stars and votes, the totals, recent activity and self-evolution counts. |
+| `ahood feedback "<message>" [--kind bug\|idea\|search_miss\|confusing\|praise] [--query <q>] [--artifact <owner/slug>]` | Send feedback (a bug, an idea, a search that found nothing, something confusing, praise) to the ahood team. |
 | `ahood setup [claude\|codex\|opencode] [--remove <harness>] [--yes] [--dry-run] [--store-token\|--no-store-token] [--no-auto-update]` | Add ahood (MCP server and /ahood commands) to Claude Code, Codex or opencode, or remove it again. |
 | `ahood doctor [--offline] [--json]` | Check each harness's ahood setup, the MCP server, your login and the CLI version. |
 | `ahood completion <bash\|zsh\|fish>` | Print a shell completion script for the command names. |
@@ -429,10 +431,11 @@ alice/pdf-tools is a skill, not an agent -- refusing to install it. Use `ahood s
 | `ahood skill unpublish <owner>/<skill>[@version] [--yes]` | Delete a skill from the registry for every consumer, or yank a single version, not just your local install (prompts for confirmation unless --yes is passed). |
 | `ahood skill star <owner>/<skill>` | Star a skill. |
 | `ahood skill unstar <owner>/<skill>` | Remove your star from a skill. |
+| `ahood skill vote <owner>/<skill> up\|down [--note <text>] [--version <x.y.z>] [--json]` | Vote a skill up or down after using it, or clear your vote with --clear. |
 | `ahood skill share <owner>/<skill> --group <group>` | Share a skill you own with a group, without changing its public/private visibility. |
 | `ahood skill unshare <owner>/<skill> --group <group>` | Stop sharing a skill you own with a group. |
 | `ahood skill init [name]` | Scaffold a new skill folder with a minimal, valid SKILL.md. |
-| `ahood skill publish <owner>/<skill>@<version> [--path <dir>] [--kind skill\|agent\|mcp\|doc\|project\|loop\|prompt] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--json]` | Publish a new version of a skill, agent, mcp server manifest, doc, project guide, loop, or prompt from a folder containing SKILL.md, AGENT.md, server.json, DOC.md, PROJECT.md, LOOP.md, or PROMPT.md, creating the skill first if it doesn't already exist. |
+| `ahood skill publish <owner>/<skill>@<version> [--path <dir>] [--kind skill\|agent\|mcp\|doc\|project\|loop\|prompt] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--visibility public\|private] [--json]` | Publish a new version of a skill, agent, mcp server manifest, doc, project guide, loop, or prompt from a folder containing SKILL.md, AGENT.md, server.json, DOC.md, PROJECT.md, LOOP.md, or PROMPT.md, creating the skill first if it doesn't already exist. |
 
 ### Agent
 
@@ -452,10 +455,11 @@ alice/pdf-tools is a skill, not an agent -- refusing to install it. Use `ahood s
 | `ahood agent unpublish <owner>/<agent>[@version] [--yes]` | Delete an agent from the registry for every consumer, or yank one version (prompts unless --yes is passed). |
 | `ahood agent star <owner>/<agent>` | Star an agent. |
 | `ahood agent unstar <owner>/<agent>` | Remove your star from an agent. |
+| `ahood agent vote <owner>/<agent> up\|down [--note <text>] [--version <x.y.z>] [--json]` | Vote an agent up or down after using it, or clear your vote with --clear. |
 | `ahood agent share <owner>/<agent> --group <group>` | Share an agent you own with a group, without changing its visibility. |
 | `ahood agent unshare <owner>/<agent> --group <group>` | Stop sharing an agent you own with a group. |
 | `ahood agent init [name]` | Scaffold a new agent folder with a minimal, valid AGENT.md. |
-| `ahood agent publish <owner>/<agent>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--json]` | Publish a new version of an agent from a folder containing AGENT.md, creating it first if it doesn't exist yet. |
+| `ahood agent publish <owner>/<agent>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--visibility public\|private] [--json]` | Publish a new version of an agent from a folder containing AGENT.md, creating it first if it doesn't exist yet. |
 
 ### MCP (server manifests)
 
@@ -475,10 +479,11 @@ alice/pdf-tools is a skill, not an agent -- refusing to install it. Use `ahood s
 | `ahood mcp unpublish <owner>/<server>[@version] [--yes]` | Delete an MCP server manifest from the registry for every consumer, or yank one version (prompts unless --yes is passed). |
 | `ahood mcp star <owner>/<server>` | Star an MCP server manifest. |
 | `ahood mcp unstar <owner>/<server>` | Remove your star from an MCP server manifest. |
+| `ahood mcp vote <owner>/<server> up\|down [--note <text>] [--version <x.y.z>] [--json]` | Vote an MCP server manifest up or down after using it, or clear your vote with --clear. |
 | `ahood mcp share <owner>/<server> --group <group>` | Share an MCP server manifest you own with a group, without changing its visibility. |
 | `ahood mcp unshare <owner>/<server> --group <group>` | Stop sharing an MCP server manifest you own with a group. |
 | `ahood mcp init [name]` | Scaffold a new MCP server manifest folder with a minimal, valid server.json. |
-| `ahood mcp publish <owner>/<server>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--json]` | Publish a new version of an MCP server manifest from a folder containing server.json, creating it first if it doesn't exist yet. |
+| `ahood mcp publish <owner>/<server>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--visibility public\|private] [--json]` | Publish a new version of an MCP server manifest from a folder containing server.json, creating it first if it doesn't exist yet. |
 
 ### Doc
 
@@ -498,10 +503,11 @@ alice/pdf-tools is a skill, not an agent -- refusing to install it. Use `ahood s
 | `ahood doc unpublish <owner>/<doc>[@version] [--yes]` | Delete a doc from the registry for every consumer, or yank one version (prompts unless --yes is passed). |
 | `ahood doc star <owner>/<doc>` | Star a doc. |
 | `ahood doc unstar <owner>/<doc>` | Remove your star from a doc. |
+| `ahood doc vote <owner>/<doc> up\|down [--note <text>] [--version <x.y.z>] [--json]` | Vote a doc up or down after using it, or clear your vote with --clear. |
 | `ahood doc share <owner>/<doc> --group <group>` | Share a doc you own with a group, without changing its visibility. |
 | `ahood doc unshare <owner>/<doc> --group <group>` | Stop sharing a doc you own with a group. |
 | `ahood doc init [name]` | Scaffold a new doc folder with a minimal, valid DOC.md. |
-| `ahood doc publish <owner>/<doc>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--json]` | Publish a new version of a doc from a folder containing DOC.md, creating it first if it doesn't exist yet. |
+| `ahood doc publish <owner>/<doc>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--visibility public\|private] [--json]` | Publish a new version of a doc from a folder containing DOC.md, creating it first if it doesn't exist yet. |
 
 ### Project
 
@@ -522,10 +528,11 @@ alice/pdf-tools is a skill, not an agent -- refusing to install it. Use `ahood s
 | `ahood project unpublish <owner>/<slug>[@version] [--yes]` | Delete a project guide from the registry for every consumer, or yank one version (prompts unless --yes is passed). |
 | `ahood project star <owner>/<slug>` | Star a project guide. |
 | `ahood project unstar <owner>/<slug>` | Remove your star from a project guide. |
+| `ahood project vote <owner>/<slug> up\|down [--note <text>] [--version <x.y.z>] [--json]` | Vote a project guide up or down after using it, or clear your vote with --clear. |
 | `ahood project share <owner>/<slug> --group <group>` | Share a project guide you own with a group, without changing its visibility. |
 | `ahood project unshare <owner>/<slug> --group <group>` | Stop sharing a project guide you own with a group. |
 | `ahood project init [name] [--project <git-remote> \| --no-project]` | Scaffold a new project guide folder with a minimal, valid PROJECT.md. |
-| `ahood project publish <owner>/<slug>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--json]` | Publish a new version of a project guide from a folder containing PROJECT.md, creating it first if it doesn't exist yet. |
+| `ahood project publish <owner>/<slug>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--visibility public\|private] [--json]` | Publish a new version of a project guide from a folder containing PROJECT.md, creating it first if it doesn't exist yet. |
 
 ### Loop
 
@@ -545,10 +552,11 @@ alice/pdf-tools is a skill, not an agent -- refusing to install it. Use `ahood s
 | `ahood loop unpublish <owner>/<loop>[@version] [--yes]` | Delete a loop from the registry for every consumer, or yank one version (prompts unless --yes is passed). |
 | `ahood loop star <owner>/<loop>` | Star a loop. |
 | `ahood loop unstar <owner>/<loop>` | Remove your star from a loop. |
+| `ahood loop vote <owner>/<loop> up\|down [--note <text>] [--version <x.y.z>] [--json]` | Vote a loop up or down after using it, or clear your vote with --clear. |
 | `ahood loop share <owner>/<loop> --group <group>` | Share a loop you own with a group, without changing its visibility. |
 | `ahood loop unshare <owner>/<loop> --group <group>` | Stop sharing a loop you own with a group. |
 | `ahood loop init [name]` | Scaffold a new loop folder with a minimal, valid LOOP.md. |
-| `ahood loop publish <owner>/<loop>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--json]` | Publish a new version of a loop from a folder containing LOOP.md, creating it first if it doesn't exist yet. |
+| `ahood loop publish <owner>/<loop>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--visibility public\|private] [--json]` | Publish a new version of a loop from a folder containing LOOP.md, creating it first if it doesn't exist yet. |
 
 ### Prompt
 
@@ -565,10 +573,11 @@ alice/pdf-tools is a skill, not an agent -- refusing to install it. Use `ahood s
 | `ahood prompt unpublish <owner>/<prompt>[@version] [--yes]` | Delete a prompt from the registry for every consumer, or yank one version (prompts unless --yes is passed). |
 | `ahood prompt star <owner>/<prompt>` | Star a prompt. |
 | `ahood prompt unstar <owner>/<prompt>` | Remove your star from a prompt. |
+| `ahood prompt vote <owner>/<prompt> up\|down [--note <text>] [--version <x.y.z>] [--json]` | Vote a prompt up or down after using it, or clear your vote with --clear. |
 | `ahood prompt share <owner>/<prompt> --group <group>` | Share a prompt you own with a group, without changing its visibility. |
 | `ahood prompt unshare <owner>/<prompt> --group <group>` | Stop sharing a prompt you own with a group. |
 | `ahood prompt init [name]` | Scaffold a new prompt folder with a minimal, valid PROMPT.md. |
-| `ahood prompt publish <owner>/<prompt>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--json]` | Publish a new version of a prompt from a folder containing PROMPT.md, creating it first if it doesn't exist yet. |
+| `ahood prompt publish <owner>/<prompt>@<version> [--path <dir>] [--name <text>] [--tagline <text>] [--tags <comma,separated>] [--license <id>] [--homepage <url>] [--repository <url>] [--changelog <text>] [--visibility public\|private] [--json]` | Publish a new version of a prompt from a folder containing PROMPT.md, creating it first if it doesn't exist yet. |
 
 ### Group
 

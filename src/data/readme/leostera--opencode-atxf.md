@@ -66,6 +66,8 @@ bun run atxf convert --from pi --to codex session.jsonl > rollout.jsonl
 bun run check   # typecheck and tests
 ```
 
+The Rust checks (`bun run check:rust`, `bun run cross-check`) run Cargo through [cargo-gc](https://cargo-gc.leostera.dev), which keeps `target/` near the size of a clean build: `cargo install --git https://github.com/leostera/cargo-gc --locked`.
+
 From Rust, the crate has the same converters and commands:
 
 ```sh

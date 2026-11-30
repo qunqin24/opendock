@@ -12,7 +12,7 @@
 
 The agent searches the store with `smart_compact_search`, `smart_compact_sql`, and `smart_compact_get` when it needs a detail back. Ask it to forget something, such as a pasted key, and `smart_compact_forget` redacts it from the store without deleting the session. The cut stays put on later requests, so the prompt cache keeps hitting.
 
-**Learn more:** [How it works](https://bcmyguest.github.io/smarter-compact/context-management/) · [Benchmarks](https://bcmyguest.github.io/smarter-compact/benchmarks/) · [Context proxy & port](https://bcmyguest.github.io/smarter-compact/context-proxy/) · [Context store](https://bcmyguest.github.io/smarter-compact/context-store/)
+**Learn more:** [How it works](https://bcmyguest.github.io/smarter-compact/context-management/) · [Benchmarks](https://bcmyguest.github.io/smarter-compact/benchmarks/) · [Context proxy & port](https://bcmyguest.github.io/smarter-compact/context-proxy/) · [Context store](https://bcmyguest.github.io/smarter-compact/context-store/) · [Roadmap](https://bcmyguest.github.io/smarter-compact/roadmap/)
 
 **Benchmarks:** On [ContextBench](https://github.com/RulinShao/ContextBench) ([paper](https://arxiv.org/abs/2609.37725), [dataset](https://huggingface.co/datasets/context-language-model/ContextBench)) with Haiku 5.5, smart compaction cost 85% less than keeping everything, averaged over four task sizes (v0.9.0, 2026-11-09). [Tables and charts](https://bcmyguest.github.io/smarter-compact/benchmarks/) · [Methods and caveats](https://bcmyguest.github.io/smarter-compact/context-research/#deviations-from-the-pre-registration).
 

@@ -67,7 +67,9 @@ URLs, Highwire Press, Dublin Core, OpenGraph, and Schema.org JSON-LD metadata
 is extracted deterministically from the page `<head>` without any external
 service. Scanned PDFs
 need `ocr-mineru` (MinerU's pipeline backend) or `ocr-paddle` with
-`--ocr-engine glm-ocr`. Media transcription with WhisperX needs `media`; the
+`--ocr-engine glm-ocr`. Cloud OCR backends (Kandian, Gujicool, Google,
+Azure, OpenAI, Ollama) are optional and selected with `--ocr-engine`; Google needs
+`ocr-google`. Media transcription with WhisperX needs `media`; the
 separate Wenbi environment needs only `media-wenbi` here. JavaScript-rendered
 pages need `web-browser` plus `playwright install chromium`, while
 `--all-url-article` needs `crawl`. The legacy OCR helpers need `ocr-legacy`.
@@ -107,6 +109,9 @@ citeindex lecture.mp4 --media-asr-backend wenbi --wenbi-asr-provider funasr \
 
 # Use the optional GLM-OCR backend via local Ollama
 citeindex scanned.pdf --ocr-engine glm-ocr --ocr-model glm-ocr:latest
+
+# Vertical ancient Chinese: top-to-bottom columns, right-to-left reading order
+citeindex ancient.pdf --ocr-engine glm-ocr --text-direction vertical --vertical-lang ch
 
 # Ingest a URL
 citeindex https://example.com/article
@@ -165,6 +170,13 @@ media, and public URLs. Enable writes with `--allow-write` or
 returned job ID. Job handles are retained in the server process. The older
 `ingest_url` tool keeps its deterministic HTML defaults and also returns a
 job ID if ingestion is still running.
+
+For citation-only ingestion, call `ingest_source` with tool arguments like
+`{"input_ref": "/path/to/sources/paper.pdf", "output_mode": "csl_only"}`.
+Both ingestion tools accept `full` (default), `csl_evidence`, and `csl_only`.
+Read the citation from the completed job’s `csl` field. Citation-only mode
+still saves the run summary, and URL or media records may retain source snapshots.
+Re-ingesting an existing full record in this mode can remove its full-output artifacts.
 
 Use `citation_verify` with the exact record ID to check CSL fields or a supplied
 quotation, with an optional locator to narrow the check. It reports agreement with stored extraction and,
@@ -408,40 +420,143 @@ PDF → PyMuPDF4LLM layout/text (PyMuPDF fallback) + image extraction
 
 ```
 PDF → scanned backend selector
-    → MinerU (default) OR GLM-OCR + PaddleOCR LayoutDetection
+    → MinerU (default), GLM-OCR + PaddleOCR, or a cloud OCR adapter
     → normalized content_list / markdown / extracted figures
+    → reading order (horizontal, auto, or vertical right-to-left)
     → pattern extraction with DSPy-priority metadata
     → document structure → Merkle tree → PageIndex tree (default)
     → store only CiteIndex-native artifacts to corpus/
 ```
 
 - **MinerU** is the default scanned backend
-- **GLM-OCR** is an optional backend that runs through local **Ollama** using the native `/api/generate` endpoint
+- **GLM-OCR** is an optional backend that runs through local or cloud **Ollama** using the native `/api/generate` endpoint
 - **PaddleOCR LayoutDetection** (`PP-DocLayout_plus-L`) supplies external region proposals for GLM-OCR from the start
+- **Kandian**, **Gujicool**, **Google Document AI**, **Azure Document Intelligence**, and **OpenAI** are opt-in cloud adapters
 - Scanned PDFs do **not** use GROBID; metadata is extracted from structured backend output via DSPy-backed extraction
 - DSPy is allowed to overwrite pattern-extracted metadata fields for scanned documents
 - **PageIndex** runs by default for scanned PDFs, just like digital PDFs
 - Only extracted figures / illustrations are exported into the corpus `images/` folder; raw backend artifacts are not preserved
-- Supports `--ocr-engine mineru` or `--ocr-engine glm-ocr`
+- `--text-direction vertical` gives top-to-bottom columns and right-to-left reading order for ancient CJK pages
 
 ### Scanned PDF Backend Selection
 
-Use the scanned backend flags only for image-based PDFs:
+All scanned backends feed the same `content_list`, DSPy citation extraction, PageIndex, Merkle, and corpus pipeline. Cloud backends upload page images; they are opt-in and never the default.
+
+#### MinerU (default, local)
 
 ```bash
-# Default scanned backend
+pip install 'citeindex[ocr-mineru]'
 citeindex scanned.pdf --ocr-engine mineru
-
-# Local GLM-OCR through Ollama
-citeindex scanned.pdf --ocr-engine glm-ocr --ocr-model glm-ocr:latest
-
-# Custom Ollama host
-citeindex scanned.pdf --ocr-engine glm-ocr --ollama-host http://localhost:11434
 ```
 
-- `mineru` is the default and recommended general-purpose backend
-- `glm-ocr` requires a local Ollama model plus PaddleOCR layout-detection dependencies
-- `--mineru-backend` is forwarded directly to the MinerU CLI backend selector
+- Runs MinerU as a local subprocess. CPU works; a GPU speeds it up.
+- `--mineru-backend` selects the MinerU backend (`pipeline` by default).
+- `--mineru-chunk-pages` and `--mineru-timeout` control large PDFs.
+
+#### GLM-OCR (local or Ollama Cloud)
+
+```bash
+pip install 'citeindex[ocr-paddle]'
+ollama pull glm-ocr:latest
+citeindex scanned.pdf --ocr-engine glm-ocr --ocr-model glm-ocr:latest
+```
+
+- Uses PaddleOCR `PP-DocLayout_plus-L` for region boxes and GLM-OCR for each crop.
+- For Ollama Cloud, set the host and key:
+
+```bash
+export OLLAMA_API_KEY=your-key
+citeindex scanned.pdf --ocr-engine glm-ocr \
+  --ocr-model deepseek-v4.1-flash:1017 \
+  --ollama-host https://ollama.com
+```
+
+- This is crop recognition, not a full-page parser. It still needs the PaddleOCR layout dependency.
+
+#### Kandian / 看典古籍 (ancient Chinese)
+
+```bash
+export KANDIAN_TOKEN=your-token
+export KANDIAN_EMAIL=your-account
+citeindex ancient.pdf --ocr-engine kandian --text-direction vertical
+```
+
+- Specialized for vertical ancient Chinese, variant characters, interlinear notes, and per-character confidence.
+- Returns line positions, per-character confidence, and layout classes.
+- Use `--text-direction vertical` for top-to-bottom columns and right-to-left reading order.
+- API quota: 500 calls/day for a normal account; shared monthly quota 2,000 calls, with OCR default 800. Extra calls are ¥0.015 each. Confirm the current split in the Kandian console.
+
+#### Gujicool / 古籍酷 (ancient Chinese)
+
+```bash
+export GUJICOOL_ACCESS_TOKEN=your-token
+citeindex ancient.pdf --ocr-engine gujicool --text-direction vertical
+```
+
+- Specialized vertical ancient-Chinese endpoint with per-character coordinates and confidence.
+- `GUJICOOL_OCR_URL` overrides the endpoint if your account uses a different host.
+- Use `--text-direction vertical` for right-to-left columns.
+
+#### Google Document AI
+
+```bash
+pip install 'citeindex[ocr-google]'
+export GOOGLE_CLOUD_PROJECT=your-project
+export GOOGLE_CLOUD_LOCATION=us
+export GOOGLE_DOCUMENTAI_PROCESSOR_ID=your-processor
+citeindex scanned.pdf --ocr-engine google-docai
+```
+
+- Create an Enterprise Document OCR processor in Google Cloud first.
+- Uses Application Default Credentials or `GOOGLE_APPLICATION_CREDENTIALS`.
+- Returns paragraphs with positions and confidence. Good for modern Chinese and English; verify rare or variant characters on your own pages.
+- The adapter currently maps paragraph text and positions; table structure is not yet wired into CiteIndex.
+
+#### Azure Document Intelligence
+
+```bash
+export AZURE_DOCINT_ENDPOINT=https://your-resource.cognitiveservices.azure.com
+export AZURE_DOCINT_KEY=your-key
+citeindex scanned.pdf --ocr-engine azure-docint
+```
+
+- Uses `prebuilt-layout` by default. Set `AZURE_DOCINT_MODEL=prebuilt-read` for plain text.
+- `AZURE_DOCINT_API_VERSION` overrides the REST API version.
+- Read is cheaper; Layout returns tables and document structure at a higher price. The adapter currently maps line-level text and positions; table structure is not yet wired into CiteIndex.
+
+#### OpenAI vision
+
+```bash
+export OPENAI_API_KEY=your-key
+citeindex scanned.pdf --ocr-engine openai --ocr-model gpt-4.1-mini
+```
+
+- Text-first fallback. Bounding boxes are requested from the model but are best effort.
+- Set `OPENAI_OCR_MODEL` or `--ocr-model`; the default is `gpt-4.1-mini`.
+- `OPENAI_BASE_URL` supports compatible gateways.
+- Use Kandian, Google, or Azure when citation locators need reliable block geometry.
+
+#### Ollama full-page vision
+
+```bash
+export OLLAMA_API_KEY=your-key
+citeindex scanned.pdf --ocr-engine ollama \
+  --ocr-model deepseek-v4.1-flash:1017 \
+  --ollama-host https://ollama.com
+```
+
+- Sends the whole page to one vision model and returns page-level text.
+- No block bounding boxes. Use `glm-ocr` or a cloud parser when block geometry matters.
+- `OLLAMA_HOST` overrides `--ollama-host`; `OLLAMA_OCR_MODEL` overrides `--ocr-model`.
+
+#### Common options
+
+- `--text-direction horizontal|auto|vertical|vertical-rl` controls scanned reading order. `vertical` and `vertical-rl` mean top-to-bottom columns, right-to-left.
+- `--pages '1-6'` limits extraction and cloud cost. A scoped record is anchored to the file digest plus the page window.
+- `--ocr-max-cloud-pages N` refuses cloud OCR when the selected page count exceeds `N`.
+- `--ocr-cache` / `--no-ocr-cache` caches cloud page results by source digest, page, provider, model, and reading order. The default cache root is `~/.cache/citeindex/ocr`; set `CITEINDEX_OCR_CACHE_DIR` to move it. The cache contains OCR text; disable it for sensitive sources.
+- Cloud credentials come from environment variables, not CLI flags, so they do not appear in shell history.
+
 
 ### URL Article
 
@@ -523,13 +638,15 @@ the original source evidence; otherwise CiteIndex records `needs_review`.
 | Option | CLI Flag | Default | Description |
 |--------|----------|---------|-------------|
 | `llm_model` | `--llm` | `ollama/deepseek-v4.1-flash:cloud` | LLM model (`ollama/name` or `gemini/name`) |
-| `ocr_engine` | `--ocr-engine` | `mineru` | Scanned PDF OCR backend: `mineru` or `glm-ocr` |
-| `ocr_model` | `--ocr-model` | `glm-ocr:latest` | Ollama model name used by model-backed OCR engines such as GLM-OCR |
-| `ollama_host` | `--ollama-host` | `http://localhost:11434` | Ollama base URL for GLM-OCR requests |
+| `ocr_engine` | `--ocr-engine` | `mineru` | Scanned PDF OCR backend: `mineru`, `glm-ocr`, `kandian`, `gujicool`, `google-docai`, `azure-docint`, `openai`, or `ollama` |
+| `ocr_model` | `--ocr-model` | `glm-ocr:latest` | Model name for model-backed OCR engines such as GLM-OCR or OpenAI |
+| `ollama_host` | `--ollama-host` | `http://localhost:11434` | Ollama base URL for GLM-OCR; `https://ollama.com` with `OLLAMA_API_KEY` selects Ollama Cloud |
+| `ocr_max_cloud_pages` | `--ocr-max-cloud-pages` | unlimited | Refuse cloud OCR when the selected page count exceeds this value |
+| `ocr_cache` | `--ocr-cache` / `--no-ocr-cache` | enabled | Cache cloud page results; set `CITEINDEX_OCR_CACHE_DIR` to move the cache |
 | `mineru_backend` | `--mineru-backend` | `pipeline` | Backend value forwarded to the MinerU CLI |
 | `mineru_timeout` | `--mineru-timeout` | `3600` | MinerU subprocess timeout in seconds, up to `3600` |
 | `mineru_chunk_pages` | `--mineru-chunk-pages` | `auto` | Split large PDFs into adaptive MinerU chunks; use a page count to override or `0` to disable |
-| `text_direction` | `--text-direction`, `-td` | `horizontal` | `horizontal`, `auto`, or `vertical` |
+| `text_direction` | `--text-direction`, `-td` | `horizontal` | Reading order for scanned PDFs: `horizontal`, `auto`, `vertical`, or `vertical-rl` (top-to-bottom, right-to-left) |
 | `vertical_lang` | `--vertical-lang` | `ch` | CJK language: `ch` (Chinese) or `japan` |
 | `lang` | `--lang`, `-l` | `auto` | OCR language (auto-detect or Tesseract code) |
 | `page_range` | `--page-range`, `--citation-pages`, `-p` | `1-10, -3` | DSPy citation search window: 1-based physical PDF pages; `-3` means the last three pages. Does not limit full-document ingestion or the separately selected GROBID engine. |

@@ -19,6 +19,10 @@ Diff 的功能：
 - 上下文一次展開 20 行，也能一次收回 20 行，或整段收合。
 - 「全部收合／全部展開」一次處理所有檔案區塊。全部展開前一定會先問你，並告訴你會打開幾個檔案、幾行變更。
 - 單欄和並排可以全部一起切，也可以單獨切某一塊。
+- 第一個分頁「**功能總覽**」不放程式，只說明這個分支做了哪些功能、為什麼做、各自的狀態，每個功能可以點進去看對應的站。產生報告時，AI 會先寫好這一頁請你確認功能有沒有缺，確認後才寫 code 講解（說「不用確認」就直接寫完）。
+- 分頁列最左邊的下拉選單切換四種檢視：**整體**（全部檔案、核心說明）、**前端**、**後端**、**資料模型**（只看那一部分，加上細部說明，例如每個畫面狀態控制什麼、排序表決定什麼）。舊報告沒有細部說明，切到某一層時只會篩檔案。
+- 每站跨多個檔案時，「我做了」下方有一段**呼叫鏈**，先看整條路再看程式。
+- 每則說明右上角有「看不懂」：按下會複製一行「看不懂：第 N 站… 檔名 L行號」，貼回對話，AI 只重寫那一則。想在產生時就多一道檢查，說「驗讀」（另派一個 agent 扮演不熟專案的讀者檢查每則說明，約多 3–5 分鐘）。
 - 側欄左下角的「顯示設定」集中所有全域開關：並排、完整檔案、隱藏格式化差異、精簡工具列（底部工具列只顯示符號）、文字填滿寬度，以及全部收合／展開。側欄收合與深淺色切換在左上角。
 - 側欄檔名完整顯示（過長就換行）；同名檔案自動補上足以區分的上層資料夾。
 - 「隱藏格式化差異」開啟後，只改了換行、縮排、空白、單雙引號或結尾逗號的行不顯示；整段 hunk 或整個檔案都是格式化時，整段或整個區塊一起隱藏。有註解的地方不隱藏，「看完整檔案」也照常顯示全部。只在有這類差異時才出現這個勾選。
@@ -37,20 +41,35 @@ Diff 的功能：
 npm i -g @edemilorhea/code-mentor
 ```
 
-全域安裝時會自動把 skill 裝到 `~/.agents/skills/code-mentor`、agent 裝到 `~/.config/opencode/agent/code-mentor.md`（從 0.1.106 起）。裝完記得**重開 AI 工具**（例如 OpenCode），它才會讀到新的 skill 和 agent。
+接著選擇要裝到哪些 AI 工具（支援 OpenCode、Claude Code、Codex）：
 
-自動安裝沒跑時（例如 npm 設了 `ignore-scripts=true`），手動補一次：`code-mentor setup`。不想自動寫入家目錄，安裝前設環境變數 `CODE_MENTOR_SKIP_SETUP=1`。
+```bash
+code-mentor setup                          # 列出三個工具讓你輸入編號；直接 Enter = 本機偵測到的工具
+code-mentor setup --target claude,codex    # 不詢問，直接指定
+code-mentor setup --all                    # 三個都裝
+```
 
-確認裝到新版：`code-mentor help` 的用法裡要有 `setup`。
+偵測方式：家目錄有 `.config/opencode`、`.claude`、`.codex` 就算有裝。裝完記得**重開 AI 工具**，它才會讀到新的 skill。
+
+| 工具 | 裝了什麼 | 怎麼叫出來 |
+|---|---|---|
+| OpenCode | skill `~/.agents/skills/code-mentor`、agent `~/.config/opencode/agent/code-mentor.md` | `/code-mentor`（需加 plugin，見下方），或 Tab 切到 `code-mentor` agent |
+| Claude Code | skill `~/.claude/skills/code-mentor` | `/code-mentor` |
+| Codex | skill `~/.agents/skills/code-mentor`（和 OpenCode 共用同一份） | `$code-mentor`，或 `/skills` 選 |
+
+Claude Code 和 Codex 沒有 `code_mentor` 工具，skill 會改用 `code-mentor` CLI，所以 CLI 要先全域安裝。
+
+之後 `npm i -g` 升級時，只會更新已經裝過的那幾份；第一次安裝不會寫任何檔案，只提示執行 `setup`。自動更新沒跑時（例如 npm 設了 `ignore-scripts=true`），手動再跑一次 `code-mentor setup`。不想自動更新家目錄的檔案，安裝前設環境變數 `CODE_MENTOR_SKIP_SETUP=1`。
+
+確認裝到新版：`code-mentor help` 的用法裡要有 `setup [--target`。
 
 | 裝了什麼 | 位置 | 範圍 |
 |---|---|---|
 | CLI | 全域 node_modules | 這台機器所有專案 |
-| skill | `~/.agents/skills/code-mentor` | 這台機器所有專案 |
-| agent | `~/.config/opencode/agent/code-mentor.md` | 這台機器所有專案 |
+| skill／agent | 見上表 | 這台機器所有專案 |
 | 產出 | 每個 repo 的 `.code-mentor/output/docs/<來源>-<hash>/` | 只有那個 repo，自動被 git 忽略 |
 
-用 `--project` 裝的 skill／agent 只在該專案生效，而且會蓋過全域那份；升級時要在該專案重跑一次。
+`setup --project` 改裝到目前專案：`.agents/skills/`、`.claude/skills/`、`.opencode/agent/`。只在該專案生效，而且會蓋過全域那份；升級時要在該專案重跑一次。
 
 其他安裝方式：
 
@@ -100,7 +119,7 @@ code-mentor 只負責 diff 的收集、渲染與覆蓋檢查。「怎麼理解�
 |---|---|
 | `implementation-understanding-tutor` | tutor 決定情境、站的順序與逐段講法；有 `change-understanding-review` 時一併用它分組與判斷 Added／Modified／Removed |
 | 只有 `change-understanding-review` | review 負責分組與判斷，逐段講法用內建規則 |
-| 兩個都沒有 | 內建規則（`SKILL.md` 第 5 節），講解深度要求不變 |
+| 兩個都沒有 | 內建規則（skill 的 `references/`），講解深度要求不變 |
 
 有 `diagram-design` 時，只在你要架構圖、sequence 圖，或機制用文字講不清楚時才用它畫圖，存在工作資料夾的 `diagrams/`。
 
@@ -265,7 +284,7 @@ code-mentor serve --port 5000
 }]
 ```
 
-完整欄位見 [`skill/code-mentor/references/guide-format.md`](skill/code-mentor/references/guide-format.md)，寫作規則見 [`skill/code-mentor/SKILL.md`](skill/code-mentor/SKILL.md)。
+流程見 [`skill/code-mentor/SKILL.md`](skill/code-mentor/SKILL.md)。欄位與寫作規則依步驟分在 [`skill/code-mentor/references/`](skill/code-mentor/references/)：`plan.md`（站與骨架）、`station.md`（行註解與呼叫鏈）、`spine.md`（主線、機制與圖）、`logic.md`（邏輯導讀）、`migration.md`（產生檔）、`update.md`（更新、加深、看不懂）。
 
 ## 常見問題
 
@@ -279,16 +298,16 @@ code-mentor serve --port 5000
 
 **裝了新版，`code-mentor help` 還是舊的**：PATH 上可能有別處的舊版（例如 Bun 或其他 Node 版本）。用 `npm ls -g @edemilorhea/code-mentor` 看 npm 裝的版本，`Get-Command code-mentor -All`（PowerShell）或 `which -a code-mentor` 看實際執行的是哪一個。
 
-**看不到 code-mentor agent**：先重開 OpenCode；還是沒有就跑 `code-mentor setup` 再重開（npm 的 `ignore-scripts` 會擋掉自動安裝）。
+**看不到 code-mentor skill／agent**：先重開 AI 工具；還是沒有就跑 `code-mentor setup` 並選那個工具，再重開。
 
 ## 更新與移除
 
 ```bash
-# 更新（每台機器一次；skill 和 agent 會自動一起更新）
+# 更新（每台機器一次；已裝過的 skill 和 agent 會自動一起更新）
 npm i -g @edemilorhea/code-mentor@latest
 
 npm rm -g @edemilorhea/code-mentor   # 移除工具
-# skill、agent 要手動刪掉：~/.agents/skills/code-mentor、~/.config/opencode/agent/code-mentor.md
+# skill、agent 要手動刪掉：~/.agents/skills/code-mentor、~/.claude/skills/code-mentor、~/.config/opencode/agent/code-mentor.md
 ```
 
 ## 規劃中

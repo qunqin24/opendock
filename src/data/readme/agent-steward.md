@@ -1,6 +1,6 @@
 # agent-steward
 
-> OpenCode V1 (≥ 1.18.29) and V2 plugin for scheduling and orchestrating AI agent jobs — cron, one-shot runs, DAG pipelines, matrix builds, quality gates, SQLite history and a local web dashboard. Runs on Windows, macOS and Linux. Free and open source (MIT).
+> Local-first agent orchestration framework with an OpenCode V1 (≥ 1.18.29)/V2 plugin as its current entry point — cron, one-shot runs, DAG pipelines, matrix builds, quality gates, SQLite history and a local web dashboard. The same core is also available via MCP, CLI and standalone mode. Runs on Windows, macOS and Linux. Free and open source (MIT).
 
 [![CI](https://github.com/DeadSno/agent-steward/actions/workflows/ci.yml/badge.svg)](https://github.com/DeadSno/agent-steward/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/agent-steward.svg)](https://www.npmjs.com/package/agent-steward)
@@ -49,24 +49,26 @@ Want to see it without installing OpenCode? `node scripts/demo-dashboard.mjs` st
 | Multi-repo | workspaces with path validation, per-workspace runs, matrix over one parent task |
 | Observability | SQLite history (success / error / timeout / partial / running), metrics (duration, tokens, cost), JSONL run logs with `/api/logs`, Prometheus `/metrics`, OTLP export, per-task logs, local web dashboard with 14-day analytics, history retention and CSV/JSON export |
 | Operations | dry-run preview, export/import JSON, templates, multi-channel notifications (webhook, Telegram, native OS toasts), quiet hours, digest, encrypted secrets (`${secret:NAME}`), audit log, settings |
-| Interfaces | OpenCode GUI panel, web dashboard, 30 agent tools, built-in agent skill |
+| Interfaces | OpenCode GUI panel, web dashboard, 34 agent tools, built-in agent skill |
 
 ### Language
 
-The interface ships in Russian, English and Simplified Chinese. By default the language
+The interface ships in Russian, English, Simplified Chinese and Turkish. By default the language
 selector is set to **Auto** — like OpenCode, it follows the OpenCode interface language;
-Russian, English and Chinese can be chosen explicitly. The selector sits in the scheduler
-panel header (🌐 Auto / Русский / English / 中文) and is also available through the
+Russian, English, Chinese and Turkish can be chosen explicitly. The selector sits in the scheduler
+panel header (🌐 Auto / Русский / English / 中文 / Türkçe) and is also available through the
 `manage_settings` tool (`action: "update"`, `locale: "zh"`).
 `locale: "auto"` (the "Auto" option, used by default) follows the OpenCode interface language: the panel
 reacts to language changes immediately, and the resolved locale is sent to the server so
 notifications, digests and the dashboard use the same language. The switch applies
-without a restart. Dashboard localization is still being rolled out: some client-side
-strings remain Russian for now. Agent tool descriptions and schemas stay English by
-design, and diagnostics printed to the console stay Russian.
+without a restart. The dashboard follows the resolved locale: Russian and English are
+fully localized (its screenshot in `docs/dashboard.png` is the English variant);
+Chinese and Turkish currently fall back to English for dashboard chrome until their catalogs are ready.
+Agent tool descriptions and schemas stay English by design, and diagnostics printed
+to the console stay Russian.
 
-Catalogs live in `locales/ru.json`, `locales/en.json` and `locales/zh.json`; every key
-must exist in all three, otherwise CI fails.
+Catalogs live in `locales/ru.json`, `locales/en.json`, `locales/zh.json` and `locales/tr.json`; every key
+must exist in all four, otherwise CI fails.
 
 Documentation is separate from the interface locale: the English docs are the primary
 source, with Russian (`docs/README.ru.md`) and Simplified Chinese (`docs/README.zh.md`,
@@ -76,7 +78,7 @@ originals.
 
 ## Install
 
-Requires OpenCode V1 ≥ 1.18.29 or V2, and Node.js 22.22+ (node:sqlite and chokidar 6 require Node.js 22.22+). See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for version support and the V1/V2 surface (GUI and RPC are V2-only; TUI works on both).
+Requires OpenCode V1 ≥ 1.18.29 or V2, and Node.js 26.4+ (the `@opentui/core` 0.9.0 dev dependency requires Node.js 26.4+; node:sqlite and chokidar 6 need 22.22+). See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for version support and the V1/V2 surface (GUI and RPC are V2-only; TUI works on both).
 
 The config key differs between lines:
 
@@ -125,13 +127,15 @@ npm run build && npm run build:gui
 
 ## Agent tools
 
-The agent gets the full feature set — 30 tools covering scheduling, pipelines, operations, observability and administration:
+The agent gets the full feature set — 34 tools covering scheduling, pipelines, operations, observability and administration:
 
 | Tool | Arguments | What it does |
 |---|---|---|
 | `schedule_task` | `name`, `prompt`, `schedule` for cron or `runAt` / `delaySeconds` for one-shot, optional `session` / `sessionMaxRuns`, `timeoutSeconds`, `model`, `priority`, `beforeScript`, `afterScript`, `qualityGate`, `dependsOn`, `retryCount`, `retryDelay`, `nextTaskOnSuccess`, `nextTaskOnError`, `triggerType` (`cron`/`file`/`git`/`mcp-event`/`once`), `mcpEvent`, `watchPath`, `watchGlobs`, `watchIgnore`, `gitBranch`, `gitPaths`, `gitIgnore`, `gitPollSeconds`, `activeDays`, `windowPolicy` (`skip`/`postpone`/`run`), `workingDirectory`, `workspaceId`, `allowedTools`, `deniedTools`, `legacyShell`, `matrix` | Registers a job with the OS scheduler (cron, one-shot, file, git or MCP-event trigger) |
+| `schedule_advanced` | full `schedule_task` schema: matrix, DAG, retry, launch windows and all trigger types | Advanced scheduling in the admin profile |
 | `list_tasks` | — | Returns jobs with schedule, status, next run, chains, workspace and matrix summary |
 | `update_task` | `name` + any field to change | Partial update; omitted fields keep their values, empty values clear them, `matrix: null` removes the matrix |
+| `update_advanced` | full `update_task` schema | Advanced task updates in the admin profile |
 | `delete_task` | `name` | Deletes a job (a matrix parent deletes clones and aggregator) |
 | `run_task_now` | `name` | Runs a job immediately (matrix parent starts the fan-out) |
 | `pause_task` | `name` | Pauses a job (matrix parent pauses every clone) |
@@ -139,6 +143,8 @@ The agent gets the full feature set — 30 tools covering scheduling, pipelines,
 | `get_history` | `taskName?`, `status?`, `limit?` | Recent runs with duration, tokens, cost, model, quality gate and hooks |
 | `get_task_logs` | `name` or `taskName`, `lines?` | Tail of the run log |
 | `dry_run` | `name?` | Simulates a pipeline (or every task): order, DAG, matrix fan-out, estimates |
+| `backup_db` | `file?` | Online SQLite snapshot to `<db>.backup` with SHA-256 checksum and size |
+| `restore_db` | `file`, `sha256?` | Restores a verified snapshot in place without closing the dashboard connection |
 | `manage_workspaces` | `action`, `id?`, `name?`, `path?`, `color?` | Multi-repo workspaces: list, add, update, delete |
 | `matrix_control` | `action`, `name?` | Matrix results, cancel pending clones, clean up orphans, preview clones |
 | `get_metrics` | — | Aggregate runs, successes and failures |
@@ -172,7 +178,9 @@ Agent jobs run with `opencode run --auto`, so their tool policy must be explicit
 | `secure` | read, glob, grep, skill | edit, shell, question, webfetch, websearch, subagent |
 | `legacy` | all ten actions | — |
 
-`deniedTools` always wins. A non-empty `allowedTools` is an allowlist: it denies every action that is not listed, and can explicitly re-enable an action denied by the policy (for example `shell`). `legacyShell: true` re-enables `shell` only under `hybrid`, for tasks migrated from older versions.
+`deniedTools` always wins. A non-empty `allowedTools` is an allowlist for non-read-only actions: read, glob, grep and skill are added automatically (PL-133), so to forbid them you must list them explicitly in `deniedTools`. It can also explicitly re-enable an action denied by the policy (for example `shell`). `legacyShell: true` re-enables `shell` only under `hybrid`, for tasks migrated from older versions.
+
+Scope: the table above governs the **scheduled agent run**. The plugin's own tools (`schedule_task`, `run_task_now`, …) are not covered by `defaultPolicy` — `qualityGate`, `beforeScript` and `afterScript` run as shell commands in the wrapper whatever the policy says. A no-shell setup therefore has to restrict the plugin tools themselves through OpenCode tool permissions, not only the policy.
 
 Blocked actions are written to the audit journal as `tool.blocked` with `reason: "default-policy"` and a `hint`, and each run logs the active policy.
 
@@ -233,6 +241,7 @@ steps:
 agent-steward pipeline validate opencode.pipeline.yaml
 agent-steward pipeline apply opencode.pipeline.yaml --dry-run
 agent-steward pipeline apply opencode.pipeline.yaml
+agent-steward apply -f opencode.pipeline.yaml          # GitOps-алиас
 agent-steward pipeline export --pipeline nightly-release --out opencode.pipeline.yaml
 ```
 
@@ -246,6 +255,8 @@ The OpenCode sidebar shows jobs, history, logs, dry-run, templates, import/expor
 
 ```bash
 npm run build:gui   # produces gui-experimental.cjs
+npm run build:debug # separate gui-experimental.debug.cjs + source map (release bundle untouched)
+agent-steward pipeline validate opencode.pipeline.yaml --debug  # verbose stderr logs, secrets redacted
 ```
 
 ## How it works
@@ -280,12 +291,12 @@ Tasks are **interactive only** by default: Task Scheduler starts them only while
 npm install
 npm run build        # tsc
 npm run build:gui    # vite
-npm test             # 115 test suites, 600+ checks
+npm test             # 131 test suites, 600+ checks
 npm run test:en      # same suites with the English locale
 ```
 
 `npm run test:chaos` runs `test-chaos-dag.mjs` separately; `test-prod-install.mjs`
-is likewise invoked through its own script. The **115** in `npm test` counts
+is likewise invoked through its own script. The **121** in `npm test` counts
 exactly the suites listed in that script; every `test-*.mjs` file on disk is
 reachable through at least one npm script.
 
@@ -303,7 +314,19 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 - [docs/MIGRATION.md](docs/MIGRATION.md) — moving from cron, systemd, launchd or Task Scheduler.
 - [docs/PIPELINE.md](docs/PIPELINE.md) — pipeline-as-code: file format, CLI, idempotent apply.
 - [docs/SAVINGS.md](docs/SAVINGS.md) — how the "Saved $" estimate is calculated.
+- [docs/RELIABILITY.md](docs/RELIABILITY.md) — public scorecard of objective gates and saved tokens (S-3).
+- [docs/RECIPES.md](docs/RECIPES.md) — gate-passed recipe library with verifiable evidence (S-4).
+- [docs/VERIFIED-CHAT.md](docs/VERIFIED-CHAT.md) — answers only with objective gate/source proof (S-5).
+- [docs/SCAFFOLD.md](docs/SCAFFOLD.md) — one-command scaffolding from gate-passed recipes (S-6).
 - [CROSS_PLATFORM.md](CROSS_PLATFORM.md) — Windows / macOS / Linux differences and backends.
+- [docs/mcp-setup.md](docs/mcp-setup.md) — MCP stdio adapter, 34 tools plus `batch_call`.
+- [docs/ROUTER.md](docs/ROUTER.md) — routing, escalation and capability map.
+- [docs/OPEN-SPEC.md](docs/OPEN-SPEC.md) — open specification of the execution contract.
+- [docs/portability.md](docs/portability.md) — portable builds and cross-platform checks.
+- [docs/NATIVE-SCHEDULER.md](docs/NATIVE-SCHEDULER.md) — native scheduler integration mode.
+- [docs/EXECUTION-LOOP.md](docs/EXECUTION-LOOP.md) — execution loop internals.
+- [docs/SAFETY.md](docs/SAFETY.md) — safety policies and diagnostics channels.
+- [Documentation site (GitHub Pages runbook)](docs/FEATURES.md#documentation-site-github-pages) — how the docs are built and published.
 
 Translations: [Русский](docs/README.ru.md) · [中文](docs/README.zh.md).
 
@@ -326,6 +349,9 @@ File (`file`), git (`git`) and MCP-event (`mcp-event`) triggers are watched by t
 **Do jobs run when nobody is logged on?**
 On Windows, only if you opt in with `runWhenLoggedOff: true`: the task is then registered as `schtasks /ru SYSTEM` and runs in session 0 without your profile, mapped drives or saved credentials. The default is interactive only — the job runs while the user is logged on. Linux crontab always runs without a login; a macOS launchd agent runs only inside a user session.
 
+**Task creation fails with “Access is denied” on Windows?**
+Some machines (hardened OEM images, a revoked “Log on as a batch job” right) refuse task registration to a non-elevated process — both `schtasks.exe` and the COM API. The plugin then retries the same command with a Windows elevation prompt: you confirm once per operation, and OpenCode itself keeps running without admin rights. The retry covers only commands that change the scheduler (`/create`, `/delete`, `/change`, `/run`, `/end`), is skipped where no prompt could be shown (services, session 0) and is switched off with `AGENT_STEWARD_NO_UAC=1` (CI, headless). Declining the prompt leaves the original error text untouched. `cmd.exe` is not involved and the prompt is readable: it shows `schtasks.exe` (“Task Scheduler Command Line”) with the full arguments of the operation, so you confirm a specific scheduler change, not an opaque script. The elevated process's text output is not captured (ShellExecute has no pipes); failures are explained from the exit code. If the dialog goes unanswered for 2 minutes the retry gives up; a non-elevated process cannot close an elevated dialog, so dismiss it manually.
+
 **Which platforms are supported?**
 Windows (Task Scheduler), macOS (launchd) and Linux (crontab). Backend differences are documented in [CROSS_PLATFORM.md](CROSS_PLATFORM.md).
 
@@ -342,7 +368,7 @@ No. Windows Toast (PowerShell/WinRT), macOS Notification Center (`osascript`) an
 Yes. Set `notifications.quietHours` (`enabled`, `from`, `to` in `HH:MM`). During the window successful and `partial` runs are suppressed, while failures and timeouts are always delivered.
 
 **How do I store secrets?**
-Use `manage_secrets` (or the **🔐 Secrets** panel in the sidebar) to create an encrypted secret. Secrets are stored in `<PLUGIN_DIR>/secrets.json` with AES-256-GCM and a key file (`secrets.key`; mode 0600 on POSIX, an ACL granting only the current Windows user on Windows). In task `env`, reference a secret as `${secret:NAME}` — the value is substituted at run time and masked in logs, history and audit. The secret name can also be set via `manage_settings` → `notifications.telegram.botToken` left empty and `OPENCODE_SCHEDULER_TELEGRAM_BOT_TOKEN` env var instead.
+Use `manage_secrets` (or the **🔐 Secrets** panel in the sidebar) to create an encrypted secret. Secrets are stored in `<PLUGIN_DIR>/secrets.json` with AES-256-GCM and a key file (`secrets.key`; mode 0600 on POSIX, an ACL granting only the current Windows user on Windows). In task `env`, reference a secret as `${secret:NAME}` — the value is substituted at run time and masked in logs, history and audit. To keep the Telegram token out of `settings.json`, leave `notifications.telegram.botToken` empty and set `OPENCODE_SCHEDULER_TELEGRAM_BOT_TOKEN` (and `OPENCODE_SCHEDULER_TELEGRAM_CHAT_ID`) as environment variables instead — see the Telegram question above.
 
 **Can I see who changed what?**
 Yes. The audit log (`get_audit_log` tool, **Audit log** panel, `GET /api/audit`) records every mutation — task create/update/delete/run, settings, templates, profiles, workspaces, secrets, import, history cleanup — with actor (mcp/gui/http), source, timestamp and redacted details. Retention defaults to 90 days / 10 000 records.

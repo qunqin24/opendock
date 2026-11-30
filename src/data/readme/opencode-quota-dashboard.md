@@ -37,7 +37,7 @@ opencode plugin add github:bricika/opencode-quota-dashboard
 固定版本：
 
 ```powershell
-opencode plugin add github:bricika/opencode-quota-dashboard#v0.1.1
+opencode plugin add github:bricika/opencode-quota-dashboard#v0.1.2
 ```
 
 GitHub 安装取 `main` 的最新提交；npm 仍是推荐方式。
@@ -80,7 +80,7 @@ GUI 改动后 `npm run dev` 会监听并重载窗口；服务端 `src/index.ts` 
 | 插件 | OpenCode integration | 环境变量兜底 |
 |---|---|---|
 | DeepSeek | `deepseek` | `DEEPSEEK_API_KEY` |
-| OpenCode Go | `opencode-go` | `OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` |
+| OpenCode Go | `opencode-go` → 回退 `opencode` | `OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` |
 | GLM / Z.AI | `zai` | `ZAI_API_KEY` / `ZHIPU_API_KEY` / `BIGMODEL_API_KEY` / `GLM_API_KEY` |
 | MiMo | `xiaomi` | `XIAOMI_API_KEY` / `MIMO_API_KEY` |
 
@@ -108,7 +108,8 @@ Go 的 `go/status` 给的是**一个共享用量池**（当前 `$60`），不是
 - `$10/月` 是订阅价，`$60` 是本期包含的用量价值；
 - 分模型表里的 `$80` / `$100` / `$60` / `$15` 是同一个池按模型标价折算出的单模型上限，不能相加；
 - 自动校准只对本期用量最多的模型生效：用 `本期标价用量 × 用量池 / 官方池已用` 反推，并吸附到 OpenCode 实际提供过的档位（$80 / $100 等）；
-- 手动覆盖优先，且不会被自动校准改掉。
+- 手动覆盖优先，且不会被自动校准改掉；
+- 分模型行默认显示**本期折算**用量（30 天原始标价用量 × 本期占比），用于和总池口径对齐；每张卡片第二行保留 30 天原始用量。总池是订阅本期真实用量，而 Go 分模型接口给的是滚动 30 天窗口，两者不直接相等，所以不能拿 61% 去和 36% 硬比。
 
 ## 已知限制
 
@@ -123,7 +124,7 @@ Go 的 `go/status` 给的是**一个共享用量池**（当前 `$60`），不是
 | 现象 | 处理 |
 |---|---|
 | 所有 provider 都显示“未配置” | 在 OpenCode 里运行 `/connect`，确认 `deepseek` / `opencode-go` / `zai` 有连接 |
-| Go 显示 401 | 检查 `OpenCode Go` 是否连接；插件会优先使用 active 连接，其次环境变量 |
+| Go 显示 401 / 未配置 | 检查 `OpenCode Go` 或 `OpenCode` 集成；插件先读 `opencode-go`，未连接时回退到 `opencode`，最后读环境变量 |
 | GLM 显示 401 | 默认接口是 `open.bigmodel.cn`；如果使用的是国际站 key，在设置里把 GLM 地址改成对应域名 |
 | MiMo 显示未连接 | `/connect` 连接 Xiaomi，或在设置页填 MiMo Key |
 | 悬浮胶囊/面板没有出现 | 重开窗口；确认 `opencode plugin list` 有 `quota-dashboard`，且 `dist/gui-experimental.cjs` 存在 |

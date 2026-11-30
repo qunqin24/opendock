@@ -4,9 +4,9 @@
 
 [中文](README.md) | English | [Contributing & issue guide](CONTRIBUTING.md)
 
-Use **Google AI Studio** and **Gemini on the web** through your Google account in [Magpie](https://usemagpie.ai/). The plugin runs [AIStudio2API](https://github.com/Mag1cFall/AIStudio2API) and [gemini-web2api-go](https://github.com/zexadev/gemini-web2api-go) locally, providing chat, native function calling, Nano Banana image generation, and Deep Research through OpenAI-compatible and Gemini APIs.
+Use **Google AI Studio** and **Gemini on the web** through your Google account in [Magpie](https://usemagpie.ai/). [Agent2API](https://github.com/aimod-cc/Agent2API) can load the same plugin. The plugin runs [AIStudio2API](https://github.com/Mag1cFall/AIStudio2API) and [gemini-web2api-go](https://github.com/zexadev/gemini-web2api-go) locally, providing chat, native function calling, Nano Banana image generation, and Deep Research through OpenAI-compatible and Gemini APIs.
 
-> **New model support:** Both providers now list **`gemini-4-hydrogen`** and **`gemini-4-carbon`**. AI Studio follows official stable backend releases and maps Hydrogen's `xhigh` thinking tier. Gemini Web's one-click local backend exposes dedicated model IDs starting with **`4.30.0-magpie.1`**: Hydrogen works with signed-in accounts (including free accounts), Carbon requires an eligible paid/Ultra account, and the legacy `gemini-4-argon` name remains a Carbon alias. Upstream v4.31.0 already includes paid `gemini-4-neon` and its thinking tier, with `gemini-3.1-pro` retained as a Neon alias. Optimized backend **`4.31.0-magpie.2`** keeps that catalog and stops Argon/Carbon identity errors from tripping the proxy circuit breaker.
+> **New model support:** Both providers now list **`gemini-4-hydrogen`** and **`gemini-4-carbon`**. AI Studio follows official stable backend releases and maps Hydrogen's `xhigh` thinking tier. Gemini Web's one-click local backend exposes dedicated model IDs starting with **`4.30.0-magpie.1`**: Hydrogen works with signed-in accounts (including free accounts), Carbon requires an eligible paid/Ultra account, and the legacy `gemini-4-argon` name remains a Carbon alias. Upstream v4.31.0 already includes paid `gemini-4-neon` and its thinking tier, with `gemini-3.1-pro` retained as a Neon alias. Optimized backend **`4.33.0-magpie.1`** (upstream v4.33.0) keeps that catalog, stops Argon/Carbon identity errors from tripping the proxy circuit breaker, and requires cookies to include `OSID`.
 
 ## Which Provider Should I Choose?
 
@@ -22,7 +22,7 @@ The plugin provides two independent providers that can be used individually or t
 | **Image generation** | Nano Banana models, for Magpie's image generation (Magpie v0.1.2075+, see below) | Not supported |
 | **Sign-in method** | Automatic official installation; confirm an imported account | Copy `cookie` from a private/incognito window |
 | **Usage cards** | Shows models currently on cooldown and recovery times | Syncs **5-hour** & **weekly** usage and reset times from the web |
-| **Local backend** | AIStudio2API (automatic installation and stable updates) | gemini-web2api-go (`4.31.0-magpie.2` optimized build) |
+| **Local backend** | AIStudio2API (automatic installation and stable updates) | gemini-web2api-go (`4.33.0-magpie.1` optimized build) |
 
 ---
 
@@ -71,13 +71,21 @@ For an independently running service, choose **Connect an existing AIStudio2API 
 2. Enter the **Google account index** when prompted: for `/u/4/app` in the same window you copy cookies from, enter `4`; leave it blank for a single-account session (`0`). Private windows may assign different indices from your regular browser. Copy your cookie using a **private / incognito window** (Firefox recommended):
    1. Open <https://gemini.google.com/app> in the private window and sign in to your Google account.
    2. Press `F12` (`⌥⌘I` on macOS), switch to the **Network** tab, and reload the page.
-   3. Click any `gemini.google.com` request → **Headers** → **Request Headers**, copy the `cookie` value, and paste it into Magpie.
+   3. Click any `gemini.google.com` request → **Headers** → **Request Headers**, copy the full `cookie` value, and paste it into Magpie. The value must include `OSID` (copy it from a gemini.google.com request; exporting from a google.com page, or copying only the older names, drops it and Google redirects the account to the sign-in page).
    4. **Close the private window directly—do not sign out** (signing out invalidates the cookie).
 3. The plugin verifies the account and completes sign-in. Repeat the steps above to add more accounts.
 
 > **Backend upgrade required during sign-in?** An older background process may still be running. Exit Magpie, stop the matching `gemini-web2api-go` process (Windows: Task Manager → Details → `gemini-web2api-go.exe`), then run the full installation command shown in the error. It preserves accounts and configuration and selects the plugin's managed backend. Set `GEMINI_WEB_PROXY` first if the download needs a proxy. Reopen Magpie and sign in after installation.
 
 > **Why is a private window required?** The backend periodically refreshes this session to keep it alive. If it shares a session with your daily browser, Google will revoke the session and sign your browser out of all Google services. A private window (or a dedicated secondary Google account) gives the backend an isolated session.
+
+### Using it in Agent2API
+
+[Agent2API](https://github.com/aimod-cc/Agent2API) can load this plugin alongside other Magpie / OpenCode plugins. Install `magpie-gemini-web` from its plugin catalog and follow the sign-in steps above. Models come from the local Google AI Studio and Gemini Web backends.
+
+- Both providers list their login methods. When the local service is stopped, it starts once you begin sign-in.
+- To connect a backend you already run, enter its API key in the password field.
+- The AI Studio account page stays on the loopback login page you already authorized.
 
 ---
 
@@ -143,6 +151,8 @@ magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:78
 | `requestTimeoutMs` / `modelTimeoutMs` | Web: `570000` / `10000`; Studio: `1800000` / `10000` | Shared (override via `studio.*`) | Timeout (ms) per backend wait or model list fetch; resets on stream data, explicit settings take precedence |
 | `stripCitations` | `true` | `gemini-web` only | Strip `[cite: 1]` and `[cite_start]` markers from replies and tool arguments (not supported on AI Studio) |
 | `proxy` | none | `gemini-web` only | Proxy for the managed Gemini Web backend to reach Google (`http` / `https` / `socks5` / `socks5h`), or set `GEMINI_WEB_PROXY` env var / enter during sign-in |
+| `quickSignIn` | `false` | `gemini-web` only | One-click setup asks for neither the proxy nor the account index: the proxy comes from the `proxy` option, `GEMINI_WEB_PROXY` or the proxy pool, and the index from the paste (paste `{"cookie":"…","authuser":4}` to name one), else 0 |
+| `openBrowser` | `true` | `gemini-web` only | Whether one-click setup opens Gemini in the default browser; `false` only shows the address in the instructions, for copying from a private window |
 | `baseURL` | `http://127.0.0.1:8083/v1` | `gemini-web` only | Default Gemini Web backend URL |
 | `contextLimit` / `outputLimit` | `1000000` / `8192` | `gemini-web` only | Context and output limits reported to clients |
 | `studio.proxy` | none | `ai-studio` only | Proxy for reaching Google (`http` / `https` / `socks5`), or set `AI_STUDIO_PROXY` env var; when set, it takes precedence over the proxy saved in the admin page. An empty value counts as unset |
@@ -232,11 +242,11 @@ When a plugin error asks you to run a command, it includes the full ready-to-cop
 
 **Gemini Web optimized backend upgrades & rollback:**
 - The missing multi-account index in [#53](https://github.com/BUKOWSKIREAL/magpie-gemini-web/issues/53) is fixed. Reimport affected cookies or correct the index in backend account management. Upstream v4.30.0 lists dedicated `gemini-4-hydrogen` / `gemini-4-hydrogen-thinking` and `gemini-4-carbon` IDs, with compatibility for the old Flash and Argon display names. An explicit Hydrogen request still rejects silent downgrades to older Flash or other models. Carbon thinking requests may currently answer at Carbon's normal tier upstream.
-- One-click setup pins [4.31.0-magpie.2](https://github.com/BUKOWSKIREAL/magpie-gemini-web/releases/tag/backend-v4.31.0-magpie.2) (upstream v4.31.0, including the Neon and Hydrogen catalog, a 1,200-second `request_timeout_sec` ceiling, XSRF caching, cancellation, early tool completion, and Argon/Carbon checks). With `strict_model` off, an Argon/Carbon identity mismatch or missing identity does not increment proxy `fail_count` and is not retried on the same account; connection failures still trip the breaker. The tag's binaries are not uploaded, so installing after the old backend stops returns HTTP 404. This pin is not a downloadable release yet. Chat requests are timed by silence: while Google queues a request it sends a heartbeat every 60 s, and the backend waits through it for the first words. By default, a try is given up after Google has sent nothing for `request_timeout_sec` (180 s); retries still follow `retry_on_timeout` and the existing rule against replaying already-emitted content. A long reply that keeps coming is not cut off by this watcher. Upstream's optional `stream_idle_timeout_sec` (default 0) adds a separate streaming idle timeout.
+- One-click setup pins [4.33.0-magpie.1](https://github.com/BUKOWSKIREAL/magpie-gemini-web/releases/tag/backend-v4.33.0-magpie.1) (upstream v4.33.0, including the Neon and Hydrogen catalog, a 1,200-second `request_timeout_sec` ceiling, XSRF caching, cancellation, early tool completion, and Argon/Carbon checks). With `strict_model` off, an Argon/Carbon identity mismatch or missing identity does not increment proxy `fail_count` and is not retried on the same account; connection failures still trip the breaker. The six platform binaries are published on that tag; stopping the old backend downloads and verifies the replacement. Since upstream v4.31.1, gemini.google.com sends every signed-in account to the Google sign-in page when `OSID` is missing ([#83](https://github.com/BUKOWSKIREAL/magpie-gemini-web/issues/83) shows up as repeated sign-in prompts and an empty-looking cookie pool); one-click sign-in rejects a paste that lacks `OSID`. v4.33.0 also adds a browser extension that pushes cookies to `POST /admin/api/cookies/sync`. Chat requests are timed by silence: while Google queues a request it sends a heartbeat every 60 s, and the backend waits through it for the first words. By default, a try is given up after Google has sent nothing for `request_timeout_sec` (180 s); retries still follow `retry_on_timeout` and the existing rule against replaying already-emitted content. A long reply that keeps coming is not cut off by this watcher. Upstream's optional `stream_idle_timeout_sec` (default 0) adds a separate streaming idle timeout.
 - **Upgrading:** Running backends are not interrupted automatically. Stop the existing process (PID in `backend.pid` inside the data directory); the next Magpie launch or request will upgrade the binary while preserving config and cookies.
 - **Rollback to upstream / restore optimized build** (run in the plugin directory after stopping the backend):
   ```bash
-  npm run backend:install:upstream  # Roll back and pin to official v4.31.0
+  npm run backend:install:upstream  # Roll back and pin to official v4.33.0
   npm run backend:install           # Restore default optimized build
   ```
 - For reproducible builds and release procedures, see [docs/backend-release.md](docs/backend-release.md).

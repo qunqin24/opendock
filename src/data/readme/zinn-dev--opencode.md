@@ -14,7 +14,7 @@ A kanban workflow in the terminal.
 npm i -g @zinn-dev/cli
 ```
 
-Requires [Node.js](https://nodejs.org/) 24.15.0 or newer. See [Install](https://zinn.sh/docs/installation) for setup options, upgrading, and uninstalling.
+Requires [Node.js](https://nodejs.org/) 24.16.0 or newer. See [Install](https://zinn.sh/docs/installation) for setup options, upgrading, and uninstalling.
 
 ## Quick start
 
@@ -45,7 +45,7 @@ bun run test:node
 bun run test:release
 ```
 
-`bun run test:release` runs the build and package checks, which need pnpm, Git, and Node.js 24.15.0 or newer on `PATH`. The [website](docs/README.md) has its own checks.
+`bun run test:release` runs the build and package checks, which need pnpm, Git, and Node.js 24.16.0 or newer on `PATH`. The [website](docs/README.md) has its own checks.
 
 Seed and use the isolated `.zinn-dev` database:
 
@@ -67,7 +67,7 @@ bun run dev -- task list
 
 ## OpenCode inspector
 
-The [`@zinn-dev/opencode`](integrations/opencode/inspector/README.md) package adds task inspection to the OpenCode TUI and an experimental board summary to OpenCode Desktop. It requires OpenCode 2.3.2 and Zinn CLI 0.41.0 or newer on `PATH`. Add `@zinn-dev/opencode@^0.5.0` to the `plugins` array in `~/.config/opencode/opencode.json`, and add the same package to `~/.config/opencode/cli.json` with your inspector options.
+The [`@zinn-dev/opencode`](integrations/opencode/inspector/README.md) package adds task inspection to the OpenCode TUI and an experimental board summary to OpenCode Desktop. It requires OpenCode 2.3.2 and Zinn CLI 0.45.0 or newer on `PATH`. Add `@zinn-dev/opencode@^0.6.0` to the `plugins` array in `~/.config/opencode/opencode.json`, and add the same package to `~/.config/opencode/cli.json` with your inspector options.
 
 See the [OpenCode inspector guide](https://zinn.sh/integrations/opencode/inspector) for the two-file recipe, options, updates, and removal.
 

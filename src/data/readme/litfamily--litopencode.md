@@ -1,35 +1,40 @@
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/cover-motion-still.webp" /><img src="./docs/assets/cover-motion.webp" width="100%" alt="LitFamily motion cover: seven armored robots power on one by one, the LitOpenCode robot wakes with glowing eyes and a lit frame, then LITFAMILY and KEEP THE WORK LIT. light up." /></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/cover-motion-still.webp" /><img src="./docs/assets/cover-motion.webp" width="100%" alt="LitFamily motion cover: a terminal in a sunset look. LitOpenCode's round-cornered card frames the screen with its stage map, task gauge, skill pills, lanes and context gauge, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of seven product names lights LITOPENCODE, and a /lit-loop prompt waits at the bottom." /></picture></p>
 
 # LitOpenCode
 
-**LitOpenCode is a workflow plugin for OpenCode. Add `lit` to a prompt and the work gets planned, built, checked and written down, so the next session knows where you stopped.**
+**LitOpenCode is an add-on for OpenCode. It makes the agent check its own work before it says "done", and leaves a note so the next session starts where this one stopped.**
 
 <p align="center">
-<a href="https://www.npmjs.com/package/@litfamily/litopencode"><img src="./docs/assets/readme/badge-version.svg" alt="1.0.48" /></a>
+<a href="https://www.npmjs.com/package/@litfamily/litopencode"><img src="./docs/assets/readme/badge-version.svg" alt="1.0.57" /></a>
 <a href="https://www.npmjs.com/package/@litfamily/litopencode"><img src="https://img.shields.io/npm/dm/@litfamily/litopencode?label=downloads&color=D7F75B" alt="npm downloads per month" /></a>
 <a href="./LICENSE"><img src="./docs/assets/readme/badge-license.svg" alt="MIT license" /></a>
 <a href="https://github.com/wjgoarxiv/litopencode"><img src="https://img.shields.io/github/stars/wjgoarxiv/litopencode?style=social" alt="GitHub stars" /></a>
 </p>
 
+You ask OpenCode for a feature. It writes the code and says it is finished, and a day later you find the tests never ran. You open a new session and explain the whole project again. With LitOpenCode you add `lit` to the same request. The agent reads the code first, makes the change, runs the tests that cover it, and ends by telling you what it checked and what it could not. For a longer job, write `lit loop`: it first writes down what "finished" means as checks in `.litopencode/litgoal/` and keeps going until they pass. When you stop, type `handoff`. The agent saves a note in `HANDOFF.md`, and the next session reads it and carries on.
+
 <p align="center">
 <a href="./docs/guide.md"><img src="./docs/assets/readme/lucide-book-open.svg" width="16" alt="" /> Guide</a> &nbsp; <a href="./docs/screens.md"><img src="./docs/assets/readme/lucide-play.svg" width="16" alt="" /> Screens</a> &nbsp; <a href="./docs/skills.md">Skills</a> &nbsp; <a href="./LICENSE"><img src="./docs/assets/readme/lucide-shield-check.svg" width="16" alt="" /> MIT</a> &nbsp; <a href="./README-Ko-KR.md">한국어</a>
 </p>
 
-<p align="center"><img src="./docs/assets/demo.webp" width="960" alt="A title card with the LIT mark reads LitOpenCode, The lit workflow for OpenCode. Then OpenCode opens in a small project, ~/greet, and a numbered label names each step as it happens. 1, Start with “lit”: the prompt &quot;lit add a --shout flag that prints the greeting in capitals, with a test&quot; is typed into OpenCode. 2, LitOpenCode lights up: a toast with the LIT mark reads &quot;🔥 LIT IGNITED · lit-task 🔥&quot;. 3, The map lights WORK: the LIT status card at the bottom reads 🔥 LIT · lit-task, and its workflow map interview – plan – WORK – review – done marks interview and plan as skipped and lights WORK, with a lit-task skill chip below. 4, The fix comes with a test: test/greet.test.js gains a test that runs node greet.js --shout Ada and expects HELLO, ADA!. 5, It shows what runs now: while npm test runs, the card adds bash · 0:00 beside the map. 6, The tests really pass: the test run reports ok 1 and node greet.js --shout Ada prints HELLO, ADA!. 7, The card settles: the summary says Done, Added a test and npm test passes, and the card switches to ○ IDLE with no step lit and lit-task in grey. The film ends on the LitOpenCode mark and the install command." /></p> <!-- demo-gif -->
+<p align="center"><img src="./docs/assets/demo.webp" width="960" alt="A silent loop of an OpenCode session with LitOpenCode. The prompt &quot;lit add a --shout flag that prints the greeting in capitals, with a test&quot; raises a toast, 🔥 LIT IGNITED · lit-task 🔥, and the LIT card at the bottom lights WORK with interview and plan skipped. Its bar follows OpenCode's todo list, two lanes, Lit Forge and Lit Prover, get their own rows, and the live step names each tool with its clock. The tests pass, node greet.js --shout Ada prints HELLO, ADA!, the card plays COMPLETE once and rests under a sunset." /><br /><sub>One request from start to finish: a toast, the todo-driven bar, two lanes and COMPLETE. The LIT card and the toast are LitOpenCode's own output; the OpenCode screen around them is redrawn.</sub></p> <!-- demo-gif -->
 
-> [!TIP]
-> Install with one command, restart OpenCode, then add `lit` to a prompt. [Quick start](#quick-start) has the command and a first task.
+## Two ways to use it
 
-OpenCode 2.2 can hold a goal for one session, but nothing carries what you decided, checked and left open into the next. After compaction or a closed terminal, you piece it together again. LitOpenCode runs each `lit` task through the same steps (frame, plan, build, check, write down the next step) and keeps notes in `.litopencode/litgoal/`, where the next session reads them.
+**The easy way.** Restart OpenCode after you install. It opens on the `lit-loop` agent, and Tab switches agents if another one is showing. Write your request as usual and put `lit` at the start or the end, for example `fix the date parsing bug in src/dates.js lit`. A toast reads `🔥 LIT IGNITED`, then the agent fixes the bug, runs the tests and tells you what it checked. Ending with `lit` works the same as starting with it. When the project has a test command, LitOpenCode asks one goal question and takes the words before `lit` as the goal, so `fix the login redirect lit` offers the goal `fix the login redirect`; answer `yes` to set it. `lit loop`, `lit-loop` and `litwork` work at either end as well, and `/lit-loop <task>` and `/litwork <task>` ask the same question. The `lit-plan` agent treats the same line as a planning request, so stay on `lit-loop` for building.
 
-```text
-Evening:  lit add a --shout flag that prints the greeting in capitals, with a test
-          → the flag lands with its test, and the run is written to .litopencode/litgoal/
-Morning:  /lit-adhd
-          → what changed overnight, the one thing to do now, and what to type
-```
+**The full workflow.** For a bigger job, go one step at a time. Each step hands its result to the next, and you can skip any step you do not need.
 
-It suits work that spans several sittings: a feature, a planned refactor, research you come back to, or a report or deck built from your notes. OpenCode still runs the model, asks for permission and keeps your provider login, and LitOpenCode needs no other LitFamily product.
+| Step | Type | What happens |
+| --- | --- | --- |
+| 1. Explore | `/lit-brainstorm <question>` | Many options, scored and cut to a short list |
+| 2. Clarify | `/deep-interview <idea>` | The agent reads the repository, then asks what the code cannot answer until the goal is clear |
+| 3. Plan | `/lit-crucible <approach>` or `/lit-plan <task>` | Crucible attacks the approach first and hands what survives to lit-plan; lit-plan writes a checklist and waits for your yes |
+| 4. Build | `/start-work` once you approve the plan, or `/lit-loop <task>` | The work goes one slice at a time, with tests and checks |
+| 5. Review | `/review-work` | Five angles on the change, worst findings first |
+| 6. Hand off | `handoff` | Decisions and the next step, saved to `HANDOFF.md` |
+
+Install with one line, `npm exec --package @litfamily/litopencode@latest -- litopencode install`, then restart OpenCode. [Quick start](#quick-start) has the full first run.
 
 | I want to… | Go to |
 | --- | --- |
@@ -48,7 +53,7 @@ You need Node.js with npm, and [OpenCode](https://opencode.ai) with a model prov
 npm exec --package @litfamily/litopencode@latest -- litopencode install
 ```
 
-The installer asks which models to use and how much freedom the agents get. Permissions start at `safe`, where OpenCode asks you before acting. On the OpenAI provider, a fresh install plans and reviews with GPT-6 Astra and builds with GPT-6 Luna; you can choose others.
+The installer asks which models to use and how much freedom the agents get, one card at a time; arrow keys and Enter answer it. Permissions start at `safe`, where OpenCode asks you before acting. On the OpenAI provider, a fresh install plans and reviews with GPT-6 Astra and builds with GPT-6 Luna; you can choose others. The model menu is not limited to OpenAI and xAI. It lists every provider OpenCode knows, including one you added yourself in `opencode.json`, such as a company gateway or a local server that speaks the OpenAI API. Set the provider up in OpenCode first (`opencode models` should show it), then run the installer and pick it from the list (with many models, type a few letters to narrow it), or choose `Type provider/model` and type its id. Later, type `/lit-model` in a chat: it shows the models as a numbered list, and `/lit-model 7` makes model 7 the lead and the helper (`/lit-model lead 7` or `/lit-model helper 7` changes one). The pick is saved in `litopencode.json`, so every new terminal starts with it after you restart OpenCode. From a script, `--model my-gateway/deepseek-chat` does the same, and the installer refuses an id OpenCode does not list.
 
 OpenCode reads one global `AGENTS.md` at the start of every session. The installer offers a short marked block there that says what `lit` means and that nothing is pushed or published without your yes; it asks once.
 
@@ -57,24 +62,39 @@ OpenCode reads one global `AGENTS.md` at the start of every session. The install
 | `--dry-run` | You want to see what would change before anything is written |
 | `--yes` | The defaults are fine and you'd rather skip the questions; it also says yes to the block |
 | `--no-agent-file` | You want to skip the `AGENTS.md` block for one run |
+| `--round` | You want the pills to end round and have no icon font yet: it adds Symbols Nerd Font Mono to your font folder |
+| `--glyphs round`, `square` or `auto` | You have seen how the pills end on your screen and want to keep that choice |
+| `litopencode install --agent` | You want a coding agent to read the install steps itself |
 | `litopencode agent-file remove` | You want the block back out, with your own text untouched |
 
 <details>
 <summary>Or let a coding agent install it</summary>
 
-Paste this into the agent you already use. It checks first, shows you the plan and waits for your yes before anything changes.
+Paste this into the agent you already use. It checks first, shows you the plan and waits for your yes before anything changes. `litopencode install --agent` prints the same steps.
 
 ```text
 Please install LitOpenCode, the lit workflow plugin for OpenCode, on this machine.
-1. Check that Node.js, npm and OpenCode are installed (node --version, npm --version, opencode --version). If one is missing, stop and tell me.
-2. Use only the official npm package @litfamily/litopencode. No forks, mirrors, curl scripts or other packages.
-3. Before changing anything, run: npm exec --package @litfamily/litopencode@latest -- litopencode install --dry-run
-   Show me what it would change and ask me whether to go ahead with the defaults.
-4. When I say yes, run: npm exec --package @litfamily/litopencode@latest -- litopencode install --yes
-   Do not edit OpenCode's config files by hand.
-5. Run: npm exec --package @litfamily/litopencode@latest -- litopencode doctor
-   Tell me whether install.ok, install.plugin.ok and install.nativeSkills.ok are true, and quote any warning.
-6. Remind me to restart OpenCode, press Tab and choose lit-loop.
+1. Check that Node.js, npm and OpenCode are installed (node --version, npm --version, opencode --version or opencode2 --version). If one is missing, stop and tell me.
+2. Preview. Run: npm exec --yes --package @litfamily/litopencode@latest -- litopencode install --dry-run --round
+   Show me what it would change. It prints JSON and writes nothing.
+3. Then ask me whether to go ahead with every default or change some:
+   Lead model: gpt-6-astra on OpenAI (--provider <openai|xai> --model <id>, or --model <provider/id>), effort xhigh (--effort <e>).
+   Helper model: gpt-6-luna on OpenAI (--subagent-model <provider/id>, together with --model), effort max (--subagent-effort <e>).
+   Permissions: Safe (--permission-mode <safe|balanced|yolo>). LitFamily block in AGENTS.md: Yes (--no-agent-file).
+   No flag, so I can choose them later: the model route with /lit-model in a chat, the output style (None) with install in my own terminal.
+   Icon font: --round adds SymbolsNerdFontMono-Regular.ttf to ~/Library/Fonts (macOS) or ~/.local/share/fonts (Linux), only when no icon font is here.
+   Visible surface: the LIT card under the prompt and the LIT panel in the sidebar, both on by default.
+4. Wait for my yes. Use only the npm package @litfamily/litopencode: add no other source, edit no OpenCode config by hand, and leave hooks, trust and sign-in to me.
+5. Install, with the flags for any answer I changed at the end. Run: npm exec --yes --package @litfamily/litopencode@latest -- litopencode install --yes --round
+   To update later, run the same line again.
+6. Check. Run: npm exec --yes --package @litfamily/litopencode@latest -- litopencode doctor
+   It passes when install.ok, install.plugin.ok and install.nativeSkills.ok are true, and the install printed a ROUND_ENDS: line. Quote any warning.
+   If a step fails, show me the lines and stop.
+7. Show me this and ask if both ends are round:  LIT 
+   Round: run npm exec --yes --package @litfamily/litopencode@latest -- litopencode install --yes --glyphs round
+   Boxes: the same line with --glyphs square, and tell me that my terminal's own font has to be a full Nerd Font or have Symbols Nerd Font Mono as its fallback font (iTerm2 Non-ASCII Font, VS Code fontFamily, kitty symbol_map; Terminal.app has no fallback setting).
+   Over SSH or on a phone: leave it as it is. --glyphs auto undoes either choice.
+8. Tell me what only I can do: restart OpenCode (quit and start OpenCode 1 and 2 again), press Tab and choose lit-loop, sign in to a model provider, and approve what OpenCode asks.
 ```
 
 </details>
@@ -99,18 +119,13 @@ Each route leaves a note you can read later, so a task can stop and resume acros
 | --- | --- |
 | `lit` at the end of a request, or `/lit` | The task is framed, planned, built, verified and recapped |
 | Tab, then `lit-plan` | The planner writes a checklist and waits for explicit user confirmation; it cannot edit files, run shell or delegate |
-| `/start-work` | Carries the approved plan out one slice at a time |
+| `/start-work` | Carries the approved plan out one slice at a time; walk away and it finishes by itself, parking steps like `git push` for one inbox at the end ([how](./docs/guide.md#leaving-a-run-to-finish-by-itself)) |
 | `/review-work` | Looks at the change from five angles, worst findings first |
 | A bare `handoff`, or `/lit-handoff` | Leaves a continuation file for the next session; [automatic handoff](#automatic-handoff) can write it before the context window fills |
 | `/lit-adhd` | Shows what changed, the one thing to do now and the exact text to type; `lit adhd recap` reads back each session (the old `/lit-recap` opens it too) |
 | `/litresearch` | Works in rounds and keeps a source next to each claim, along with what is still uncertain |
 | `/lit-humanizer` | Rewrites stiff English or Korean prose, keeping the facts, the writer's voice and the qualifiers that matter |
 | `/rules` | Loads the repository rules, once per session and again for files you edit |
-
-```text
-Add a dark-mode toggle to the settings page and keep the existing tests passing lit
-lit research Which SQLite settings matter most for a write-heavy local app?
-```
 
 There is more: debugging, refactoring, code cleanup, commits, language servers, interface work, browser automation and a project wiki. The [skills gallery](./docs/skills.md) shows every skill with a picture of what it makes.
 
@@ -162,19 +177,19 @@ printf '{"id":"%s","source":"%s","variant":"litopencode","installed_at":"%s"}\n'
 
 ## The LIT card
 
-With LitOpenCode installed, every OpenCode session gets a small card along the bottom of the screen. It stays for the whole session and keeps the same four rows whether anything is running or not, so your prompt never jumps. Its bottom edge shows how full the context window is and which git branch you are on.
+With LitOpenCode installed, every OpenCode session gets a small card along the bottom of the screen. It stays for the whole session and shows which step you are on, what runs right now and the skills in use. Its bottom edge shows how full the context window is and which git branch you are on. On a dark theme in a truecolor terminal, at 74 columns or wider, the card is drawn in full and wears a sunset: five or six rows at rest, more while tools and subagents run (nine at most), and fewer again when they finish. Pills and bars get round ends where your terminal can draw them. Its border glows from pink to cyan, and in the blank part behind the words a sun sinks into a sea. While the agent works the sea drifts, stars twinkle and a shooting star crosses now and then. When the turn ends everything dims and stands still. The sun stands three rows tall in a window of 24 rows or more, and a shorter window gives up the spare row first. It never takes a cell from the words. Any other terminal, theme or narrow window gets the plain card, which keeps the same four rows unless several lanes run.
 
-**Ready.** Before your first `lit` prompt the title reads `🔥 LIT · ready` with `○ IDLE` beside it, the workflow map is dim, and the card tells you how to start.
+**Ready.** Before your first `lit` prompt the title reads `🔥 LIT · ready` with `IDLE ○` at its right, the workflow map is dim, and the card tells you how to start.
 
-<p align="center"><img src="./docs/assets/readme/status-card-idle.webp" width="760" alt="The LIT status card in OpenCode before any lit prompt. The top border reads 🔥 LIT · ready on the left and ○ IDLE on the right. The first row shows the dim workflow map interview ─ plan ─ work ─ review ─ done and add lit to a prompt to start, the second row reads skills none yet, and the bottom border shows ctx 4% · ⎇ main." /></p>
+<p align="center"><img src="./docs/assets/readme/status-card-idle.webp" width="760" alt="The LIT status card in OpenCode before any lit prompt. The top border reads 🔥 LIT · ready, with the LIT badge as a round pill, and IDLE ○ on the right. The first row shows the dim workflow map interview · ── plan · ── work · ── review · ── done ·, the second reads └ add lit to a prompt to start, and the bottom border shows ctx 4% with a short round bar, then ⎇ main. Beside the words a dim three-row sun sits in a still sea under a few stars." /></p>
 
-**Working.** A `lit` prompt wakes the card: the title names the workflow and its step, and the map lights that step with its count. This lit-loop goal has passed one of three criteria, so the map reads `CRITERION 1/3` and skipped steps carry `–`. The bar shows the share done, with a running tool's name and time beside it.
+**Working.** A `lit` prompt wakes the card: the title names the workflow and its step, and the map lights that step with its count. This lit-loop goal has passed one of three criteria, so the second row reads `criterion 1/3` with a bar for the share done and the next criterion, while skipped steps on the map carry `–`. The running tool and its time sit at the right edge. Two subagents are at work here, so each has a row of its own.
 
-<p align="center"><img src="./docs/assets/readme/status-card-working.webp" width="760" alt="The LIT status card while a lit-loop request runs. The top border reads 🔥 LIT · lit-loop, with a pink LIT word, and ● CRITERION on the right. The first row shows the workflow map interview – ━ plan – ━ CRITERION 1/3 ─ review ─ done with the current step as a filled cyan pill, a bar about a third full, and the live step ⠏ bash · 0:09. The second row reads skills lit-loop, with lit-loop as a bright cyan chip. The bottom border reads ctx 4% · ⟳ 0m · ⎇ main." /></p>
+<p align="center"><img src="./docs/assets/readme/status-card-working.webp" width="760" alt="The LIT status card while a lit-loop request runs. The top border reads 🔥 LIT · lit-loop, with a round orange to pink LIT pill, and CRITERION ● on the right. The first row shows the workflow map interview – ━━ plan – ━━ CRITERION ── review · ── done · with the current step as a round pill filled from violet to cyan, and 2 lanes 0m at the right edge. The second row reads └ criterion 1/3 with a round bar about a third full, next ▸ C2 the default greeting is unchanged, and the live step ⠏ bash · 0:09 at the right edge. The third row shows the lit-loop job with a green bar, 1/3 running. Below, 2 lanes in parallel lists explore and test-writer, both running for under a minute on a thin line, and beside them a three-row sun, gold, orange and pink with dark slits, sinks into a lit sea under a few stars. The last row reads skills lit-loop, with lit-loop as a bright cyan chip. The border glows from pink to cyan. The bottom border shows ctx 4% with a short round bar, then ⎇ main." /></p>
 
-**Settled.** When the turn ends the title switches to `○ IDLE`, no step stays lit, and the next open item takes the place of the live step. Your next prompt wakes it again.
+**Settled.** When the turn ends the title switches to `IDLE ○`, no step stays lit, and the card goes back to its resting height. A subagent that has finished leaves the card within a minute. Your next prompt wakes it again.
 
-<p align="center"><img src="./docs/assets/readme/status-card-recent.webp" width="760" alt="The LIT status card after the turn ends. The title reads 🔥 LIT · lit-loop with ○ IDLE. The map interview – ━ plan – ━ criterion ─ review ─ done has no lit step, the bar still shows a third, and ▸ C2 the default greeting… names the next criterion. The lit-loop chip is grey now. The bottom border reads ctx 6% · ⟳ 0m · ⎇ main." /></p>
+<p align="center"><img src="./docs/assets/readme/status-card-recent.webp" width="760" alt="The LIT status card after the turn ends. The title reads 🔥 LIT · lit-loop with IDLE ○. The map interview – ━━ plan – ━━ criterion · ── review · ── done · has no lit step, the second row still reads └ criterion 1/3 with its bar, and next ▸ C2 the default greeting is unchanged names the next criterion. The lit-loop chip is grey now, explore and test-writer read done beside a full green line, and the sun, the sea and the border are dim. The bottom border shows ctx 6% with a short round bar, then ⎇ main." /></p>
 
 The card is on by default, and the LitOpenCode entry in OpenCode's `tui.json` takes these options:
 
@@ -184,11 +199,11 @@ The card is on by default, and the LitOpenCode entry in OpenCode's `tui.json` ta
 | `{ "band": { "card": true } }` | Adds a second card underneath with the goal, the next task and any warnings |
 | `{ "notify": true }` | Sends a desktop notification and a sound when the mission finishes |
 
-`notify` stays off until you add it, and works only once OpenCode's own `"attention": { "enabled": true }` is on as well. The [guide](./docs/guide.md#the-lit-card) explains how the map and the skill chips count, and the [reference](./docs/reference.md#tui-mission-panel) explains every part of the card.
+To keep the sunset but stop all movement, add `{ "motion": false }`. If the round ends show as boxes in your font, run `litopencode install --yes --glyphs square`, or set `LITOPENCODE_GLYPHS=basic` for one terminal. `notify` stays off until you add it, and works only once OpenCode's own `"attention": { "enabled": true }` is on as well. The [guide](./docs/guide.md#the-lit-card) explains how the map and the skill chips count, and the [reference](./docs/reference.md#tui-mission-panel) explains every part of the card. The installer, `litopencode doctor` and `litopencode --help` open with the synthwave LIT mark, and on a dark theme in a truecolor terminal the sidebar panel's title carries the same chrome as a small gradient ` 🔥 LIT ` pill. Where the art would not show well, you get something plainer: with colour off the mark is drawn in one tone, and a pipe, a narrow window or a terminal without UTF-8 prints the single line `LIT · opencode`. When the pill can't be drawn, the panel keeps its usual title.
 
 ## Goals on OpenCode 2
 
-OpenCode 2.2 added `/goal`, which keeps a session going until a reviewer agrees the objective is met. There, `lit loop`, `litwork` and `/start-work` set the goal for you: your task plus what finished means here. Finished means the tests pass, the path you touch was run for real, temporary files are cleaned up and the ledger in `.litopencode/litgoal/` is closed.
+OpenCode 2.2 added `/goal`, which keeps a session going until a reviewer agrees the objective is met. There, `lit loop`, `litwork` and `/start-work` set the goal for you: your task plus what finished means here. Finished means the tests pass, the path you touch was run for real, temporary files are cleaned up and the ledger in `.litopencode/litgoal/` is closed. A start-work plan opts in with its own `goal: native` line.
 
 - **A line for each change.** Whenever LitOpenCode creates, resumes or clears a goal it prints one line that starts with `LitOpenCode goal:`.
 - **Your own goal stays yours.** It manages only the goals it made. If you typed your own `/goal` first, LitOpenCode says it left yours alone and carries on.
@@ -238,7 +253,7 @@ If you think in process flow sheets, here is the loop drawn as one. Requests ent
 
 ## Check, update and remove
 
-When something looks off, or right after installing, `litopencode doctor` tells you whether the plugin and skills are wired up. It only reads and changes nothing.
+When something looks off, or right after installing, `litopencode doctor` tells you whether the plugin and skills are wired up. It only reads and changes nothing. LitOpenCode guards its run state with small lock folders under `.litopencode/`. If a process crashes while it holds one, the next writer takes the lock over by itself once the lock has had no owner record or a dead owner for 30 seconds, or has been held for more than 10 minutes. `lit cancel` gets through such a lock too. If a lock still blocks you, the error names the lock folder and its holder (a pid and an age, or `no owner record`). Close the OpenCode sessions in that project, delete that folder and try again; the [guide](./docs/guide.md#troubleshooting) lists every lock.
 
 ```sh
 npm exec --package @litfamily/litopencode@latest -- litopencode doctor
@@ -246,7 +261,7 @@ npm exec --package @litfamily/litopencode@latest -- litopencode doctor
 
 LitOpenCode checks for a new release when it starts interactively and after an install or doctor run succeeds. Running the install command again also updates it, keeping routes you have customized. To choose when to update, for example on a machine you keep pinned, pass `--no-auto-update` or set `LITOPENCODE_NO_AUTO_UPDATE=1`.
 
-To remove it, first run `litopencode agent-file remove` if you added the block to OpenCode's global `AGENTS.md`. Then remove the `@litfamily/litopencode` entry from the `plugin` array in OpenCode's `opencode.jsonc` and restart OpenCode. The [full removal steps](./docs/guide.md#uninstall) cover the copied commands and skills, and which files to keep if you plan to come back. If you installed it globally, also run:
+To remove it, first run `litopencode agent-file remove` if you added the block to OpenCode's global `AGENTS.md`. If you installed with `--round`, `litopencode icon-font remove` takes the added font back. Then remove the `@litfamily/litopencode` entry from the `plugin` array in OpenCode's `opencode.jsonc` and restart OpenCode. The [full removal steps](./docs/guide.md#uninstall) cover the copied commands and skills, and which files to keep if you plan to come back. If you installed it globally, also run:
 
 ```sh
 npm uninstall -g @litfamily/litopencode

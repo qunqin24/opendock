@@ -9,15 +9,15 @@ ACP 是 [OpenCode](https://opencode.ai) 的上下文管理插件。它向模型�
 需要 OpenCode **>=2.1.4 且 <3**。通过 npm 包全局安装（已包含预构建代码，无需从 Git 构建）：
 
 ```bash
-opencode plugin add @infituit/opencode-acp@2.0.0-beta.1
+opencode plugin add @infituit/opencode-acp@2.0.0-alpha.15
 ```
 
-也可使用 `opencode plugin add @infituit/opencode-acp@beta` 跟随 Beta 渠道，或者在 `opencode.json(c)` 中添加固定版本：
+也可使用 `opencode plugin add @infituit/opencode-acp@alpha` 跟随 Alpha 渠道，或者在 `opencode.json(c)` 中添加固定版本：
 
 ```json
 {
     "$schema": "https://opencode.ai/config.json",
-    "plugins": ["@infituit/opencode-acp@2.0.0-beta.1"]
+    "plugins": ["@infituit/opencode-acp@2.0.0-alpha.15"]
 }
 ```
 
@@ -41,12 +41,21 @@ GitHub Release 仍保留预构建 tarball；Git tag 安装会从源码执行 `pr
 
 ACP 提供 `/acp` 斜杠命令：
 
-| 命令           | 说明                                                                                               |
-| -------------- | -------------------------------------------------------------------------------------------------- |
-| `/acp`         | 显示压缩状态（同 `/acp stats`）；`/acp help` 查看命令列表                                          |
-| `/acp context` | 按类别（system、user、assistant、tools 等）显示 token 用量明细，以及通过剪枝节省的量               |
-| `/acp stats`   | 压缩状态：压缩块、上下文用量、推荐范围（与 `acp_status` 工具同一报告）                             |
-| `/acp export`  | 导出活动压缩块到 markdown 文件。选项：`--output <path>`、`--tier t1,t2,t3`、`--stdout`、`--append` |
+| 命令                | 说明                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `/acp`              | 显示压缩状态（同 `/acp stats`）；`/acp help` 查看命令列表                                              |
+| `/acp context`      | 按类别（system、user、assistant、tools 等）显示 token 用量明细，以及通过剪枝节省的量                   |
+| `/acp stats`        | 压缩状态：压缩块、上下文用量、推荐范围（与 `acp_status` 工具同一报告）                                 |
+| `/acp export`       | 导出活动压缩块到 markdown 文件。选项：`--output <path>`、`--tier t1,t2,t3`、`--stdout`、`--append`     |
+| `/acp recover-fork` | Preview recovery for an existing fork with no compression records; `--apply` backs up and restores it. |
+
+### Recovering an existing empty fork
+
+`/acp recover-fork` previews a transfer from the fork source without changing ACP state or creating a backup. Use `/acp recover-fork --apply` only in an idle session with a single OpenCode instance accessing its storage. Other processes sharing the same state are not supported during recovery.
+
+Recovery requires valid fork metadata, a resolvable source boundary, and a completely empty compression history. Inactive/decompressed blocks, membership records, advanced block/run counters, compression statistics, or ambiguous decompression history prevent recovery. Existing message references are preserved. Uncertain mappings and incomplete nested blocks are rejected; recovery does not replay compression calls or partially transfer source state.
+
+Before applying, ACP saves a private backup under `fork-recovery-backups/` in the configured storage directory (or the default ACP data directory for native storage). The result includes its path and an executable `/acp recover-fork --rollback <backup-id>` command. Rollback uses the same storage backend and refuses to overwrite state that has changed since recovery. Keep the backup private: it contains session state and summaries. Neither recovery nor rollback edits OpenCode's stored message history.
 
 ## 工作原理
 
@@ -175,6 +184,8 @@ ACP 使用自己的配置文件，按以下顺序加载：
 ### 日志
 
 `logLevel` 支持 `debug`、`info`、`warn`、`error` 和 `silent`，默认值为 `info`。`debug: true` 会覆盖日志级别并启用完整调试日志及按请求快照。
+
+压缩完成、配置警告与更新提示仅写入日志，不向会话添加输入，也不触发会话执行。`pruneNotification`、`pruneNotificationType` 与 `compress.showCompression` 保留配置兼容性，但不再控制后台展示；模型上下文提醒不受这些设置影响。用户主动执行 `/acp` 的反馈仍沿用现有会话输入通道，不是纯展示通知。
 
 ### Prompt 覆盖
 

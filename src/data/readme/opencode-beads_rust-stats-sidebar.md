@@ -9,7 +9,8 @@ An OpenCode V2 plugin that displays [beads_rust](https://github.com/Dicklesworth
 ## What it displays
 
 - The total number of tasks.
-- Counts of open, in-progress, blocked, and closed tasks.
+- Counts of open, in-progress, blocked, deferred, and closed tasks.
+- A `Deferred` row appears before the `Closed` row only when there are deferred tasks.
 - A 10-character bar and percentage of the total for each category.
 - An `Epics ready to close: 2` line (or `Эпики готовые к закрытию: 2` for the Russian locale) when epics have all their child tasks closed. This line appears only when the count is positive, after the statistics.
 - Exactly one current-task block below the statistics. The current task is the most recently updated in-progress task, or, when nothing is in progress, the most recently closed task.
@@ -25,6 +26,7 @@ Total tasks: 8
 Open        ■■■■■□□□□□ 4 (50%)
 In progress ■■■□□□□□□□ 2 (25%)
 Blocked     ■■■□□□□□□□ 2 (25%)
+Deferred    ■□□□□□□□□□ 1 (13%)
 Closed      ■□□□□□□□□□ 1 (13%)
 
 ▼ opencode-e2-auth-5u3 20% (1/5)
@@ -43,6 +45,7 @@ Total tasks: 8
 Open        ■■■■■□□□□□ 4 (50%)
 In progress ■■■□□□□□□□ 2 (25%)
 Blocked     ■■■□□□□□□□ 2 (25%)
+Deferred    ■□□□□□□□□□ 1 (13%)
 Closed      ■□□□□□□□□□ 1 (13%)
 
 [◐] Fix retry loop
@@ -50,21 +53,22 @@ Closed      ■□□□□□□□□□ 1 (13%)
 
 ## How it works
 
-The server part of the plugin runs five read-only commands in the current project directory:
+The server part of the plugin runs four read-only commands in the current project directory:
 
 ```sh
 br stats --json --no-activity
 br epic status --json
-br ready --json
 br list --status in_progress --json
 br list --status closed --json
 ```
 
-The total count and status statistics come from `stats`. The number of epics ready to close is derived from the `eligible_for_close` flags in `epic status --json`, so the epic list and the count share a single source. All five commands run in parallel when the plugin loads, and again 5 seconds after each request completes.
+The total count and status statistics come from `stats`. The number of epics ready to close is derived from the `eligible_for_close` flags in `epic status --json`, so the epic list and the count share a single source. All four commands run in parallel when the plugin loads, and again on a timer: every 5 seconds when Beads is available, or every 30 seconds when it is not.
 
-The plugin then picks one current task: the most recently updated task from `br list --status in_progress --json`, or, when that list is empty, the most recently updated task from `br list --status closed --json`. An in-progress task always has priority. `.beads/last-touched` is no longer read.
+Before running these commands, the plugin checks the `.beads` directory signature: the sizes and modification times of `beads.db`, `beads.db-wal`, `beads.db-shm`, and `issues.jsonl`. If `.beads` is absent, no `br` process is started, and if the signature is unchanged, the cached snapshot is reused without running `br`.
 
-The plugin resolves the current task's parent with `br show <task-id> --json`, because `br list --json` does not include the `parent` field. If the resolved `parent` matches one of the open epics from `br epic status --json`, the plugin runs `br show <epic-id> --json` and renders that epic with its child tasks. For an epic, `done` counts closed children and `total` counts all parent-child children. Open children present in `br ready --json` are shown as ready, and open children absent from it are shown as blocked.
+The plugin then picks one current task: the most recently updated task from `br list --status in_progress --json`, or, when that list is empty, the most recently updated task from `br list --status closed --json`. An in-progress task always has priority.
+
+The plugin resolves the current task's parent with `br show <task-id> --json`, because `br list --json` does not include the `parent` field. If the resolved `parent` matches one of the open epics from `br epic status --json`, the plugin runs `br ready --json` and `br show <epic-id> --json` in parallel, and renders that epic with its child tasks. For an epic, `done` counts closed children and `total` counts all parent-child children. Open children present in `br ready --json` are shown as ready, and open children absent from it are shown as blocked.
 
 Otherwise the current task is rendered as a single row. When there is neither an in-progress nor a closed task, no task block is shown.
 
@@ -121,12 +125,13 @@ The `Beads` heading is bold and uses the theme's primary text color. All other l
 
 - The plugin is read-only: creating, closing, and modifying tasks through the sidebar is not supported, and there are no click handlers, dialogs, or slash commands.
 - The current task follows the most recently updated in-progress task, or the most recently closed task; it is not tied to a specific OpenCode session or assignee.
-- Updates use polling 5 seconds after the previous request completes, rather than a subscription to Beads events.
+- Updates use polling on a timer (every 5 seconds when Beads is available, every 30 seconds otherwise), rather than a subscription to Beads events.
 - Git activity, average completion time, and additional `br stats` breakdowns are not displayed.
 - Bars and percentages are rounded to whole numbers. With a small number of tasks, one task can fill multiple characters.
 - Blocked tasks can also be counted under other statuses. Therefore, the rows and percentages are not mutually exclusive and can add up to more than 100%.
 - Blocked children in the epic block are inferred: Beads stores them as open, so any open child that is not in `br ready --json` is shown as blocked.
 - When the total task count is zero, the bars are empty and percentages are zero.
+- The signature cache can briefly serve stale data if Beads changes without updating a tracked file's size or modification time.
 
 ## Structure
 

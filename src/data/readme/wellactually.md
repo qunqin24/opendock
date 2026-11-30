@@ -28,6 +28,17 @@ Anyone can publish principles on [the Well Actually registry](https://wellactual
 The plugin needs [Node](https://nodejs.org) 20 or newer. Use the latest LTS release; Node 20 is retained for compatibility but has reached end of life.
 Check with `node --version` before you install it, because without Node no principle reaches your agent.
 
+One command adds the plugin to every agent on this machine, Claude Code, Codex, OpenCode and pi, and signs you in:
+
+```bash
+npx wellactually@latest install
+```
+
+It uses each agent's own plugin manager, so running it again updates what is there.
+In Codex, then type `/hooks` and press `t` to trust the plugin's hooks.
+
+To install into one agent by hand instead:
+
 Claude Code:
 
 ```text
@@ -51,8 +62,14 @@ codex plugin marketplace add passsy/wellactually
 codex plugin add wellactually@wellactually
 ```
 
-Then open Codex, type `/hooks` and press `t` to trust the plugin's hooks, then type `$wellactually:login`.
-Codex does not run a new plugin's hooks until you trust them, so no principle reaches the agent before that.
+Then open Codex, type `/hooks` and press `t` to trust the Well Actually hooks, then type `$wellactually:login`.
+Codex does not run a new hook until you trust it, so no principle reaches the agent before that.
+You trust them once.
+The Codex plugin brings no hooks of its own: Codex would ask again after every update of a plugin that does.
+Instead, when Codex first starts the plugin, it adds its hooks to your `~/.codex/hooks.json`, next to any others, and Codex keeps the trust of those across updates.
+Each runs `~/.wellactually/codex-hook.mjs`, which starts the hook of the plugin version Codex has installed, and does nothing while the plugin is switched off or removed.
+Until you trust them, the Review Inbox shows a banner and the agent is asked to tell you.
+To remove it, run `codex plugin remove wellactually@wellactually` and then `npx wellactually@latest uninstall`, which takes our entries out of `~/.codex/hooks.json` and leaves the others.
 
 OpenCode:
 
@@ -152,7 +169,7 @@ A principle is a directory, and its name is the principle's id:
 ```text
 avoid-late/
   principle.md      the advice: a heading, one sentence of summary, then the rest
-  detector.ts       a handler per event it reacts to: onWrite, onRead, onDelete, onPrompt, onCommand, onOutput
+  detector.ts       a handler per event it reacts to: onWrite, onRead, onDelete, onPrompt, onCommand, onOutput, onTool
   detector.test.ts  the tests: what the detector reports for an event
 ```
 
@@ -171,26 +188,26 @@ npm install --save-dev @wellactually/detector-sdk vitest
 
 `npm test` then runs the principles' tests with vitest.
 
-A detector may import `@wellactually/detector-sdk/v4`, which is in `packages/detector-sdk`, its own files, and packages from npm that its `package.json` names.
+A detector may import `@wellactually/detector-sdk/v5`, which is in `packages/detector-sdk`, its own files, and packages from npm that its `package.json` names.
 The `v4` is the detector API version it is written against.
 Version 4 added the lines a write removed, `event.removed`, and `onDelete` for a deleted file.
 A principle written against `v3` keeps running as it was.
 
 ## What is in here
 
-| Path              | What it is                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| `hooks`, `skills` | The plugin: when the hook runs, and the skills such as `login`, `sync` and `audit`.   |
-| `dist`            | Ignored development build output; install payloads are published to npm.             |
+| Path | What it is |
+| --- | --- |
+| `hooks`, `skills` | The plugin: when the hook runs, and the skills such as `login`, `sync` and `audit`. |
+| `dist` | Ignored development build output; install payloads are published to npm. |
 | [`compat`](compat/README.md) | pi adapter for existing Git installs, loading the pinned npm runtime. |
-| `opencode`        | Compatibility adapters for existing Git installs, loading the npm runtime.           |
-| `packages/core`   | Builds, checks and runs principles: the isolate, the bundler and the tests.           |
-| `packages/detector-sdk`    | The types and helpers a detector may import.                                          |
+| `opencode` | Compatibility adapters for existing Git installs, loading the npm runtime. |
+| `packages/core` | Builds, checks and runs principles: the isolate, the bundler and the tests. |
+| `packages/detector-sdk` | The types and helpers a detector may import. |
 | `packages/connector` | Connects agent hosts: the hooks, the host adapters, the MCP server and the `wellactually` command. |
-| `packages/board`  | The advisory board on this machine: which principles run, their detectors and the registry sync. |
+| `packages/board` | The advisory board on this machine: which principles run, their detectors and the registry sync. |
 | `packages/review-inbox` | Review sessions, findings and verdicts, and the Review Inbox and review card that show them. |
-| `evaluator`       | Checks with real agents that the framing around advice moves them the right way.      |
-| `scripts`         | Builds `dist` and `opencode`, sets the version of a release, packs the detector SDK. |
+| `evaluator` | Checks with real agents that the framing around advice moves them the right way. |
+| `scripts` | Builds `dist` and `opencode`, sets the version of a release, packs the detector SDK. |
 
 The registry is not in this repository.
 

@@ -30,7 +30,7 @@ you change the number:
 
 ```json
 {
-  "plugins": ["opencode-git-config-sync@0.1.3"]
+  "plugins": ["opencode-git-config-sync@0.3.0"]
 }
 ```
 
@@ -45,7 +45,7 @@ HTTPS). The plugin never asks for passwords; git fails with an error instead.
 | Command                | What it does                                                                             |
 | ---------------------- | ---------------------------------------------------------------------------------------- |
 | `/config-sync`         | Stage all changes, commit (asks for a message, with a proposed one), pull --rebase, push. Cancelling leaves the changes staged. The result toast reports how many commits were pushed and pulled. |
-| `/config-sync-fetch`   | Force a `git fetch` now (ignoring the 24h gate) and refresh the status, so the ahead/behind counts reflect the remote. |
+| `/config-sync-fetch`   | Force a `git fetch` now (ignoring the fetch interval) and refresh the status, so the ahead/behind counts reflect the remote. |
 | `/config-sync-refresh` | Refresh the status now, and show the outdated warning again if it applies.               |
 | `/config-sync-setup`   | Set up the config folder: **Start new** or **Pull existing config**.                     |
 
@@ -54,7 +54,7 @@ All of them are also in the command palette under **Config sync**.
 ### Setup
 
 - **Start new** (first machine): runs `git init`, adds a `.gitignore` for machine-local files (`service.json`,
-  `*.local.json(c)`, `node_modules/`, OS junk), commits, and pushes to the URL you enter. The remote must be empty.
+  `*.local.json(c)`, `.env*`, `*.pem`, `*.key`, `node_modules/`, OS junk), commits, and pushes to the URL you enter. The remote must be empty.
 - **Pull existing config** (every other machine): fetches the remote and checks it out. Local files that the remote
   also has (there will be some, at least `cli.json`) are moved to `.config-sync-backup-<date>/` first, so you can merge
   anything you want to keep. The backup folder is ignored by git.
@@ -64,11 +64,24 @@ If a setup step fails (wrong URL, missing credentials, push rejected, checkout c
 
 If the config folder is not a repository, the plugin suggests setup once a day.
 
+### Commit message
+
+The commit dialog takes a multi-line message: Enter starts a new line, Ctrl+S commits, and Tab moves to the
+**Commit** / **Cancel** buttons, where Enter chooses. Esc cancels.
+
+### Possible secrets
+
+Before a commit (`/config-sync` and **Start new**), the staged changes are checked for things that look like secrets:
+file names (`.env*`, `*.pem`, `*.key`, SSH keys, `auth.json`), private keys, common token formats (OpenAI, GitHub,
+GitLab, Slack, AWS), and `apiKey` / `token` / `secret` / `pass` / `password` keys set to a literal value. Values that
+reference `{env:…}` or `{file:…}` are fine. On a match, a warning lists them with **Cancel** focused; only
+**Ignore and continue** goes on. It is a heuristic: keep secrets out of the folder, or in ignored files.
+
 ## How it works
 
 - The status refreshes when files in the config folder change (recursive file watcher), after every model turn, and
   every 5 minutes.
-- It runs `git fetch` at most once per 24h. It never pulls or pushes on its own. `/config-sync-fetch` forces a fetch at any time.
+- It runs `git fetch` at most once per hour (`fetchMinutes`), so commits to pull show up before they count as outdated. It never pulls or pushes on its own. `/config-sync-fetch` forces a fetch at any time.
   The background fetch never prompts: ssh runs in batch mode (keeping your `core.sshCommand`), and the fetch gives up
   after 60s, so an unknown host key or a passphrase prompt can't hang the status.
 - Submodules are updated (`git submodule update --init --recursive`) after a pull.
@@ -126,6 +139,16 @@ A status is outdated when either of these is older than `staleHours` (default 24
 
 When outdated, the status bar turns red with an `❗ ` prefix, the sidebar shows `❗ OUTDATED!`, and a toast appears once per day per machine until you dismiss it. `/config-sync-refresh` shows the warning again.
 
+## Security model
+
+The remote must be trusted like code: your opencode config can load plugins, start MCP servers and set permissions,
+so whoever can push to the config repo can run code on every machine after its next `/config-sync`. Keep it private,
+limit who can push, and keep `git` up to date (submodules are cloned from the URLs in the repo's `.gitmodules`).
+
+The plugin itself never pulls on its own, refuses remote paths that would leave the config folder during setup
+(and fetches with `transfer.fsckObjects`), hides credentials embedded in URLs in its error messages, and shows control
+characters in file names and git output as `�`.
+
 ## Options
 
 ```json
@@ -137,6 +160,7 @@ When outdated, the status bar turns red with an `❗ ` prefix, the sidebar shows
         "repo": "~/.config/opencode",
         "staleHours": 24,
         "refreshMinutes": 5,
+        "fetchMinutes": 60,
         "maxFiles": 3,
         "label": "cfg"
       }
@@ -148,8 +172,9 @@ When outdated, the status bar turns red with an `❗ ` prefix, the sidebar shows
 | Option           | Default                              | Meaning                                                    |
 | ---------------- | ------------------------------------ | ---------------------------------------------------------- |
 | `repo`           | `OPENCODE_CONFIG_DIR`, else XDG path | The config folder to track.                                |
-| `staleHours`     | `24`                                 | Age after which changes count as outdated; fetch interval. |
+| `staleHours`     | `24`                                 | Age after which changes count as outdated.                 |
 | `refreshMinutes` | `5`                                  | Fallback refresh interval.                                 |
+| `fetchMinutes`   | `60`                                 | Minimum time between background `git fetch` runs.          |
 | `maxFiles`       | `3`                                  | Changed files listed in the sidebar.                       |
 | `label`          | `cfg`                                | Status bar label.                                          |
 

@@ -1,6 +1,6 @@
 # ystack
 
-A single Claude Code plugin (`ycc`) bundling workflow orchestration, parallel planning, documentation, research, and project management. The repository also generates native packages for Cursor, Codex, opencode (the npm plugin `@yandy-r/ycc-opencode`), and OMP (oh-my-pi).
+A single Claude Code plugin (`ycc`) bundling workflow orchestration, parallel planning, documentation, research, and project management. The repository also generates native packages for Cursor, Codex, opencode (the npm plugin `@yandy-r/ycc-opencode`), OMP (oh-my-pi), Google Antigravity (experimental), and Muse Code.
 
 > **2.0.0 breaking change.** Versions ≤ 1.x shipped 9 separate plugins (`ask`, `plan-workflow`, `git-workflow`, `implement-plan`, `code-report`, `deep-research`, `orchestrate`, `write-docs`, `project`). 2.0.0 collapses all of them into a single `ycc` plugin so every skill is accessible via `ycc:{skill}`. Re-install after upgrading.
 > **Migration: `/ycc:ask` and `ycc:ask` retired.** For read-only codebase questions, ask the main session to delegate to `ycc:codebase-advisor`. Request explicit search gaps, assumptions, and analyzed/skipped scope in the answer. Request implementation separately.
@@ -15,58 +15,58 @@ The source plugin ships **50 skills**, **50 slash-invocable skills**, and **55 a
 
 <!-- BEGIN:GENERATED-COMMANDS -->
 
-| Command / Skill            | Purpose                                                                                                                                                                       |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/ycc:backport`            | Backports merged trunk PRs to maintenance branches.                                                                                                                           |
-| `/ycc:blueprint`           | Creates whole-project blueprints and bootstraps new software.                                                                                                                 |
-| `/ycc:bundle-author`       | Scaffolds ycc skills and agents for ycc maintainers only.                                                                                                                     |
-| `/ycc:bundle-release`      | Prepares ycc bundle releases for ycc maintainers only.                                                                                                                        |
-| `/ycc:clean`               | Removes unnecessary project-directory files with approval.                                                                                                                    |
-| `/ycc:code-report`         | Generates implementation reports from executed parallel plans.                                                                                                                |
-| `/ycc:code-review`         | Reviews local changes or GitHub PRs and saves actionable findings.                                                                                                            |
-| `/ycc:compatibility-audit` | Audits ycc compatibility for ycc maintainers only.                                                                                                                            |
-| `/ycc:deep-research`       | Conducts multi-perspective strategic research.                                                                                                                                |
-| `/ycc:feature-research`    | Researches features with seven specialists and consolidates a feature spec.                                                                                                   |
-| `/ycc:formatters`          | Bootstraps project linting and formatting tools.                                                                                                                              |
-| `/ycc:frontend-design`     | Builds frontend interfaces with intentional visual direction.                                                                                                                 |
-| `/ycc:frontend-patterns`   | Guides React and Next.js component architecture and performance.                                                                                                              |
-| `/ycc:git-cleanup`         | Audits stale Git resources and cleans them with approval.                                                                                                                     |
-| `/ycc:git-workflow`        | Orchestrates commits, documentation updates, pushes, and PRs.                                                                                                                 |
-| `/ycc:go-patterns`         | Use when structuring Go packages or service layers, handling wrapped errors, or managing goroutines and context cancellation.                                                 |
-| `/ycc:go-testing`          | Guides Go testing with TDD, table-driven tests, and fuzzing.                                                                                                                  |
-| `/ycc:hooks-workflow`      | Generates hook configuration from language rules.                                                                                                                             |
-| `/ycc:implement-plan`      | Executes parallel-plan.md with dependency-aware implementor batches.                                                                                                          |
-| `/ycc:init`                | Initializes project AI-agent docs and workspace conventions.                                                                                                                  |
-| `/ycc:mcp-parity`          | Researches a repo and creates or syncs a Linear project, milestones, and prioritized issues for one-to-one MCP parity with the app.                                           |
-| `/ycc:orchestrate`         | Coordinates specialized agents in dependency-resolved batches.                                                                                                                |
-| `/ycc:parallel-plan`       | Creates parallel-plan.md from existing shared.md through plan-workflow.                                                                                                       |
-| `/ycc:plan`                | Use when comparing two implementation options or walking through tradeoffs before committing to one, breaking a change into steps, or planning conversationally for approval. |
-| `/ycc:plan-workflow`       | Use when validating existing research docs before planning, running a research-to-plan workflow, or producing shared.md and parallel-plan.md.                                 |
-| `/ycc:pr-autofix`          | Applies GitHub PR comments and resolves review threads.                                                                                                                       |
-| `/ycc:prp-commit`          | Stages selected changes and creates one Conventional Commit.                                                                                                                  |
-| `/ycc:prp-implement`       | Executes PRP plan files with validation loops, reports, and archiving.                                                                                                        |
-| `/ycc:prp-plan`            | Creates self-contained PRP plans with codebase patterns.                                                                                                                      |
-| `/ycc:prp-pr`              | Creates GitHub PRs from already-committed branches without commit orchestration.                                                                                              |
-| `/ycc:prp-prd`             | Develops problem-first PRDs through interactive discovery.                                                                                                                    |
-| `/ycc:prp-spec`            | Writes lightweight single-pass PRP feature specs.                                                                                                                             |
-| `/ycc:python-patterns`     | Guides idiomatic Python design and resource handling.                                                                                                                         |
-| `/ycc:python-testing`      | Guides pytest testing with TDD, fixtures, and mocks.                                                                                                                          |
-| `/ycc:quick-fix`           | Applies inline Quick Review findings without review artifacts.                                                                                                                |
-| `/ycc:quick-review`        | Reviews uncommitted changes inline without saving by default.                                                                                                                 |
-| `/ycc:release-model`       | Creates, upgrades, or audits RELEASING.md branching policy.                                                                                                                   |
-| `/ycc:releaser`            | Prepares external-project releases, notes, and release CI.                                                                                                                    |
-| `/ycc:research-to-issues`  | Converts research and planning documents into structured tracking issues.                                                                                                     |
-| `/ycc:resume-session`      | Loads saved session context and briefs the next step without starting work.                                                                                                   |
-| `/ycc:review-fix`          | Applies saved code-review findings and updates artifact status.                                                                                                               |
-| `/ycc:rust-patterns`       | Guides idiomatic Rust ownership, errors, and concurrency.                                                                                                                     |
-| `/ycc:rust-testing`        | Guides Rust testing with TDD and property checks.                                                                                                                             |
-| `/ycc:save-session`        | Saves session progress, failures, and next steps for later resumption.                                                                                                        |
-| `/ycc:shared-context`      | Creates verified shared.md research context through plan-workflow.                                                                                                            |
-| `/ycc:ts-patterns`         | Guides framework-agnostic TypeScript types, modules, and async code.                                                                                                          |
-| `/ycc:ts-testing`          | Guides TypeScript testing with Vitest and TDD.                                                                                                                                |
-| `/ycc:visual-plan`         | Renders existing plans as interactive visual documents.                                                                                                                       |
-| `/ycc:visual-recap`        | Builds local-only visual recaps from Git diffs.                                                                                                                               |
-| `/ycc:write-docs`          | Coordinates parallel documentation agents to audit and improve project docs.                                                                                                  |
+| Command / Skill            | Purpose                                                                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/ycc:backport`            | Backports merged trunk PRs to maintenance branches.                                                                                 |
+| `/ycc:blueprint`           | Creates whole-project blueprints and bootstraps new software.                                                                       |
+| `/ycc:bundle-author`       | Scaffolds ycc skills and agents for ycc maintainers only.                                                                           |
+| `/ycc:bundle-release`      | Prepares ycc bundle releases for ycc maintainers only.                                                                              |
+| `/ycc:clean`               | Removes unnecessary project-directory files with approval.                                                                          |
+| `/ycc:code-report`         | Generates implementation reports from executed parallel plans.                                                                      |
+| `/ycc:code-review`         | Reviews local changes or GitHub PRs and saves actionable findings.                                                                  |
+| `/ycc:compatibility-audit` | Audits ycc compatibility for ycc maintainers only.                                                                                  |
+| `/ycc:deep-research`       | Conducts multi-perspective strategic research.                                                                                      |
+| `/ycc:feature-research`    | Researches features with seven specialists and consolidates a feature spec.                                                         |
+| `/ycc:formatters`          | Bootstraps project linting and formatting tools.                                                                                    |
+| `/ycc:frontend-design`     | Builds frontend interfaces with intentional visual direction.                                                                       |
+| `/ycc:frontend-patterns`   | Guides React and Next.js component architecture and performance.                                                                    |
+| `/ycc:git-cleanup`         | Audits stale Git resources and cleans them with approval.                                                                           |
+| `/ycc:git-workflow`        | Orchestrates commits, documentation updates, pushes, and PRs.                                                                       |
+| `/ycc:go-patterns`         | Guides idiomatic Go package layout.                                                                                                 |
+| `/ycc:go-testing`          | Guides Go testing with TDD, table-driven tests, and fuzzing.                                                                        |
+| `/ycc:hooks-workflow`      | Generates hook configuration from language rules.                                                                                   |
+| `/ycc:implement-plan`      | Executes parallel-plan.md with dependency-aware implementor batches.                                                                |
+| `/ycc:init`                | Initializes project AI-agent docs and workspace conventions.                                                                        |
+| `/ycc:mcp-parity`          | Researches a repo and creates or syncs a Linear project, milestones, and prioritized issues for one-to-one MCP parity with the app. |
+| `/ycc:orchestrate`         | Coordinates specialized agents in dependency-resolved batches.                                                                      |
+| `/ycc:parallel-plan`       | Creates parallel-plan.md from existing shared.md through plan-workflow.                                                             |
+| `/ycc:plan`                | Create conversational implementation plan before code.                                                                              |
+| `/ycc:plan-workflow`       | Researches and validates plans with checkpoints.                                                                                    |
+| `/ycc:pr-autofix`          | Applies GitHub PR comments and resolves review threads.                                                                             |
+| `/ycc:prp-commit`          | Stages selected changes and creates one Conventional Commit.                                                                        |
+| `/ycc:prp-implement`       | Executes PRP plan files with validation loops, reports, and archiving.                                                              |
+| `/ycc:prp-plan`            | Creates self-contained PRP plans with codebase patterns.                                                                            |
+| `/ycc:prp-pr`              | Creates GitHub PRs from already-committed branches without commit orchestration.                                                    |
+| `/ycc:prp-prd`             | Develops problem-first PRDs through interactive discovery.                                                                          |
+| `/ycc:prp-spec`            | Writes lightweight single-pass PRP feature specs.                                                                                   |
+| `/ycc:python-patterns`     | Guides idiomatic Python design and resource handling.                                                                               |
+| `/ycc:python-testing`      | Guides pytest testing with TDD, fixtures, and mocks.                                                                                |
+| `/ycc:quick-fix`           | Applies inline Quick Review findings without review artifacts.                                                                      |
+| `/ycc:quick-review`        | Reviews uncommitted changes inline without saving by default.                                                                       |
+| `/ycc:release-model`       | Creates, upgrades, or audits RELEASING.md branching policy.                                                                         |
+| `/ycc:releaser`            | Prepares external-project releases, notes, and release CI.                                                                          |
+| `/ycc:research-to-issues`  | Converts research and planning documents into structured tracking issues.                                                           |
+| `/ycc:resume-session`      | Loads saved session context and briefs the next step without starting work.                                                         |
+| `/ycc:review-fix`          | Applies saved code-review findings and updates artifact status.                                                                     |
+| `/ycc:rust-patterns`       | Guides idiomatic Rust ownership, errors, and concurrency.                                                                           |
+| `/ycc:rust-testing`        | Guides Rust testing with TDD and property checks.                                                                                   |
+| `/ycc:save-session`        | Saves session progress, failures, and next steps for later resumption.                                                              |
+| `/ycc:shared-context`      | Creates verified shared.md research context through plan-workflow.                                                                  |
+| `/ycc:ts-patterns`         | Guides framework-agnostic TypeScript types, modules, and async code.                                                                |
+| `/ycc:ts-testing`          | Guides TypeScript testing with Vitest and TDD.                                                                                      |
+| `/ycc:visual-plan`         | Renders existing plans as interactive visual documents.                                                                             |
+| `/ycc:visual-recap`        | Builds local-only visual recaps from Git diffs.                                                                                     |
+| `/ycc:write-docs`          | Coordinates parallel documentation agents to audit and improve project docs.                                                        |
 
 <!-- END:GENERATED-COMMANDS -->
 
@@ -106,6 +106,8 @@ The plugin bundles **55** specialized agents covering codebase analysis, languag
 - **Codex:** generated, Codex-native custom-agent TOMLs live in [`.codex-plugin/agents/`](.codex-plugin/agents/) (produced from `ycc/agents/` — see the [Codex install guide](docs/install/codex.md)).
 - **opencode:** generated, opencode-native agent markdown files live in [`.opencode-plugin/agents/`](.opencode-plugin/agents/) (produced from `ycc/agents/`) and ship inside the npm plugin `@yandy-r/ycc-opencode` (see the [opencode install guide](docs/install/opencode.md)). Invoke via `@agent-name` or the native v2 `subagent` tool.
 - **OMP:** generated task agents live in [`packages/omp/ycc/agents/`](packages/omp/ycc/agents/) (produced from `ycc/agents/` — see the [OMP install guide](docs/install/omp.md)). They are OMP task agents with `@role` models.
+- **Antigravity:** generated agents live in [`packages/antigravity/ycc/agents/`](packages/antigravity/ycc/agents/) (produced from `ycc/agents/` with Antigravity tool names and `pro`/`flash` models — see the [Antigravity install guide](docs/install/antigravity.md)).
+- **Muse Code:** generated agents live in [`packages/muse/ycc/agents/`](packages/muse/ycc/agents/) (produced from `ycc/agents/` with Muse's native tool names — see the [Muse install guide](docs/install/muse.md)).
 
 **Contributing:** before proposing a new skill or agent, read the Scope & Guardrails policy in [`CONTRIBUTING.md`](CONTRIBUTING.md#scope--guardrails).
 
@@ -169,6 +171,17 @@ Or run `./install.sh install --target omp` from a checkout (add `--project` for
 this project only, `--dry-run` to preview; native Windows is unsupported, use
 WSL 2). See [`docs/install/omp.md`](docs/install/omp.md).
 
+Google Antigravity (experimental): the App, IDE and `agy` CLI share
+`~/.gemini/config/`. From a checkout, `./install.sh install --target antigravity`
+installs the `ycc`, `ycc-mcp` and `ycc-rules` plugins there (through
+`agy plugin install` when `agy` is on `PATH`). See
+[`docs/install/antigravity.md`](docs/install/antigravity.md).
+
+Muse Code: from a checkout, `./install.sh install --target muse`
+copies the `ycc`, `ycc-mcp` and `ycc-rules` plugins to `~/.local/share/ycc/muse/` and
+registers them with `muse plugins install` (then approves their agents and MCP
+servers). See [`docs/install/muse.md`](docs/install/muse.md).
+
 opencode (`>=2.0.30`) loads ycc as one npm plugin. From a checkout,
 `./install.sh install --target opencode` writes its `plugins` entry into
 `~/.config/opencode/opencode.json` (`--mode repo` pins the published
@@ -191,6 +204,8 @@ and desktop app notes, use the dedicated install guides. Recommended sync form:
 ./install.sh install --target codex                                     # ycc@ycc + ycc-mcp@ycc + custom agents
 ./install.sh install --target cursor --rules --mcp --hooks              # register the marketplace + /plugins hint
 ./install.sh install --target omp                                       # OMP via omp plugin
+./install.sh install --target antigravity                               # Antigravity plugins in ~/.gemini/config
+./install.sh install --target muse                                      # Muse Code plugins via muse plugins install
 ./install.sh install --target opencode --settings --rules               # @yandy-r/ycc-opencode + project settings + AGENTS.md
 ./install.sh sync --target claude --intent mcp                           # current project
 ./install.sh sync --target claude --intent mcp --global                  # user-global
@@ -224,16 +239,18 @@ every invocation needs a command — a bare `--target ...` is rejected.
 
 Dedicated guides:
 
-| Runtime                      | Install guide                                            |
-| ---------------------------- | -------------------------------------------------------- |
-| Claude Code / Claude Desktop | [`docs/install/claude.md`](docs/install/claude.md)       |
-| Cursor                       | [`docs/install/cursor.md`](docs/install/cursor.md)       |
-| Codex / Codex Desktop        | [`docs/install/codex.md`](docs/install/codex.md)         |
-| opencode                     | [`docs/install/opencode.md`](docs/install/opencode.md)   |
-| `~/.agents/skills` (Zed etc) | [`docs/install/agents.md`](docs/install/agents.md)       |
-| OMP (oh-my-pi)               | [`docs/install/omp.md`](docs/install/omp.md)             |
-| Shared installer concepts    | [`docs/install/README.md`](docs/install/README.md)       |
-| Native package reference     | [`docs/install/v6/README.md`](docs/install/v6/README.md) |
+| Runtime                      | Install guide                                                |
+| ---------------------------- | ------------------------------------------------------------ |
+| Claude Code / Claude Desktop | [`docs/install/claude.md`](docs/install/claude.md)           |
+| Cursor                       | [`docs/install/cursor.md`](docs/install/cursor.md)           |
+| Codex / Codex Desktop        | [`docs/install/codex.md`](docs/install/codex.md)             |
+| opencode                     | [`docs/install/opencode.md`](docs/install/opencode.md)       |
+| `~/.agents/skills` (Zed etc) | [`docs/install/agents.md`](docs/install/agents.md)           |
+| OMP (oh-my-pi)               | [`docs/install/omp.md`](docs/install/omp.md)                 |
+| Google Antigravity           | [`docs/install/antigravity.md`](docs/install/antigravity.md) |
+| Muse Code                    | [`docs/install/muse.md`](docs/install/muse.md)               |
+| Shared installer concepts    | [`docs/install/README.md`](docs/install/README.md)           |
+| Native package reference     | [`docs/install/v6/README.md`](docs/install/v6/README.md)     |
 
 ## Workflow composition
 
@@ -261,7 +278,7 @@ Regenerate and validate derived artifacts with:
 
 Both accept `--only <targets>` with comma-separated values.
 
-`sync.sh` targets are `inventory`, `cursor`, `codex`, `opencode`, `omp`, `agents`, and `claude`.
+Run `./scripts/sync.sh --help` for the valid `--only` targets.
 
 - `inventory` updates `docs/inventory.json` and the `GENERATED-*` regions of `README.md`.
 - `cursor` writes native packages under `packages/cursor/`.

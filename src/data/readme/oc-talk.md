@@ -4,29 +4,36 @@
 
 ## Install
 
-Open [`packages/`](packages), or take a row from the table below. Each package installs on its own; nothing here requires the whole repository, and the root manifest is `private: true`, so there is nothing to install for the index itself.
+Open [`packages/`](packages), or take a row from the catalog below. Each package installs on its own; nothing here requires the whole repository, and the root manifest is `private: true`, so there is nothing to install for the index itself.
 
 ## Use it
 
+The catalog is grouped **Plugin → MCP → CLI → Repo**. Each package row links to its README and npm page; `oc-phone-link` also links its Android APK.
+
+**Version** is the source manifest version, not a live npm version — npm shows the published version on each row's linked npm page. The separate registry check runs after publication.
+
 | Package | Kind | Version | What it does | Install |
 | --- | --- | --- | --- | --- |
-| janua | MCP | `0.5.2` | Persistent interactive terminals: spawn a program, write to it, read live output, resize it, kill it. | `npx @nathwn12/janua` |
-| oc-bifrost | plugin | `1.7.1` | Runs V1-era OpenCode plugins on OpenCode V2. | Add `@nathwn12/oc-bifrost` to `plugins`. |
-| oc-flight-deck | plugin | `0.24.0` | Live cost, token, cache and context telemetry in the sidebar. | Add `oc-flight-deck` to `plugins`. |
-| oc-harness-setup | CLI | `1.0.2` | Installs a Windows OpenCode starter, behind a doctor gate. | `npx --yes oc-harness-setup setup` |
-| oc-plugin-view | plugin | `0.2.0` | Lists every loaded server plugin in the sidebar. | `opencode plugin add oc-plugin-view` |
-| oc-talk | plugin | `0.6.2` | Sends addressed synthetic notes between sessions and reads the replies. | Add `oc-talk` to `plugins`. |
-| rea-shim | MCP | `0.2.3` | Launches the upstream `rea` reverse-engineering MCP and can bootstrap its JDK and Ghidra. | `npx -y rea-shim@latest --doctor` |
+| oc-bifrost | plugin | `1.7.1` | Runs V1-era OpenCode plugins on OpenCode V2. [README](packages/oc-bifrost/README.md) · [npm](https://www.npmjs.com/package/@nathwn12/oc-bifrost) | Add `@nathwn12/oc-bifrost` to `plugins`. |
+| oc-discord-rpc | plugin | `0.1.0` | Publishes a Discord Rich Presence card with the app name, chosen model and a clock from when OpenCode opened. [README](packages/oc-discord-rpc/README.md) · [npm](https://www.npmjs.com/package/oc-discord-rpc) | Add `oc-discord-rpc` to `plugins`. |
+| oc-flight-deck | plugin | `0.24.0` | Live cost, token, cache and context telemetry in the sidebar. [README](packages/oc-flight-deck/README.md) · [npm](https://www.npmjs.com/package/oc-flight-deck) | Add `oc-flight-deck` to `plugins`. |
+| oc-phone-link | plugin | `2.2.0` | Drives OpenCode from an Android phone on the same Wi-Fi with an in-server beacon, pinned TLS and one PIN. [README](packages/oc-phone-link/README.md) · [npm](https://www.npmjs.com/package/oc-phone-link) | Add `oc-phone-link` to `plugins`. [Android APK](https://github.com/nathwn12/oc-collections/releases/tag/oc-phone-link%402.4.1). |
+| oc-plugin-view | plugin | `0.2.0` | Lists every loaded server plugin in the sidebar. [README](packages/oc-plugin-view/README.md) · [npm](https://www.npmjs.com/package/oc-plugin-view) | `opencode plugin add oc-plugin-view` |
+| oc-talk | plugin | `0.6.2` | Sends addressed synthetic notes between sessions and reads the replies. [README](packages/oc-talk/README.md) · [npm](https://www.npmjs.com/package/oc-talk) | Add `oc-talk` to `plugins`. |
+| oc-title | plugin | `0.1.0` | Carries session state in the title: active, parked or closed, with scope refresh. [README](packages/oc-title/README.md) · [npm](https://www.npmjs.com/package/oc-title) | Add `oc-title` to `plugins`. |
+| janua | MCP | `0.5.2` | Persistent interactive terminals: spawn a program, write to it, read live output, resize it, kill it. [README](packages/janua/README.md) · [npm](https://www.npmjs.com/package/@nathwn12/janua) | `npx @nathwn12/janua` |
+| oc-harness-setup | CLI | `1.0.2` | Installs a Windows OpenCode starter, behind a doctor gate. [README](packages/oc-harness-setup/README.md) · [npm](https://www.npmjs.com/package/oc-harness-setup) | `npx --yes oc-harness-setup setup` |
+| rea-shim | CLI | `0.4.0` | Installs and launches Craft Anything on Windows x64, or serves it as a headless MCP with --mcp. [README](packages/rea-shim/README.md) · [npm](https://www.npmjs.com/package/rea-shim) | `npx -y rea-shim@latest` |
 | oc-collections | repo | — | This index and the npm-workspaces monorepo behind it. | — |
 
-An MCP goes into your client's server list, a plugin into `plugins` in your `opencode.jsonc`, and a CLI runs once. The `gladius` and `puppet` MCP servers keep their source here but publish from the repositories that build their engines; `oc-fallback`, `oc-graphify` and `oc-terminal` are private, so they load from this repo instead of the registry. None of the five carries a version row.
+An MCP goes into your client's server list, a plugin into `plugins` in your `opencode.jsonc`, and a CLI runs once.
 
 ## Requirements
 
-- Node 22 or newer. `janua` and `rea-shim` narrow that to `^22.23.4`, `^24.22.1` or `>=26.12.1`; `oc-flight-deck` and `oc-plugin-view` also run under Bun 1.4 or newer.
-- OpenCode 2 for the plugins and the starter. The floors differ per package: `2.1.1` for `oc-flight-deck`, `2.2.0` for `oc-harness-setup`, `2.2.6` for `oc-bifrost` and `oc-plugin-view`. Each package README states its own.
-- Windows 10 or 11 for `oc-harness-setup`, and Windows x64 plus a JDK and Ghidra, or `--bootstrap`, for `rea-shim`. `janua` runs on Windows, Linux and macOS.
-- An MCP client for `janua` and `rea-shim`.
+- Node 22 or newer. Each workspace's `package.json` declares its own engines range; read that source instead of a copied list.
+- OpenCode 2 for the plugins and the starter. Each package's install guide and manifest state its own host floor; read those sources rather than a copied table.
+- Windows 10 or 11 x64 for `oc-harness-setup` and `rea-shim`. `janua` runs on Windows, Linux and macOS.
+- An MCP client for `janua`.
 
 ## Development
 
@@ -44,7 +51,7 @@ bun run pack:check
 oc-collections/
 |-- packages/    one family package per directory
 |-- scripts/     index, docs, workspace and release checks
-|-- docs/        migrations and the release lane
+|-- docs/        maintainer map, architecture, migrations and releases
 |-- assets/      shared footer signature
 |-- .github/     ci.yml and release.yml
 `-- Cargo.toml   a virtual workspace with no members
@@ -60,6 +67,7 @@ A merge to `main` is the release: `docs/RELEASE.md` derives each package's versi
 
 - [Issues](https://github.com/nathwn12/oc-collections/issues)
 - [Packages on npm](https://www.npmjs.com/~nathwn12)
+- [Maintainer map](docs/MAINTAINING.md)
 - [Release lane](docs/RELEASE.md)
 - [Migrations](docs/MIGRATIONS.md)
 - [Changelog](CHANGELOG.md)

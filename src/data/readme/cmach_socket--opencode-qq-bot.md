@@ -69,7 +69,7 @@ bun install
 
 - 环境变量与插件选项不再是配置来源，OpenCode 插件选项里只剩 `agent`；`config.json` 不存在时插件直接报错退出。
 - 字段写错会告警并回退到默认值，JSON 语法错误直接报错。
-- 标「立即」的字段保存即生效，标「重启」的字段要重载插件。
+- 标「立即」的字段保存即生效，标「重启」的字段要重载插件；面板顶栏的「重启插件」会就地完成这次重载。
 - 会话的 cwd、文件工具、`AGENTS.md` 与 git 都取这个工作目录，不跟随加载插件的项目目录。
 - 面板（默认开启，只监听 `127.0.0.1:7391`）可以可视化编辑这份配置，见 [docs/panel.md](docs/panel.md)。
   首次启动会在 `config.json` 里写入 `panel.token`；不想要面板就设 `panel.enabled: false`，
@@ -119,27 +119,28 @@ NapCat 连接断开后机器人就不再响应。根治办法是在 `opencode.js
 
 模型只能操作当前会话绑定的群聊或私聊，工具都带 `qq_` 前缀：
 
-| 工具                       | 说明                                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| `qq_request_reply`         | 申请本轮的回复权限，必须说明为什么要回复；权限只在本轮有效                                  |
-| `qq_send_message`          | 发消息。`content` 文本，`reply=false` 表示已读不回，`unlimit_length=true` 解除长度告警      |
-| `qq_send_image`            | 发图片，`file` 传路径或 URL，`base64` 传 `base64://` 数据                                   |
-| `qq_send_record`           | 发语音                                                                                      |
-| `qq_send_sticker`          | 发收藏表情（表情包），`id` 填收藏表情编号，编号见 `qq_favorite_list` 或 `/emoji-label list` |
-| `qq_favorite_list`         | 列收藏表情（表情包）的编号与标签                                                            |
-| `qq_collect_sticker`       | 收藏聊天里最近收到的动画表情，`description` 填中文名字（最多 12 个字，只用文字和数字）      |
-| `qq_send_forward`          | 发合并转发，`nodes` 为节点列表                                                              |
-| `qq_send_poke`             | 戳一戳                                                                                      |
-| `qq_delete_message`        | 撤回机器人自己发送过的消息                                                                  |
-| `qq_get_group_member_info` | 查用户资料：群聊返回群名片与昵称，私聊返回昵称                                              |
-| `qq_fetch_ptt_text`        | 转写当前聊天最近收到的语音                                                                  |
-| `qq_get_login_info`        | 机器人自己的 QQ 号与昵称（要求当前会话已绑定 QQ 聊天）                                      |
-| `qq_send_file`             | 发文件，`file` 传路径，只能发白名单目录里的普通文件；member / proactive 只能取媒体目录      |
-| `qq_diary_write`           | 写日记，`content` 正文，`date` 省略即今天，`title` 标题；仅 owner 私聊                      |
-| `qq_diary_read`            | 读日记，`date` 省略即最近一篇；仅 owner 私聊                                                |
-| `qq_diary_list`            | 列日记，`days` 默认最近 7 篇，只列日期与标题；仅 owner 私聊                                 |
+| 工具                       | 说明                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `qq_request_reply`         | 申请本轮的回复权限，必须说明为什么要回复；权限只在本轮有效                                                     |
+| `qq_send_message`          | 发消息。`content` 文本列表，一条内容发一条消息，`reply=false` 表示已读不回，`unlimit_length=true` 解除长度告警 |
+| `qq_send_image`            | 发图片，`file` 传路径或 URL 列表，`base64` 传 `base64://` 数据列表，一条一个                                   |
+| `qq_send_record`           | 发语音，`file` 传路径、URL 或 `base64://` 数据列表，一条一个                                                   |
+| `qq_send_sticker`          | 发收藏表情（表情包），`id` 填收藏表情编号列表，编号见 `qq_favorite_list` 或 `/emoji-label list`                |
+| `qq_favorite_list`         | 列收藏表情（表情包）的编号与标签                                                                               |
+| `qq_collect_sticker`       | 收藏聊天里最近收到的动画表情，`description` 填中文名字（最多 12 个字，只用文字和数字）                         |
+| `qq_send_forward`          | 发合并转发，`nodes` 为节点列表                                                                                 |
+| `qq_send_poke`             | 戳一戳                                                                                                         |
+| `qq_delete_message`        | 撤回机器人自己发送过的消息                                                                                     |
+| `qq_get_group_member_info` | 查用户资料：群聊返回群名片与昵称，私聊返回昵称                                                                 |
+| `qq_fetch_ptt_text`        | 转写当前聊天最近收到的语音                                                                                     |
+| `qq_get_login_info`        | 机器人自己的 QQ 号与昵称（要求当前会话已绑定 QQ 聊天）                                                         |
+| `qq_send_file`             | 发文件，`file` 传路径列表，只能发白名单目录里的普通文件；member / proactive 只能取媒体目录                     |
+| `qq_diary_write`           | 写日记，`content` 正文，`date` 省略即今天，`title` 标题；仅 owner 私聊                                         |
+| `qq_diary_read`            | 读日记，`date` 省略即最近一篇；仅 owner 私聊                                                                   |
+| `qq_diary_list`            | 列日记，`days` 默认最近 7 篇，只列日期与标题；仅 owner 私聊                                                    |
 
 发送类工具（消息、图片、语音、收藏表情、转发、戳一戳）成功后都算本轮已回复，不会再触发补发提醒。
+要分多条发，把多条内容放进同一次调用的列表参数里（`content` / `file` / `id` 都是列表），一次发完。
 连续调用发送类工具会被拒绝，中间调用任意其它工具后即可再次发送。
 工具只在当前聊天配置仍启用、且会话正处理 QQ 消息轮次时可用。
 
@@ -247,7 +248,7 @@ TUI 侧执行时结果发到该会话绑定的 QQ 聊天：
 | `/compact group:123`               | 让上游压缩该聊天的上下文；聊天正在执行时先 `/stop` 再压缩                                     |
 | `/tools [group:123]`               | 查看各聊天使用的配置档与可用工具                                                              |
 | `/emoji-label [all\|inc\|list]`    | 给收藏表情生成中文标签（TUI 侧是 `/qq-emoji-label`）                                          |
-| `/diary [write\|list\|show\|auto]` | 日记：写一篇、列出最近几篇、看某天的日记、生成当天总结；仅 owner 私聊（TUI 侧是 `/qq-diary`） |
+| `/diary [write\|list\|show\|auto]` | 日记：写一篇、列出最近几篇、看某天的日记、生成当天日记；仅 owner 私聊（TUI 侧是 `/qq-diary`） |
 
 ## 收藏表情（表情包）
 
@@ -268,7 +269,7 @@ TUI 侧执行时结果发到该会话绑定的 QQ 聊天：
 
 ## 日记
 
-把聊天的流水记成一篇篇 Markdown 日记，主人可以直接读到、发给模型读，也能在每天结束时自动总结一篇。
+把聊天的流水记成一篇篇 Markdown 日记，主人可以直接读到、发给模型读，也能在每天结束时自动生成一篇。
 
 ```
 /diary write 今天群里在聊新版本发布      写一篇日记
@@ -276,13 +277,13 @@ TUI 侧执行时结果发到该会话绑定的 QQ 聊天：
 /diary list                              列出最近 7 篇
 /diary list 30                           列出最近 30 篇
 /diary show 2026-11-10                   看某天的日记
-/diary auto                              立刻把今天的素材总结成一篇
+/diary auto                              立刻用今天的素材生成一篇
 ```
 
 - 日记是文件，不是数据库里的条目：默认放在机器人工作目录的 `diary/` 下，文件名是日期（`private-200/2026-11-10.md`）。
 - 日记范围固定为 **owner 自己的私聊**：群聊与 admin 的私聊都不采集、不生成、不推送。
 - 成品不设条数上限，也不会自动清理；只有中间产物（原始素材）按 `diary.retentionDays` 过期清理。
-- `show` 会把日记文件本身作为附件发出来，自动总结也用同样的方式推送。
+- `show` 会把日记文件本身作为附件发出来，自动生成的日记也用同样的方式推送。
 - 日记功能默认开启，关掉用 `diary.enabled=false`。
 
 详见 [docs/diary.md](docs/diary.md)。

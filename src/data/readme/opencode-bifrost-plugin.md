@@ -79,19 +79,62 @@ To set overrides, pass them as plugin options in `opencode.json`:
 
 On opencode v1, use the array form (`["opencode-bifrost-plugin", { "contextSizeOverrides": { ... } }]`).
 
+## Zero data retention (ZDR) routing
+
+The plugin can send an `x-bf-eh-zdr: true` header with every request it makes to Bifrost. That covers both model discovery and every chat/inference request opencode sends through the `bifrost` provider. It's off by default.
+
+> [!WARNING]
+> **Enabling ZDR here does not guarantee zero data retention on its own.** The header is only a signal. Bifrost does nothing with it by default and will keep routing requests the way it always has. To get the guarantee, add routing rules in your Bifrost instance that match on the `x-bf-eh-zdr` header and send those requests only to providers or models with a ZDR policy that covers your use case. Decide what those rules should do when no ZDR-capable provider is available, such as rejecting the request instead of falling back. Check that the rules work before you rely on them.
+
+### Turning it on in config
+
+Set the `zdr` plugin option to `true`:
+
+```json
+{
+  "plugins": [
+    { "package": "opencode-bifrost-plugin", "options": { "zdr": true } }
+  ]
+}
+```
+
+On opencode v1, use the array form (`["opencode-bifrost-plugin", { "zdr": true }]`). On v1 this is the only way to change it, and a change needs a restart.
+
+### Switching it at runtime with `/zdr` (opencode v2 terminal UI)
+
+On opencode v2 the plugin adds a `/zdr` command to the terminal UI, so you can switch without editing config or restarting:
+
+| Command | Effect |
+| --- | --- |
+| `/zdr` | Toggle |
+| `/zdr on` | Send the header |
+| `/zdr off` | Stop sending the header |
+| `/zdr status` | Show the current state without changing it |
+
+The change takes effect from the next request. Each command shows its result as a toast, and the prompt footer shows `ZDR on` or `ZDR off` at all times, so you can see the state at a glance. None of this is sent to the model. It's also in the command palette as "Bifrost: toggle ZDR routing".
+
+The setting is **global, not per session**. It applies to every session and project using this plugin, and it is saved, so it survives restarts. Once you have used `/zdr`, its saved choice takes precedence over the `zdr` config option. The config option only sets the starting value until then.
+
+Check the footer before relying on ZDR in a session. A `/zdr off` from earlier stays in effect until you turn it back on.
+
+`/zdr` and the footer only exist in the terminal UI. Web and desktop clients still send the header according to the saved setting or the `zdr` config option, but can't change it.
+
 ## Development
 
 ```sh
 npm install
 npm run build   # or: npm run watch
 npm test
+npm run typecheck:tui
 ```
+
+`src/tui.tsx` is the opencode v2 terminal UI part. It's excluded from the main build and shipped as source, because opencode compiles a plugin's `.tsx` with its own Solid/OpenTUI toolchain. `npm run typecheck:tui` checks its plugin-API usage against a small JSX shim (`types/opentui-jsx-shim.d.ts`) rather than installing OpenTUI. The logic it calls lives in `src/zdrTui.ts`, which is built and unit-tested like the rest.
 
 To try local changes against a real opencode install before publishing, run `npm run build` and point `opencode.json` at this directory instead of the npm package name — `{ "plugins": ["/path/to/opencode-bifrost-plugin"] }` on v2, `{ "plugin": ["/path/to/opencode-bifrost-plugin"] }` on v1. See opencode's plugin docs ([v2](https://opencode.ai/v2/docs/plugins/), [v1](https://opencode.ai/docs/plugins/)).
 
 ### Supporting two opencode versions
 
-`src/index.ts` default-exports one object carrying both APIs: `setup()` (v2) and `server()` (v1). opencode v2 reads `id` + `setup` and ignores `server`; opencode v1 calls `server()` and uses the hooks it returns. The two share connection handling (`connection.ts`), discovery (`bifrostClient.ts`), and context-size resolution (`modelMapping.ts`), then diverge only in how a provider is described:
+`src/index.ts` default-exports one object carrying both server APIs: `setup()` (v2) and `server()` (v1). opencode v2 reads `id` + `setup` and ignores `server`; opencode v1 calls `server()` and uses the hooks it returns. The two share connection handling (`connection.ts`), discovery (`bifrostClient.ts`), and context-size resolution (`modelMapping.ts`), then diverge only in how a provider is described:
 
 | | opencode v1 | opencode v2 |
 | --- | --- | --- |
@@ -99,6 +142,8 @@ To try local changes against a real opencode install before publishing, run `npm
 | Registration | mutate `cfg.provider.bifrost` | `ctx.provider.transform(editor => editor.add(...))` |
 | Provider package | `npm: "@ai-sdk/openai-compatible"` | `package: "@opencode/ai/providers/openai-compatible"` |
 | Connection | `options: { baseURL, apiKey }` | `settings: { baseURL, apiKey }` |
+| ZDR header | static `options.headers` | per request, via a `model.request` hook (so `/zdr` applies immediately) |
+| UI | none | TUI part (`src/tui.tsx`, shipped as source) talks to the server part over RPC (`src/rpc.ts`) |
 | Model shape | `tool_call` / `attachment` / `modalities` | `capabilities: { tools, input, output }` |
 
 Releases are published to npm automatically on version tags — see [.github/PUBLISHING.md](.github/PUBLISHING.md) for the release process and one-time trusted-publishing bootstrap.

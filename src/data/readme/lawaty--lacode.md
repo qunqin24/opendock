@@ -35,6 +35,7 @@ is also on disk at `node_modules/@lawaty/lacode/CHANGELOG.md`.
 | Repository context map | Every task starts by exploring your codebase cold, re-deriving the same layout, entry points and boundaries. |
 | Standing instructions | The same direction gets repeated every session, or buried in config that is not per-clone. |
 | Image attachments anywhere | A TUI with no image support locks vision models out entirely. |
+| Prompt critique (beta) | The agent follows a request that conflicts with your rules instead of flagging the conflict first. |
 
 ## Getting started
 
@@ -77,9 +78,11 @@ opencode agent list | grep -E '^(explore|implement|context)'
 You should see `explore`, `implement` and `context`, each with hidden `-1`..`-4`
 pool variants alongside. That is the whole install, and you are done.
 
-Each pool slot controls the rate-limit-reset desktop notice: it is on by
-default for `opencode` and `opencode-go` slots, and other providers need
-`notify:on` in `pool.txt` or `"notify": true` in `pool.json` to opt in.
+Each pool slot controls the rate-limit-reset desktop notice. The default is on
+for `opencode` and `opencode-go` slots, configurable with `notifyProviders`
+(`["opencode","opencode-go"]` by default, `"all"`, `"none"`, or a provider-id
+array); per-slot `notify:on`/`notify:off` (or JSON `notify: true/false`) still
+overrides that default.
 
 **If that prints nothing, the plugin did not load** — and opencode will not tell
 you: it starts normally, logs nothing, and the agents are simply absent. A
@@ -156,6 +159,7 @@ option is optional:
 | `probeMs` | `900000` | How often benched models are checked by actually using them. `0` turns the periodic check off and leaves the `pool_recheck` tool as the only way to ask. |
 | `selfUpdate` | `true` | Check for a newer release at most once per ~6h and install it in the background; it applies on the next opencode start. `false` — or `LACODE_NO_SELFUPDATE=1` — turns the check off. |
 | `feedbackHint` | `true` | Show the one-time feedback note on the first interactive run. `false` — or `LACODE_NO_FEEDBACK_HINT=1` — turns it off. The flag lives in `~/.local/share/opencode/lacode/feedback.json`; nothing is sent anywhere. |
+| `promptCritique` | `false` | Opt-in (beta): prepend a critique instruction to primary and planner agent prompts (`build`, `plan`, and any user-defined `basic`/`expert`). Subagents and pooled variants are untouched. |
 | `sound` | `true` | Play a short tone with each notification, one per outcome, so you can tell a finished session from a question or a permission prompt without reading the popup. It is opt-out: `false` — or `LACODE_SOUND=0` (`false`, `off`, `no` work too, and beat the option) — turns the sound off, and anything else, a typo included, leaves it on. |
 | `omniroute` | — | Optional [OmniRoute](docs/OMNIROUTE.md) gateway integration. Absent or `{ enabled: false }` changes nothing. |
 | `contextAutoUpdate` | `true` | Automatic context-map refresh when a session that edited files goes idle. `false` turns the automatic update off; the `/context-init` and `/context-update` commands still work. |
@@ -248,6 +252,11 @@ bare name is the only thing that works: a hand-named variant such as `explore-1`
 is coerced to its base and routed by the pool, so naming one cannot pin a
 provider or skip ordered slot filling.
 
+Alongside them is `review`, a process-only primary agent for large changes. It
+groups the unstaged files into features, walks them one at a time, cites the
+map's `[binding]` rules, and stages only on your explicit approval; there is no
+CLI, no log, and no persisted state.
+
 A slot's `weight` is its per-pass concurrency budget, and its default cap. A
 larger optional `ceiling` (max parallel sessions; flat form `ceil:<n>`) lets a
 later pass deepen the slot past its weight. The pool fills slots in declaration
@@ -295,6 +304,13 @@ serve at all is benched for the quota cap and named in the report.
 A change is reported as a toast and a log line; a pass that finds nothing changed says
 nothing at all.
 
+The pool works with any opencode provider: put any `provider/model-id` slots in
+`pool.txt`/`pool.json`. The bundled preset is only an example; if it or the
+built-in fallback resolves and none of its providers is configured, LaCode logs
+one warning (naming the configured providers and pointing at
+`~/.config/lacode/pool.txt` or the `models` option) instead of silently routing
+to models you did not choose.
+
 Ten commands: `/context-init`, `/context-update`, `/context-review`,
 `/lacode-doctor`, `/agent-instructions`, `/pool`, `/pool-recheck`,
 `/reprocess-timeline`, `/image-in-cb` and `/image`. Everything is added **only when your config does not already
@@ -310,10 +326,11 @@ Two more surfaces that need no configuration:
   its ceiling, which slot the next spawn takes, cooldowns, hung claims and
   whether the watcher is on. Ask for it when you want to know what the pool is
   doing; it never changes slot selection.
-- **Notifications that wait** — a notification is never auto-dismissed; it stays
-  until you close it. On Linux a permission request carries **Allow once**,
-  **Always allow** and **Deny** buttons, and LaCode waits up to ten minutes for
-  the click.
+- **Notifications that wait** — on Linux and macOS a notification stays until
+  you close it; Windows 10/11 toasts are self-expiring. On Linux a permission
+  request carries **Allow once**, **Always allow** and **Deny** buttons, and
+  LaCode waits up to ten minutes for the click. See
+  [Notifications](docs/NOTIFICATIONS.md).
 
 ## Context map
 
@@ -360,6 +377,13 @@ the last 20 transcripts are kept under
 `~/.local/share/opencode/lacode/cartographer` (`LACODE_TRANSCRIPT_DIR` overrides
 the directory).
 
+### `review`
+
+Select `review` as the primary agent for a large mixed change. It groups the
+unstaged files into features, walks them one at a time, may fix findings only
+when you explicitly ask it to, never edits the context map or `AGENTS.md`, and
+leaves fixes unstaged for approval. See [docs/REVIEW.md](docs/REVIEW.md).
+
 ## Standing instructions
 
 The project's root `AGENTS.md` — created on first use by `/agent-instructions` —
@@ -392,6 +416,21 @@ the command is the only route in. It may also **read** `.opencode/context/`, so 
 directive does not restate a fact the map has already settled or contradict one it
 has not read; the map stays read-only to it, and the `context` agent remains its
 only writer.
+
+## Prompt critique (beta)
+
+Off by default, and the default changes nothing. Set `promptCritique: true` on the
+LaCode plugin entry and the primary and planner agents — `build`, `plan`, and any
+user-defined `basic` or `expert` — get a short instruction prepended to their
+prompts: check the request against the global standards first, warn explicitly
+when it conflicts with a rule, decision, or convention, and recommend the
+standards-conforming alternative. It is advisory, not a veto: the agent still does
+what you asked. Subagents (`explore`, `implement`, `context`), the hidden
+`instructions` writer, and pooled variants are untouched, and the prefix is
+idempotent.
+
+See [Prompt critique](docs/PROMPT-CRITIQUE.md) for the exact instruction, the full
+agent list, and how it differs from `AGENTS.md`.
 
 ## Cost
 
@@ -471,7 +510,7 @@ must never be able to fail the process that tried to notify you. The one
 exception is an actionable notification — one carrying a permission request id
 — which waits for the click, because the answer is the whole point of it.
 That click path is Linux-only: the popup carries **Allow once**, **Always allow**
-and **Deny**, and macOS gets a plain notice without buttons.
+and **Deny**; macOS and Windows get plain/non-actionable notices.
 `lacode forward HOST -- COMMAND` runs a command on another host over ssh and
 exits with its status.
 
@@ -485,6 +524,12 @@ the forward.
 
 Configuration, the payload format, the receiver contract and holding the forward
 open are in [docs/TUNNEL.md](docs/TUNNEL.md).
+Platform adapter matrix, env vars and Windows caveats: [Notifications](docs/NOTIFICATIONS.md).
+
+### `lacode-voice`
+
+`lacode-voice` manages the local voice sidecar: `start`, `doctor`, `status`, and
+`model fetch-model`. The model download shows a byte progress bar on a TTY.
 
 ## Further reading
 
@@ -495,6 +540,7 @@ want it.
 | --- | --- |
 | [Install and troubleshooting](docs/INSTALL.md) | Where opencode puts the package, what to do when the agents are missing, the version matrix, macOS differences, and the `lacode` CLI. |
 | [Configuration reference](docs/CONFIGURATION.md) | Every plugin option, how the pool resolves its slots, per-agent tool grants, and exactly what gets written into your config. |
+| [Prompt critique](docs/PROMPT-CRITIQUE.md) | The opt-in critique instruction: what it says, which agents receive it, why it is narrower than `AGENTS.md`, and how to turn it on. |
 | [OmniRoute gateway](docs/OMNIROUTE.md) | The optional local gateway integration: setup, full option set, a latency-measured free combo, and its troubleshooting table. |
 | [Context map](docs/CONTEXT.md) | The mechanism behind `.opencode/context/` — the one-writer permission rule, the files, and what the log lines mean. |
 | [Remote hosts and notifications](docs/TUNNEL.md) | The SSH notification hop, payload format, receiver contract, and holding the forward open. |
@@ -510,9 +556,15 @@ npm run build          # esbuild -> dist/ (what the tarball ships)
 npm test               # node --test tests/ — offline, no network, no running server
 npm run benchmark      # the cost harness; see docs/BENCHMARKS.md
 npm run score          # rank free models by context, output and measured latency
+npm run refresh-pool   # refresh the local free-tier pool; --print/--dry-run keep generated pool text on stdout
 ```
 
 Node ≥ 22.18.
+
+Shared terminal presentation lives in `scripts/cli-display.mjs`. It is
+zero-dependency and ES2019/Node-12-safe; color and progress are enabled only on
+a TTY, progress writes to stderr, and `NO_COLOR`/`FORCE_COLOR` are honored.
+The Node CLI scripts keep result output on stdout and write progress/headings to stderr; `--print`/`--json` output is unchanged.
 
 `npm run build` compiles each entry point in `package.json` (`exports` and
 `bin`) into `dist/` with esbuild, one bundle per entry point, so nothing in

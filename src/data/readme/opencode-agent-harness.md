@@ -21,7 +21,7 @@ and QA gates — then deploys them into any project.
 
 - **OpenCode V2** (`opencode --version` >= 2.0.29). The harness ships V2 plugins
   and does not run on V1.
-- **Node.js >= 20** and **git**.
+- **Node.js >= 20.19** and **git**.
 - The default model routing targets the `opencode-go` provider. If you use a
   different provider, edit the `model:` lines in `.opencode/agents/*.md` and
   `opencode.json` after `init`; the routing policy is documented in
@@ -58,15 +58,17 @@ npx opencode-agent-harness init --target . --dry-run
 | `AGENTS.md` | always-loaded project instructions (OpenCode V2 reads `AGENTS.md`; the V1 `instructions` key is ignored) | harness (overwrite) |
 | `BACKLOG.md` | canonical task list (Open / In progress / Frozen / Archive / Not tracking) | **project** (create-if-missing) |
 | `.opencode/agents/*.md` | 15 persona subagent defs (native V2 frontmatter: `model: provider/model#variant`, `permissions`, `steps`, `hidden`) | harness (overwrite) |
-| `.agents/AGENTS.md` | full canonical operating rulebook (V2 auto-discovers it as you work under `.agents/`) | harness (overwrite) |
+| `.agents/AGENTS.md` | tiny auto-injected shim pointing to the canonical rulebook | harness (overwrite) |
+| `.agents/rulebook.md` | full canonical operating rulebook (read explicitly when needed) | harness (overwrite) |
 | `.agents/rules/00-operating.md` | expanded operating rules (referenced from `AGENTS.md`; V2 ignores the `instructions` config key) | harness (overwrite) |
 | `.agents/skills/*/SKILL.md` | persona instruction skills (V2 also discovers `.agents/skills/` as skills) | harness (overwrite) |
 | `.agents/features/INDEX.md` | pointer to `BACKLOG.md` (per-feature doc tree root) | **project** (create-if-missing) |
 | `opencode.json` | main model + `agents` defaults (small-model on `title`, opportunistic `explore`) + the `permissions` baseline | harness (**merged**, see below) |
-| `scripts/qa/*` | `test:dispatch` / `test:governance` / `test:qa-plan` / `test:prefix` gates + QA-script wiring check | harness (overwrite) |
+| `scripts/qa/*` | dispatch preflight/tier/log tooling, the `outline` CLI, and `test:dispatch` / `test:governance` / `test:qa-plan` / `test:prefix` gates + QA-script wiring check | harness (overwrite) |
 | `scripts/backlog.js` | deterministic `BACKLOG.md` editor (list/add/take/archive/freeze) | harness (overwrite) |
 | `.opencode/plugins/backlog.ts` | `backlog_*` custom tools the LLM calls (V2 plugin registering the tools; shells out to the CLI) | harness (overwrite) |
 | `.opencode/plugins/backlog-notify.ts` | structured log whenever an agent mutates the board | harness (overwrite) |
+| `.opencode/plugins/dispatch.ts` | `dispatch_persona` tool — preflights persona/model/scope/tree and assembles the task spec | harness (overwrite) |
 | `.opencode/plugins/context-guard.ts` | mid-session checkpoint/loop nudges read from `orchestration.md` (core: `scripts/qa/context-guard-core.js`) | harness (overwrite) |
 | `.opencode/plugins/session.ts` | `session_info` tool — reports the primary orchestrator session id (the handoff `session:` join key) + observed cost/tokens/turns | harness (overwrite) |
 | `.opencode/plugins/checkpoint.ts` | `checkpoint_write` / `checkpoint_resume` tools (shell out to `scripts/checkpoint.js`) | harness (overwrite) |
@@ -74,6 +76,7 @@ npx opencode-agent-harness init --target . --dry-run
 | `scripts/checkpoint.js` | deterministic checkpoint write/replace/read for one session handoff (no timestamps, `unknown` for absent state) | harness (overwrite) |
 | `scripts/ship.js` | deterministic branch lander (`npm run ship`): rebase on `origin/main`, branch gates, direct fast-forward push of `HEAD:main`, then wait for green CI on the landed SHA | harness (overwrite) |
 | `scripts/qa/check-prefix-stability.js` | `test:prefix` gate — fails a volatile value (clock timestamp, machine path, session id) in the always-loaded prompt prefix | harness (overwrite) |
+| `scripts/qa/prefix-audit.js` | `audit:prefix` — observed session-start floor (input + cache read) plus auto-loaded instruction split and derived system/tool share (`prefix-audit/1`) | harness (overwrite) |
 | `.github/workflows/{ci,deploy-uat,uat-health}.yml` | CI gate, CI-triggered artifact deploy, health probe — the self-contained release cycle `ship` drives | **project** (create-if-missing) |
 | `.husky/pre-push` | pre-push battery (harness process gates + project test gates) | **project** (create-if-missing) |
 | `.vercelignore` | keeps worktree symlinks (`node_modules`, `prisma/generated`) out of the remote build | **project** (create-if-missing) |
@@ -245,6 +248,22 @@ failed phase that did not land. The decision core
 (`scripts/qa/run-loop.js`) is pure and unit-tested; `--dry-run` prints the phase
 plan.
 
+## Dual-CLI coexistence (`opencode` + Antigravity `agy`)
+
+Since `v0.7.0`, harness-managed repositories support **OpenCode CLI** and **Antigravity CLI (`agy` + Gemini AI Pro)** side by side, sharing the same worktrees, `.serve/sessions/` leases, `serve.js` ownership, checkpoints, and board:
+
+- **Global setup (`agent-harness install-global`)**: when `agy` is on `PATH`, `install-global` links the machine-global freshness plugin (`contrib/agy-global/agent-harness-freshness/` → `~/.gemini/config/plugins/agent-harness-freshness`, automatically running `agent-harness update` commit+push on stale `main` and fast-forwarding clean worktrees across every repo just like OpenCode's `harness-freshness.ts`) and non-destructively merges managed harness allow rules, credential/system denies (mirroring `opencode.json`), a default `"model": "gemini-pro-orchestrator-neon"` (only when unset), and a stacked `statusLine` harness version badge (`contrib/agy-global/statusline.js`, `stack_with_default: true`, never clobbering an existing custom `statusLine`) into `~/.gemini/antigravity-cli/settings.json` with a `.bak` backup. Use `--agy-model <id|alias>` to override, `--no-agy` or `--no-agy-statusline` to opt out, and `agent-harness doctor` to audit readiness.
+- **Native plugin & skill bridge**: `init`/`update` deploys `.agents/skills.json` (surfacing `.opencode/skills/*` alongside `.agents/skills/*` without altering `test:dispatch` parity) and `.agents/plugins/agent-harness/` (`plugin.json`, `hooks.json`, `hooks/agy-guard.js` enforcing leases, branch-switch, main-checkout edits, WSL2 capacity, oversized `.agents/**` pre-reads, shell hygiene, `guard-events.jsonl`, session-start housekeeping, and `Stop` fallback checkpoints, plus plugin-scoped `rules/AGENTS.md` — 0 bytes billed to OpenCode).
+- **Per-worktree launch, autonomous runner & model aliases**: launch an isolated worktree directly into `agy` with `node scripts/backlog.js worktree <id> --open --agent agy [--model <id|alias>]` (or `HARNESS_AGENT=agy` / `HARNESS_AGY_MODEL`), or run multi-phase loops with `agent-harness run --agent agy [--model <id|alias>]`:
+  - `default` / `orchestrator` → `gemini-pro-orchestrator-neon`
+  - `fast` / `coder` → `gemini-4-hydrogen-high`
+  - `neon` → `gemini-4-neon-high`
+  - `architect` / `pro` → `gemini-pro-orchestrator`
+  - `carbon` → `gemini-4-carbon-high`
+  - `xhigh` → `gemini-4-neon-xhigh`
+  - `flash` → `gemini-3.8-flash-high`
+  - Any raw model ID (e.g. `claude-opus-5-5-high`) is passed verbatim.
+
 ## Model routing & enforcement
 
 - Concrete models are set in `.opencode/agents/<name>.md` (`model:
@@ -357,6 +376,13 @@ so agents see complete descriptions.
   follow the session into the worktree, and `archive` clears the pointer. `backlog archive
   <id>` removes the shipped feature's worktree + merged branch, so a session cleans up
   after itself on close.
+- **Native OpenCode worktrees share the same container**: the managed `opencode.json`
+  sets `worktree.directory` to `../.worktrees/<repo>`, so a checkout created from the
+  TUI or `opencode run --worktree` lands beside the harness's own instead of under
+  OpenCode's data directory (which the managed edit policy denies). Feature isolation
+  still goes through `backlog worktree`: a native checkout is detached and carries no
+  branch, board row, bootstrap, or cleanup. See ADR 0002
+  (`docs/adr/0002-worktree-strategy.md`).
 - **One project board, never a worktree copy**: board reads and writes are project-scoped.
   A `backlog_*`/`backlog` command run inside a linked feature worktree resolves to the
   shared board service, or — in legacy file mode — to the MAIN checkout's board, so a row
@@ -403,6 +429,15 @@ so agents see complete descriptions.
 
 ### Permission model & limits
 
+- **Managed policies are the hard-deny layer.** The generated top-level
+  `policies` in [`templates/opencode.json`](templates/opencode.json) deny
+  credential-sensitive paths, self-modification of the OpenCode config/store,
+  and MCP availability by default. Unlike `permissions`, policies cannot be
+  widened by project permissions, agent rules, or saved approvals. Opt in to a
+  configured MCP server by appending, for example,
+  `{ "action": "mcp.use", "resource": "pg", "effect": "allow" }`. See
+  [`bin/agent-harness.js`](bin/agent-harness.js) for merge behavior and the
+  managed matrix.
 - **Ordering is last-match-wins, so a project rule can shadow a harness deny.**
   V2 applies `permissions` in order (global → project → agent) and the *last*
   matching rule wins. `init`/`update` append a project's own rules **after** the
@@ -411,12 +446,14 @@ so agents see complete descriptions.
   (denies after the work-root allow), but a hand-added project rule is stronger
   than the baseline — audit project `permissions` whenever a deny must be
   absolute, and treat the project layer as a deliberate escape hatch.
-- **`permissions` gate tool *selection*, not the host.** They are advisory to
+- **Policies and permissions gate tool selection/configured MCP availability,
+  not the host.** They are advisory to
   the model; a `shell` call runs with the host user's full authority regardless
   of the rules (V2's own docs say so). The harness compensates with mechanical
   guards — the capacity envelope, the main-checkout / branch-switch guard,
-  per-feature worktrees, session leases — not a kernel sandbox. Keep secrets off
-  the box, and prefer a container or a dedicated user for untrusted work.
+  per-feature worktrees, session leases — not a kernel sandbox. Shell command
+  strings cannot be bounded by path patterns. Keep secrets off the box, and
+  prefer a container or a dedicated user for untrusted work.
 
 ## QA gates
 
@@ -463,7 +500,8 @@ so agents see complete descriptions.
   (T1/T6/T9) — the measured bug where 22 tests finished in 76 ms but the process
   exited 60.4 s later. Tune with `--max-linger <sec>` / `--ratio <x>`.
 - `npm run test:prefix` — **cache-prefix stability gate**: the always-loaded
-  prefix (root `AGENTS.md`, the rulebook, `00-operating.md`, and the session-start
+   prefix (root `AGENTS.md`, the nested `.agents/AGENTS.md` shim, `00-operating.md`,
+   and the session-start
   memory reads) must carry no per-run content — clock timestamps, machine-specific
   absolute paths, or session ids — because one changing byte breaks prompt-cache
   locality for every later turn. Bare historical dates are fine; `BACKLOG.md`,

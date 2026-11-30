@@ -13,7 +13,7 @@ opencode plugin add opencode-scroll-mode
 `opencode plugin add` 会从 npm 安装并写入全局 `opencode.json(c)` 的 `plugins`。也可以锁定版本：
 
 ```sh
-opencode plugin add opencode-scroll-mode@0.3.3
+opencode plugin add opencode-scroll-mode@0.4.0
 ```
 
 升级 / 移除：
@@ -40,7 +40,7 @@ opencode plugin remove opencode-scroll-mode
 
 ## 功能
 
-- `ctrl+[`（默认，可用 `toggleKey` 配置）在「编辑模式」与「滚动模式」之间切换。
+- `ctrl+s`（默认，可用 `toggleKey` 配置）在「编辑模式」与「滚动模式」之间切换。
   - 编辑模式：输入框保留原生 readline 键位。
   - 滚动模式：导航键位移动 transcript 中的行 / 字符游标；只有游标到达视口边缘时才让宿主滚动，并启用 vim 键位与搜索。
   - 滚动模式会**锁定输入框**：进入时让编辑器失焦、隐藏编辑光标，并全局吞掉按键，避免滚动时误把字符打进 prompt；退出时恢复焦点、光标与输入。当其他组件（命令面板、搜索、选择等对话框）获得焦点时，滚动键位会**整体挂起**，把键盘交给对话框，避免在面板里打字时后台游标乱跳。
@@ -51,7 +51,7 @@ opencode plugin remove opencode-scroll-mode
 
 | 键 | 动作 |
 | --- | --- |
-| `ctrl+[` | 开 / 关滚动模式（默认，可用 `toggleKey` 改） |
+| `ctrl+s` | 开 / 关滚动模式（默认，可用 `toggleKey` 改） |
 | `j` / `k` | 上 / 下移动行游标（到视口边缘时滚动一行） |
 | `h` / `l`、`←` / `→` | 左 / 右移动字符游标 |
 | `w` / `b` / `e` | 下一个词首 / 上一个词首 / 词尾 |
@@ -60,6 +60,7 @@ opencode plugin remove opencode-scroll-mode
 | `ctrl+f` / `ctrl+b` | 下 / 上整页（游标保持屏幕行） |
 | `gg` / `G` | 跳到首条 / 末条消息 |
 | `[` / `]` | 上 / 下一条用户消息 |
+| `enter` | 展开 / 收起光标所在行的工具详情（工具调用块、参数、输出） |
 | `/` / `?` | 打开搜索（正 / 反向） |
 | `n` / `N` | 下 / 上一个匹配 |
 | `v` / `V` | 从当前游标位置进入 charwise / linewise visual 选区 |
@@ -87,6 +88,17 @@ opencode plugin remove opencode-scroll-mode
 | `esc` / `q` | 取消选区，留在滚动模式 |
 
 普通状态下 `y` 复制游标所在行，`Y` 按屏幕顺序复制当前视口内所有可复制行（代码块、软换行行都包含在内）——这就是「逐行取得显示内容」的入口。
+
+### 展开 / 收起光标所在行
+
+`enter` 会「点击」光标所在行对应的可展开块：宿主把每个工具调用（Read / Grep / Edit / Bash …）画成一行的头部，展开后显示参数与输出，但没有公开的命令可以切换它，所以插件直接向上找到该行最近的鼠标点击处理器并模拟一次左键抬起。效果与鼠标点那行完全一致：按一次展开，再按一次收起。
+
+- 光标在**工具标题行**或其**展开后的参数 / 输出行**上都有效，因为处理挂在整块容器上。
+- 活动分组（`+ 1 command, 1 thought` 这类折叠行）同样可以展开 / 收起。
+- 不会冒泡到 transcript 之外，所以不会误触侧栏、状态栏等其他 UI。
+- 用户消息行会被跳过（鼠标点它是「消息操作菜单」，不是展开），此时 toast 提示而不是弹出菜单。
+- 模拟点击前会先清掉插件自己的行高亮（宿主把「已有选区」当成拖拽结束，会忽略这次点击），点击后立即按新布局恢复高亮。
+- 该行没有可展开内容时会 toast 提示，不会静默失败。
 
 ### 精确到每一显示行
 
@@ -128,7 +140,7 @@ yank 后写入系统剪贴板：优先 **OSC52**（iTerm2 需在设置里允许�
         "search": true,
         "maxResults": 100,
         "searchScope": "all",
-        "toggleKey": "ctrl+[",
+        "toggleKey": "ctrl+s",
         "highlight": true,
         "cursorColor": "#3d5a80",
         "selectionColor": "#2f5d9e",
@@ -145,16 +157,15 @@ yank 后写入系统剪贴板：优先 **OSC52**（iTerm2 需在设置里允许�
 | `search` | boolean | `true` | 是否启用消息搜索 |
 | `maxResults` | number | `100` | 搜索结果上限 |
 | `searchScope` | `"all"` \| `"user"` | `"all"` | 搜索范围 |
-| `toggleKey` | string | `"ctrl+["` | 切换滚动模式的按键（格式同 `bind`，如 `"ctrl+q"`、`"f9"`、`"ctrl+\\"`） |
+| `toggleKey` | string | `"ctrl+s"` | 切换滚动模式的按键（格式同 `bind`，如 `"ctrl+q"`、`"f9"`、`"ctrl+\\"`） |
 | `highlight` | boolean | `true` | 行光标 / 选区高亮 |
 | `cursorColor` | string | `"#3d5a80"` | 行光标背景色 |
 | `selectionColor` | string | `"#2f5d9e"` | visual 选区背景色 |
 | `barColor` | string | `"#7aa2f7"` | 字符游标竖线颜色 |
 
 > 关于切换键的选择：
-> - 原默认 `ctrl+q` 在很多终端里是 **XON 流控键**（`ctrl+s` 是 XOFF），即使没有插件冲突也可能被终端吞掉，所以不再用它。
+> - `ctrl+s` 在很多终端里是 **XOFF 流控键**（`ctrl+q` 是 XON），可能被终端吞掉导致无法触发。如果遇到这种情况，可改用 `"toggleKey": "f9"` 或其他不冲突的按键。
 > - `ctrl+[` 在多数终端里和 `Esc` 发送同一个字节（`0x1b`）：只有终端开启 **kitty keyboard 协议**（kitty / WezTerm / Ghostty / 新版 iTerm2）时才能被识别成独立的 `Ctrl+[`；跑在 Neovim `:terminal` / sidekick.nvim 里时它就是纯 `Esc`，不会触发切换。
-> - 如果在你的环境里 `ctrl+[` 没反应，改用 `"toggleKey": "f9"`（nvim / 终端都不拦截）最稳。
 
 ## 结构
 

@@ -153,7 +153,8 @@ npx claude-smart install --host claude-code,codex --backend managed \
 Existing `--host codex` and `--host opencode` commands still work. Without a terminal,
 saved backend/provider settings are reused; a fresh install requires `--backend`.
 Use `--yes` to skip interactive questions when all required settings are supplied
-or saved. For multiple local agents, specify `--provider` unless one is already saved.
+or saved. For local mode, specify `--provider` unless a learning selection is already saved
+and confirmed; the coding integration never selects the learning provider.
 Use `--read-only` to retrieve memories without publishing interactions, or `--learn`
 to resume learning. The interactive guide offers both modes for either backend.
 
@@ -234,6 +235,8 @@ shared-service refresh.
 Run `/reload-plugins` in your existing Claude Code session, or use the update in your next session.
 Start a new Codex session to load the update; you can finish your existing session first. If hook trust needs review, use `/hooks`.
 Then restart OpenCode in your project so it loads the plugin. The installer writes a loader into the selected scope's `plugins` directory — the project's `.opencode/plugins/` for a project install — and both OpenCode lines load the plugin from there: OpenCode 1.x auto-loads the plugins directory, and OpenCode V2 rejects the old `file://` config-entry shape. The installer removes legacy registry entries for `claude-smart` and entries that point to its account-managed package. Custom file references are preserved. `--global` installs for all OpenCode projects on this machine instead, writing the loader under your user config directory. Scope files must be regular local files in directories without filesystem redirects. On POSIX, loader creation and removal need a protected directory on the project's volume. The installer uses the account directory when it shares that volume, or an owned directory whose ancestors protect it from unrelated writers. If the loader or config changes during installation, resolve the conflict and rerun setup.
+
+OpenCode loader registration and native learning are configured independently. When local learning uses OpenCode, setup verifies the executable and adopts a saved `CLAUDE_SMART_OPENCODE_PATH` into `CLAUDE_SMART_CLI_PATH`. If you export the older setting in your shell, move the intended executable to `CLAUDE_SMART_CLI_PATH` and remove the older export before setup. For a custom wrapper that does not support OpenCode’s help command, save the old assignment in `~/.claude-smart/.env` and remove the shell export before setup so the installer can preserve the wrapper’s existing transport. Use an absolute path for a custom executable. If you enabled the offline tuner with native OpenCode, finish its active work before changing launchers because it binds resumable attempts to the exact executable.
 
 Install and update use the same tracked service lifecycle for every coding agent.
 Validation of the platform, settings, and OpenCode loader/config happens before
@@ -409,6 +412,15 @@ equivalent action.
 
 ## Configuration
 
+The bundled SDK uses one canonical HTTP quota policy. If you set inherited
+`RATELIMIT_HEADER_*`, `RATELIMIT_HEADERS_ENABLED`, or
+`RATELIMIT_IN_MEMORY_FALLBACK_ENABLED` assignments, remove them **including blank
+assignments** before upgrading. Select fallback through
+`RATELIMIT_IN_MEMORY_FALLBACK` (unset, `inherit`, or custom rules). Quota rejection
+uses standard `Retry-After`; optional successful-response quota metadata is
+retired. See the [SDK quota upgrade guide](https://github.com/ReflexioAI/reflexio/blob/main/developer.md#http-quota-ownership).
+
+
 Advanced users can tune claude-smart via environment variables — see [DEVELOPER.md](./DEVELOPER.md#environment-variables) for the full list.
 
 ### Where data lives
@@ -416,7 +428,7 @@ Advanced users can tune claude-smart via environment variables — see [DEVELOPE
 | Path | What |
 | --- | --- |
 | `~/.reflexio/data/reflexio_claude-smart.db` | SQLite data for fresh local installations, including learned preferences, skills, interactions, and search indexes. Existing installations keep the database path saved in `~/.reflexio/configs/config_claude-smart.json`, which may point to `reflexio.db` or a custom file. |
-| `~/.claude-smart/.env` | claude-smart config read by the hooks, backend, installer, and `npx claude-smart setup` — connection and learning policy (`REFLEXIO_URL` / `REFLEXIO_API_KEY`, `CLAUDE_SMART_LEARNING_PROVIDER` / `CLAUDE_SMART_LEARNING_MODEL`), plus execution overrides. Existing `CLAUDE_SMART_HOST` rows remain legacy fallback; installers no longer default or rewrite them. |
+| `~/.claude-smart/.env` | claude-smart config read by the hooks, backend, installer, and `npx claude-smart setup` — connection and learning policy (`REFLEXIO_URL` / `REFLEXIO_API_KEY`, `REFLEXIO_NATIVE_CLI_MODEL`), plus execution overrides. The hook dispatcher supplies coding-host identity; saved or exported `CLAUDE_SMART_HOST` no longer selects attribution, response format, or learning execution. Confirmed setup converts obsolete selectors and preserves the original file for recovery. |
 | `~/.claude-smart/claude-code/claude-smart/` | Claude Code's stable local copy of the active npm package, registered as the `reflexioai` marketplace. Claude Code runs the plugin in place from its `plugin/` dir. |
 | `.claude/settings.local.json` or `~/.claude/settings.json` | Claude Code hook environment, such as `CLAUDE_SMART_CITATIONS`; use project-local settings for one repo or user settings for all projects. |
 | `~/.codex/config.toml` | Codex plugin state, hook feature flags, and per-hook trust entries after `claude-smart install --host codex`. |
@@ -479,6 +491,11 @@ share a cross-process file lock on Linux, macOS, and native Windows.
 
 ### Short sessions and completion
 
+Backend and dashboard services are shared across coding sessions and hosts.
+Ending a session or disposing an OpenCode integration publishes its remaining
+work without stopping those services. Explicit service stop, restart and
+uninstall continue to own their lifetime.
+
 Automatic session completion keeps Reflexio's usefulness judge enabled. Claude
 Code's SessionEnd publishes an unsaved tail, then sends a completion hint even if
 Stop already saved every message. Acceptance does not mean extraction has finished.
@@ -492,18 +509,12 @@ publications). This fallback is a low-urgency policy, not proof a session ended.
 Normal full-window and stride extraction still runs promptly. A negative judge
 result produces no learning and is recorded as examined.
 
-Optimizer policy is also owned by the Reflexio server. SessionStart no longer
-turns optimization on or rewrites its budgets, adoption permissions or assistant
-backend. Existing server settings are preserved; fresh servers keep their own
-(disabled) optimizer default until explicitly configured. The old
-`CLAUDE_SMART_ENABLE_OPTIMIZER` hook flag is no longer read. Removing or setting
-that flag does not disable an optimizer already enabled on the server; change
-`playbook_optimizer_config` on the server to do that.
-
-The separately installed `claude-smart-optimizer-assistant` helper remains
-available for explicitly configured local optimization. See the
-[backend binding notes](./DEVELOPER.md#optimizer-backend-binding) before assigning
-an executable path, especially when the server is remote.
+The GEPA playbook optimizer and its `claude-smart-optimizer-assistant` helper
+are retired. Current playbook improvements use Reflexio's rule-evidence tuner.
+The server upgrade retires saved GEPA settings automatically and retains the
+original configuration for rollback. Plugin updates do not rewrite server policy.
+Upgrade an independently managed server to its GEPA retirement release before
+updating a separate helper installation.
 
 Extraction cadence is owned by the Reflexio server: configure `window_size` and
 `stride_size` there. Starting a client session preserves those settings. The

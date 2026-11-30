@@ -16,15 +16,23 @@ block appears in the right sidebar:
 
 ```
 OpenRouter
-Session $0.1832 · 3 req
-Last: z-ai/glm-5.3 · $0.0581
+Session total $0.1832 · 3 req
+OpenRouter $0.0000 + BYOK $0.1832
+Last: z-ai/glm-5.3 · total $0.0581
 $70.31 key left (weekly)
 Global: $392.08 left
 ```
 
-- `Session` — real charged cost of this session (cache discounts included)
+- `Session total` — what this session cost, OpenRouter and BYOK together
+  (cache discounts included)
+- `OpenRouter + BYOK` — the two parts of that total. **OpenRouter** is what
+  OpenRouter charged you (`usage.cost`). **BYOK** is what the upstream
+  provider charged on your own key (`usage.cost_details.upstream_inference_cost`),
+  counted only when OpenRouter flags the request as `is_byok`. Requests
+  recorded before BYOK tracking, or without that flag, show as `unknown`
+  instead of being counted as zero.
 - `Last` — the model the Auto Router actually picked for the last request,
-  with what it cost
+  with what it cost in total
 - `key left` — the key's remaining budget and its reset period, from
   [`GET /api/v1/key`](https://openrouter.ai/docs/limits)
   (`limit_remaining`, `limit_reset`)
@@ -34,10 +42,49 @@ Global: $392.08 left
 The block is hidden entirely when the session is not talking to OpenRouter,
 and shows `waiting for first request…` until the first response completes.
 
-**`/openrouter-budget` command** — a dialog with the full picture: every captured request
-(time, kind, routed model, in/out tokens, cost, generation ID), the session
-total, and the wallet block — key label, key budget, account credits, and
-fetch time. Press `r` to refresh the wallet, `Esc` to close.
+**`/openrouter-budget` command** — a dialog with the full picture:
+
+```
+OpenRouter budget                                  esc
+
+Spend
+Session total       $4.0761 · 155 requests
+  OpenRouter        $4.0761
+  BYOK upstream     $0.0000 · 132 unknown
+
+Limits
+Key limit (weekly)  $78.42 left · BYOK counted: no
+Account credits     $114.11 left of $200.00
+
+Requests · 155 · newest first
+Time   Model                     Role            Cost
+── Today ────────────────────────────────────────────
+10:52  claude-haiku-5.5          compaction  $0.0890
+── Yesterday ────────────────────────────────────────
+14:36  google/gemini-4-hydrogen              $0.0131
+14:35  google/gemini-4-hydrogen              $0.0164?
+```
+
+- **Spend** is the session total and its OpenRouter and BYOK parts.
+- **Limits** shows:
+  - the key's budget;
+  - the effective budget (the one that blocks requests first);
+  - account credits;
+  - the key's label and lifetime usage.
+
+  Both budgets say whether BYOK spend counts toward them (`include_byok_in_limit` and
+  `effective_budget.include_byok`, which are separate OpenRouter settings).
+
+- **Requests** lists every captured request, newest first, one line each, with
+  day headings when the list spans several days.
+  - In a wide dialog the columns are time, routed model, kind, OpenRouter cost,
+    BYOK cost, and input and output tokens.
+  - In a narrow one the columns are time, model, kind, and the combined cost,
+    with `?` when the BYOK part is unknown.
+  - The kind is left blank for ordinary requests.
+
+The request list scrolls with ↑↓, PgUp/PgDn, Home/End or the mouse wheel. Press
+`r` to refresh the wallet and `Esc` to close.
 
 ## Install
 
@@ -95,6 +142,9 @@ machine; the plugin collects no telemetry and reports nothing anywhere else.
 
 - The ledger starts when the plugin is first installed; spend from before
   installation is not reconstructed.
+- The BYOK amount is the cost OpenRouter reports for the request, which can
+  differ from what your provider invoices. The session total adds it to
+  OpenRouter's own charge, so treat it as a reported total, not an invoice.
 - Only requests made through this OpenCode instance are counted.
 - Auxiliary requests (title generation, compaction) are counted too, and
   labeled by kind in the `/openrouter-budget` dialog.
