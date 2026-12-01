@@ -55,6 +55,10 @@ snapshot and admin/API routes return 503.
   (`scripts/lib/description-locales.mjs`), `<snapshot>/descriptions/<locale>.json`.
   Short descriptions go several per request, one per line. Every answer is
   cached in `data/translations.json`, so a run only asks for new text.
+  Each language file is rewritten every few seconds during a run and on a
+  cancel (SIGTERM, exit 143); `<snapshot>/descriptions/translatable.json`
+  holds how many descriptions each language can have (skipped and
+  unchanged ones left out), which the admin's coverage is measured against.
   `pnpm translate --online [--only ja,de]` backfills without a crawl; the
   admin runs the same script on the server (`lib/translations/runner.ts`,
   never during a refresh), and on start the server merges the release's

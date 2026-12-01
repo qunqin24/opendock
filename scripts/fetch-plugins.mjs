@@ -36,7 +36,7 @@ import { fetchDownloads } from './lib/downloads.mjs';
 import { classify, ALL_CATEGORIES } from './lib/categories.mjs';
 import { computeScore, healthSignals, credibleStars } from './lib/score.mjs';
 import { BingTranslator } from './lib/translate.mjs';
-import { TranslationCache, translateDescriptions, formatStats } from './lib/descriptions.mjs';
+import { TRANSLATABLE_FILE, TranslationCache, translatableByLocale, translateDescriptions, formatStats } from './lib/descriptions.mjs';
 import { DESCRIPTION_LOCALES } from './lib/description-locales.mjs';
 import { findReadmeVariants, guessLang } from './lib/readme-langs.mjs';
 import { detectCompat, detectSurfaces, recentVersions } from './lib/compat.mjs';
@@ -699,6 +699,7 @@ async function main() {
       cache,
       maxNew: translateMax,
       budgetMs: 10 * 60_000,
+      label: 'zh',
       log,
     });
     for (const p of kept) p.descriptionZh = result.get(p.name) ?? null;
@@ -717,6 +718,7 @@ async function main() {
         target,
         maxNew: translateMax,
         budgetMs: Math.max(0, deadline - Date.now()),
+        label: locale,
         log,
       });
       const map = Object.fromEntries(kept.map((p) => [p.name, r.result.get(p.name)]).filter(([, text]) => text));
@@ -724,6 +726,8 @@ async function main() {
       await cache.save({ force: true });
       log(`  ${locale}: ${Object.keys(map).length} descriptions (${formatStats(r.stats)})`);
     }
+    // What the admin's translation coverage is measured against.
+    await writeFile(path.join(DESCRIPTIONS_DIR, TRANSLATABLE_FILE), JSON.stringify(translatableByLocale(kept, DESCRIPTION_LOCALES, cache)));
   } catch (err) {
     log(`  translation skipped: ${err?.message ?? err}`);
   }
