@@ -15,15 +15,15 @@ Code: [`packages/cli`](../packages/cli). Node 22 or newer, no dependencies.
 1. In the admin, open **Settings → API keys** and create a key. It is shown
    once; it can do everything an admin can, except manage keys, sessions and
    the password. Revoke it there when it is no longer needed.
-2. Run the CLI from a checkout of this repository:
+2. Install the CLI from npm ([`opendock-cli`](https://www.npmjs.com/package/opendock-cli)) and log in:
 
    ```bash
-   node packages/cli/bin/opendock.mjs login --url https://www.opendock.net --key odk_…
-   # or, inside the repo: pnpm opendock login …
+   npm install -g opendock-cli
+   opendock login --url https://www.opendock.net --key odk_…
    ```
 
-   To have `opendock` on the PATH: `npm install -g ./packages/cli` from the
-   repository root.
+   Without installing: `npx opendock-cli …`. From a checkout of this
+   repository: `node packages/cli/bin/opendock.mjs …` (or `pnpm opendock …`).
 
 `login` checks the key and saves the site and key in
 `~/.config/opendock/config.json` (mode 0600). Alternatively set
@@ -111,6 +111,17 @@ unsure of the category), **excluded** (Jev hid it as not a plugin).
 |---|---|
 | `analytics show` | Umami settings |
 | `analytics set [--snippet \| --script-url --website-id] [--domains]` | Set Umami from its tracking code or the fields; empty values turn it off |
+
+### The CLI itself
+
+| Command | What it does |
+|---|---|
+| `version` (or `--version`) | This CLI's version and the latest on npm (`updateAvailable`) |
+| `upgrade [--check]` | Install the latest version with `npm install -g` (`--check`: only report) |
+
+The CLI's version follows the site's: each OpenDock release publishes
+`opendock-cli` with the same number. `opendock updates` is about the site:
+it compares the server's version with the latest OpenDock release.
 
 ### Anything else
 

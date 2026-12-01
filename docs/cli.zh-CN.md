@@ -9,14 +9,14 @@
 ## 准备
 
 1. 在后台打开 **设置 → API 密钥**，生成一个密钥。密钥只显示一次，持有它能做管理员能做的所有事，只有密钥、登录会话和密码管理除外。不再需要时在同一页面撤销。
-2. 在本仓库的目录里运行：
+2. 从 npm 安装 CLI（[`opendock-cli`](https://www.npmjs.com/package/opendock-cli)）并登录：
 
    ```bash
-   node packages/cli/bin/opendock.mjs login --url https://www.opendock.net --key odk_…
-   # 在仓库里也可以：pnpm opendock login …
+   npm install -g opendock-cli
+   opendock login --url https://www.opendock.net --key odk_…
    ```
 
-   想直接用 `opendock` 命令：在仓库根目录执行 `npm install -g ./packages/cli`。
+   不想安装的话可以用 `npx opendock-cli …`；在本仓库目录里也可以运行 `node packages/cli/bin/opendock.mjs …`（或 `pnpm opendock …`）。
 
 `login` 会先验证密钥，再把站点地址和密钥保存到 `~/.config/opendock/config.json`（权限 0600）。也可以设置 `OPENDOCK_URL` 和 `OPENDOCK_API_KEY` 环境变量，或者在每条命令后面加 `--url`、`--key`。优先级：命令行参数 > 环境变量 > 配置文件。
 
@@ -96,6 +96,15 @@ Jev 的三个队列：**plugins**（Jev 判断不了是不是 OpenCode 插件，
 |---|---|
 | `analytics show` | Umami 设置 |
 | `analytics set [--snippet \| --script-url --website-id] [--domains]` | 用跟踪代码或字段设置 Umami；传空值表示关闭 |
+
+### CLI 自身
+
+| 命令 | 作用 |
+|---|---|
+| `version`（或 `--version`） | 当前 CLI 的版本，以及 npm 上的最新版本（`updateAvailable`） |
+| `upgrade [--check]` | 用 `npm install -g` 升级到最新版（`--check`：只检查，不升级） |
+
+CLI 的版本号跟着站点走：OpenDock 每发布一个版本，都会以同样的版本号发布 `opendock-cli`。`opendock updates` 查的是站点：比较服务器上运行的版本和 OpenDock 最新发布的版本。
 
 ### 其他
 

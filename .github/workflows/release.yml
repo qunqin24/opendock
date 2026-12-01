@@ -5,7 +5,8 @@ name: Release
 #      that bumps package.json and CHANGELOG.md.
 #   2. Merging that PR tags vX.Y.Z and creates the GitHub release.
 #   3. The same run publishes the Docker image :X.Y.Z, :X.Y and :latest,
-#      then deploys it (when deploy.yml is configured).
+#      publishes the CLI to npm as opendock-cli@X.Y.Z (cli-publish.yml,
+#      needs NPM_TOKEN) and deploys (when deploy.yml is configured).
 #
 # Tags and PRs created with the default GITHUB_TOKEN do not trigger other
 # workflows, which is why the image build and the deploy are called from
@@ -71,6 +72,18 @@ jobs:
           printf '%s\n\n### Docker image\n\n```\ndocker pull %s:%s\n```\n\nUpgrade a docker compose install with `docker compose pull web && docker compose up -d`.\n' \
             "$body" "$image" "$VERSION" > notes.md
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+
+  cli:
+    name: Publish the CLI to npm
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/cli-publish.yml
+    with:
+      ref: ${{ needs.release-please.outputs.tag }}
+    secrets: inherit
 
   deploy:
     needs: image

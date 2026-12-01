@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+
+const CLI_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
 /** One request to the OpenDock admin API. Throws ApiError for non-2xx answers. */
 export class ApiError extends Error {
   constructor(status, message, body) {
@@ -21,7 +25,7 @@ export async function request({ url, key }, { method = 'GET', path, query, body 
       headers: {
         authorization: `Bearer ${key}`,
         accept: 'application/json',
-        'user-agent': 'opendock-cli',
+        'user-agent': `opendock-cli/${CLI_VERSION}`,
         ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,

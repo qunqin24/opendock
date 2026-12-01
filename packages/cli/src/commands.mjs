@@ -304,6 +304,13 @@ export const COMMANDS = [
       body: o.data !== undefined ? JSON.parse(o.data) : undefined,
     }),
   },
+  { name: 'version', summary: 'This CLI’s version and the latest one on npm', local: 'version' },
+  {
+    name: 'upgrade',
+    summary: 'Update this CLI to the latest version on npm (npm install -g)',
+    options: { check: { kind: 'bool', help: 'Only say whether an update exists' } },
+    local: 'upgrade',
+  },
   { name: 'commands', summary: 'Every command as JSON (for agents)', local: 'commands' },
   { name: 'help', summary: 'Help for all commands or one', local: 'help' },
 ];

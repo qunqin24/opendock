@@ -128,3 +128,47 @@ test('every command is listed for agents and has help', async () => {
   const help = await run(['help', 'jev', 'settings', 'set']);
   assert.match(help.out, /--category-threshold <number>/);
 });
+
+test('version and upgrade check npm; upgrade installs with npm only for an npm install', async () => {
+  const { compareVersions } = await import('../../packages/cli/src/self.mjs');
+  assert.ok(compareVersions('0.10.0', '0.9.9') > 0);
+  assert.ok(compareVersions('1.0.0', '1.0.0-rc.1') > 0);
+  assert.equal(compareVersions('v0.2.0', '0.2.0'), 0);
+
+  const npm = (version) => async (url) => {
+    assert.match(String(url), /registry\.npmjs\.org\/opendock-cli\/latest/);
+    return new Response(JSON.stringify({ version }), { status: 200 });
+  };
+  const capture = () => {
+    let out = '';
+    let err = '';
+    return { o: { write: (s) => (out += s) }, e: { write: (s) => (err += s) }, get out() { return out; }, get err() { return err; } };
+  };
+
+  let c = capture();
+  assert.equal(await main(['version'], { fetchImpl: npm('99.0.0'), out: c.o, err: c.e, installKind: () => 'npm' }), 0);
+  const v = JSON.parse(c.out);
+  assert.equal(v.updateAvailable, true);
+  assert.equal(v.upgrade, 'opendock upgrade');
+
+  const installed = [];
+  c = capture();
+  assert.equal(await main(['upgrade'], { fetchImpl: npm('99.0.0'), out: c.o, err: c.e, installKind: () => 'npm', npmInstall: async (ver) => (installed.push(ver), 0) }), 0);
+  assert.deepEqual(installed, ['99.0.0']);
+  assert.equal(JSON.parse(c.out).to, '99.0.0');
+
+  c = capture();
+  assert.equal(await main(['upgrade'], { fetchImpl: npm('99.0.0'), out: c.o, err: c.e, installKind: () => 'checkout' }), 1);
+  assert.match(JSON.parse(c.err).error, /git pull/);
+
+  c = capture();
+  assert.equal(await main(['upgrade'], { fetchImpl: npm('0.0.1'), out: c.o, err: c.e, installKind: () => 'npm', npmInstall: async () => assert.fail('must not install') }), 0);
+  assert.equal(JSON.parse(c.out).updateAvailable, false);
+});
+
+test('the CLI version follows the site version', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const site = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
+  const cli = JSON.parse(await readFile(new URL('../../packages/cli/package.json', import.meta.url), 'utf8')).version;
+  assert.equal(cli, site);
+});

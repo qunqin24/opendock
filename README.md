@@ -139,8 +139,9 @@ The public pages can report to your [Umami](https://umami.is): paste Umami's tra
 `packages/cli` is a command-line admin for scripts and AI agents: every admin task (plugins and overrides, the review queues, submissions and category requests, Jev, data refresh, the audit log, analytics) as a command with JSON output. Create a key under **Settings → API keys** in the admin, then:
 
 ```bash
-node packages/cli/bin/opendock.mjs login --url https://www.opendock.net --key odk_…
-node packages/cli/bin/opendock.mjs review list plugins --page-size 5
+npm install -g opendock-cli
+opendock login --url https://www.opendock.net --key odk_…
+opendock review list plugins --page-size 5
 ```
 
 See the **[CLI guide](docs/cli.md)**.

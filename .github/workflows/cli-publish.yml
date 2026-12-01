@@ -1,0 +1,75 @@
+name: Publish CLI
+
+# Publishes packages/cli to npm as `opendock-cli`. release.yml calls it for
+# every release (the CLI's version follows the site's, kept in step by
+# release-please); run it by hand to publish the current version from main.
+# Needs the repository secret NPM_TOKEN (an npm granular token that can
+# publish opendock-cli); without it the job is skipped. A version already on
+# npm is skipped too, so re-running is safe.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to publish from (the release tag)
+        required: true
+        type: string
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # npm provenance: links the published package to this workflow run.
+      id-token: write
+    steps:
+      - name: Check for the npm token
+        id: token
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "NPM_TOKEN is not set; skipping." && echo "present=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Skip a version that is already published
+        if: steps.token.outputs.present == 'true'
+        id: version
+        working-directory: packages/cli
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "opendock-cli@$version" version >/dev/null 2>&1; then
+            echo "opendock-cli@$version is already on npm."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test the CLI
+        if: steps.version.outputs.publish == 'true'
+        run: node --test scripts/test/cli.test.mjs
+      - name: Publish
+        if: steps.version.outputs.publish == 'true'
+        working-directory: packages/cli
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public
+      - name: Summary
+        if: steps.version.outputs.publish == 'true'
+        run: echo "Published [opendock-cli@${{ steps.version.outputs.version }}](https://www.npmjs.com/package/opendock-cli/v/${{ steps.version.outputs.version }})" >> "$GITHUB_STEP_SUMMARY"

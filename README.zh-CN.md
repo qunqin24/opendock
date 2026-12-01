@@ -139,8 +139,9 @@ docker compose logs web   # 首次启动会在日志里打印一次管理员密�
 `packages/cli` 是给脚本和 AI Agent 用的命令行管理工具：后台能做的事都有对应命令，包括插件和覆盖设置、复审队列、插件提交和分类申请、Jev、数据刷新、操作记录和统计设置，输出都是 JSON。在后台 **设置 → API 密钥** 生成一个密钥，然后：
 
 ```bash
-node packages/cli/bin/opendock.mjs login --url https://www.opendock.net --key odk_…
-node packages/cli/bin/opendock.mjs review list plugins --page-size 5
+npm install -g opendock-cli
+opendock login --url https://www.opendock.net --key odk_…
+opendock review list plugins --page-size 5
 ```
 
 详见 **[CLI 使用说明](docs/cli.zh-CN.md)**。

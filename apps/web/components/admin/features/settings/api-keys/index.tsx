@@ -136,7 +136,7 @@ function NewKey({ created, origin, onDone }: { created: { key: string; name: str
         </div>
         <p>{t('example')}</p>
         <pre className='w-full rounded-md bg-muted px-3 py-2 font-mono text-xs whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]'>
-          {`opendock login --url ${origin} --key ${created.key}\nopendock overview`}
+          {`npx opendock-cli login --url ${origin} --key ${created.key}\nnpx opendock-cli overview`}
         </pre>
         <Button type='button' variant='secondary' size='sm' onClick={onDone}>
           {t('done')}

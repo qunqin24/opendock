@@ -79,7 +79,10 @@ snapshot and admin/API routes return 503.
   a session or an admin-scope key, which acts as the admin who created it.
   Key, session and password routes call `requireAdmin({ allowKey: false })`.
   Keys are created in `/admin/settings/api-keys` (`lib/api-keys.ts`, table
-  `api_keys`, only the SHA-256 stored). When you add or change an admin
+  `api_keys`, only the SHA-256 stored). It is published to npm as
+  `opendock-cli` with every release (`cli-publish.yml`, needs the
+  `NPM_TOKEN` secret); release-please keeps its version equal to the
+  site's. When you add or change an admin
   route, add or update its command, `scripts/test/cli.test.mjs` and
   `docs/cli.md` (+ `.zh-CN.md`).
 - **Styling** — Tailwind CSS v4 with shadcn/ui tokens. Public site styles in
