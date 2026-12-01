@@ -69,6 +69,14 @@ snapshot and admin/API routes return 503.
   the crawler cache to `cache/`, and an empty directory is filled from the
   committed data on first start (`apps/web/lib/paths.ts`,
   `scripts/lib/paths.mjs`). Without it the repo layout is used.
+- **Pipeline** — `apps/web/lib/pipeline.ts` chains the daily run: refresh
+  → Jev on packages without a current answer → after a pause, Jev again on
+  what failed (half concurrency) → translate missing descriptions. Each
+  Jev run records failures in `jev_failures` (cleared on an answer); a
+  package that failed two runs in a row shows as "review" (`lib/data.ts`)
+  so a person decides. The schedule and "Run now" start the pipeline;
+  `pipelineJev` / `pipelineTranslations` in the refresh settings turn the
+  later steps off.
 - **Data layer** — `apps/web/lib/data.ts` loads the snapshot and applies
   overrides, Jev answers and accepted submissions (`lib/overrides.ts`
   reloads them from the database at most every 15 seconds).

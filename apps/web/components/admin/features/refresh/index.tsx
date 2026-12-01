@@ -213,6 +213,7 @@ function RunCard({ status }: { status: RefreshStatus }) {
           </Alert>
         </CardContent>
       )}
+      {status.pipeline && <PipelineSteps pipeline={status.pipeline} />}
       <CardFooter className='gap-2'>
         {running ? (
           <Button variant='outline' disabled={cancel.isPending || !run?.active} onClick={() => cancel.mutate()}>
@@ -240,6 +241,8 @@ function ScheduleCard({ settings, nextRun }: { settings: RefreshSettings; nextRu
   const [enabled, setEnabled] = useState(settings.enabled)
   const [time, setTime] = useState(`${pad(settings.hourUtc)}:${pad(settings.minuteUtc)}`)
   const [translate, setTranslate] = useState(settings.translate)
+  const [pipelineJev, setPipelineJev] = useState(settings.pipelineJev)
+  const [pipelineTranslations, setPipelineTranslations] = useState(settings.pipelineTranslations)
   const [token, setToken] = useState('')
 
   // The same instant in the browser's time zone, so nobody has to convert UTC in their head.
@@ -255,7 +258,7 @@ function ScheduleCard({ settings, nextRun }: { settings: RefreshSettings; nextRu
   }
   const save = useMutation({
     mutationFn: () =>
-      saveRefreshSettings({ enabled, hourUtc: h, minuteUtc: m, translate, ...(token.trim() ? { githubToken: token.trim() } : {}) }),
+      saveRefreshSettings({ enabled, hourUtc: h, minuteUtc: m, translate, pipelineJev, pipelineTranslations, ...(token.trim() ? { githubToken: token.trim() } : {}) }),
     onSuccess: () => done(t('saved')),
   })
   const removeToken = useMutation({
@@ -296,6 +299,20 @@ function ScheduleCard({ settings, nextRun }: { settings: RefreshSettings; nextRu
             <p className='text-xs text-muted-foreground'>{t('translateHint')}</p>
           </div>
           <Switch id='refresh-translate' checked={translate} onCheckedChange={setTranslate} />
+        </div>
+        <div className='flex items-center justify-between gap-4'>
+          <div>
+            <Label htmlFor='refresh-pipeline-jev'>{t('pipelineJev')}</Label>
+            <p className='text-xs text-muted-foreground'>{t('pipelineJevHint')}</p>
+          </div>
+          <Switch id='refresh-pipeline-jev' checked={pipelineJev} onCheckedChange={setPipelineJev} />
+        </div>
+        <div className='flex items-center justify-between gap-4'>
+          <div>
+            <Label htmlFor='refresh-pipeline-translations'>{t('pipelineTranslations')}</Label>
+            <p className='text-xs text-muted-foreground'>{t('pipelineTranslationsHint')}</p>
+          </div>
+          <Switch id='refresh-pipeline-translations' checked={pipelineTranslations} onCheckedChange={setPipelineTranslations} />
         </div>
         <div className='space-y-2'>
           <Label htmlFor='refresh-token'>{t('token')}</Label>
@@ -426,5 +443,36 @@ function HistoryLogSheet({ runId, onClose }: { runId: string | null; onClose: ()
         </div>
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** The pipeline's steps after a refresh: Jev, its retry round, translations. */
+function PipelineSteps({ pipeline }: { pipeline: NonNullable<RefreshStatus['pipeline']> }) {
+  const t = useTranslations('admin.refresh.pipeline')
+  const tone: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+    running: 'default',
+    done: 'secondary',
+    failed: 'destructive',
+    cancelled: 'outline',
+    skipped: 'outline',
+    pending: 'outline',
+  }
+  return (
+    <CardContent className='pt-0'>
+      <p className='mb-2 text-xs font-medium text-muted-foreground'>{t('title')}</p>
+      <ol className='grid gap-1.5 text-sm'>
+        {pipeline.steps.map((s, i) => (
+          <li key={s.name} className='flex flex-wrap items-center gap-2'>
+            <span className='w-4 text-xs text-muted-foreground tabular-nums'>{i + 1}</span>
+            <span className='min-w-0'>{t(`step.${s.name}`)}</span>
+            <Badge variant={tone[s.status]} className='px-1.5 py-0 text-[10px]'>
+              {s.status === 'running' && <Loader2 className='size-3 animate-spin' />}
+              {t(`status.${s.status}`)}
+            </Badge>
+            {s.detail && <span className='min-w-0 truncate text-xs text-muted-foreground' title={s.detail}>{s.detail}</span>}
+          </li>
+        ))}
+      </ol>
+    </CardContent>
   )
 }

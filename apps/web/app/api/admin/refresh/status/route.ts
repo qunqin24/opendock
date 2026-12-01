@@ -1,5 +1,6 @@
 import { json, requireAdmin } from '@/lib/api';
 import { getMeta } from '@/lib/data';
+import { pipelineStatus } from '@/lib/pipeline';
 import { activeRefreshId, recentRefreshes } from '@/lib/refresh/runner';
 import { loadRefreshSettings, nextScheduledRun, publicRefreshSettings } from '@/lib/refresh/settings';
 
@@ -27,5 +28,6 @@ export async function GET() {
     settings: publicRefreshSettings(settings),
     nextRun: iso(nextScheduledRun(settings)),
     dataGeneratedAt: getMeta().generatedAt,
+    pipeline: pipelineStatus(),
   });
 }

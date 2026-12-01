@@ -231,8 +231,13 @@ export const COMMANDS = [
 
   // ----------------------------------------------------------------- refresh
   { name: 'refresh status', summary: 'The latest data refresh, its log, history and schedule', request: () => ({ path: '/api/admin/refresh/status' }) },
-  { name: 'refresh run', summary: 'Start a data refresh now (about 20 minutes)', request: () => ({ method: 'POST', path: '/api/admin/refresh/run' }) },
-  { name: 'refresh cancel', summary: 'Stop the running refresh; the published data stays', request: () => ({ method: 'DELETE', path: '/api/admin/refresh/run' }) },
+  {
+    name: 'refresh run',
+    summary: 'Run the data pipeline now: refresh (~20 min), Jev with a retry round, missing translations',
+    options: { 'refresh-only': { kind: 'bool', help: 'Stop after the refresh' } },
+    request: (_, o) => ({ method: 'POST', path: '/api/admin/refresh/run', body: o['refresh-only'] ? { refreshOnly: true } : {} }),
+  },
+  { name: 'refresh cancel', summary: 'Stop the pipeline step running now; the published data stays', request: () => ({ method: 'DELETE', path: '/api/admin/refresh/run' }) },
   { name: 'refresh run-log', summary: 'One past refresh with its log', args: ['id'], request: ([id]) => ({ path: `/api/admin/refresh/runs/${id}` }) },
   { name: 'refresh settings show', summary: 'Schedule, translation and GitHub token status', request: () => ({ path: '/api/admin/refresh/settings' }) },
   {
@@ -242,7 +247,9 @@ export const COMMANDS = [
       enabled: { kind: 'tri', help: 'Run every day' },
       hour: { kind: 'int', help: 'UTC hour, 0–23' },
       minute: { kind: 'int', help: 'UTC minute, 0–59' },
-      translate: { kind: 'tri', help: 'Translate new descriptions' },
+      translate: { kind: 'tri', help: 'Translate new descriptions during the crawl (up to 500 per language)' },
+      'auto-jev': { kind: 'tri', help: 'After each refresh, run Jev and retry its failures once' },
+      'auto-translate': { kind: 'tri', help: 'After each refresh, translate every missing description' },
       'github-token': { kind: 'text', help: 'GitHub token, or null to remove the stored one' },
     },
     request: (_, o) => ({
@@ -251,6 +258,7 @@ export const COMMANDS = [
       body: {
         enabled: o.enabled ?? undefined, hourUtc: o.hour, minuteUtc: o.minute,
         translate: o.translate ?? undefined, githubToken: o['github-token'],
+        pipelineJev: o['auto-jev'] ?? undefined, pipelineTranslations: o['auto-translate'] ?? undefined,
       },
     }),
   },

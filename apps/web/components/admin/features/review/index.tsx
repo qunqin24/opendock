@@ -561,6 +561,12 @@ function ReviewRow({
       <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm'>
         <dt className='text-muted-foreground'>{t('pluginP')}</dt>
         <dd className='font-medium tabular-nums'>{pct(item.pluginP)}</dd>
+        {item.jevError && (
+          <>
+            <dt className='text-muted-foreground'>{t('jevFailed')}</dt>
+            <dd className='min-w-0 truncate text-destructive' title={item.jevError}>{item.jevError}</dd>
+          </>
+        )}
         <dt className='text-muted-foreground'>{t('jevCategory')}</dt>
         <dd className='min-w-0'>
           <CategoryChip category={item.jevCategory} />

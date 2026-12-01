@@ -695,7 +695,8 @@
     "currentFits": "现分类合适度",
     "manifest": "插件 SDK",
     "manifestYes": "已声明",
-    "manifestNo": "未声明"
+    "manifestNo": "未声明",
+    "jevFailed": "Jev 两次失败"
   },
   "jevLog": {
     "title": "Jev 记录",
@@ -850,7 +851,11 @@
       "tokenHint": "用于获取星数、活跃度和 README（GitHub GraphQL）。不勾选任何权限的 token 就够用。只保存在服务器上。",
       "save": "保存",
       "saved": "定时设置已保存。",
-      "tokenRemoved": "已删除保存的 token。"
+      "tokenRemoved": "已删除保存的 token。",
+      "pipelineJev": "刷新后运行 Jev",
+      "pipelineJevHint": "给新的包分类，失败的会自动再试一轮；两轮都失败的进入复审。需要 Jev API key。",
+      "pipelineTranslations": "刷新后补齐翻译",
+      "pipelineTranslationsHint": "把所有缺少的描述翻译补齐。"
     },
     "history": {
       "title": "运行记录",
@@ -886,6 +891,23 @@
         "done": "已完成",
         "cancelled": "已停止",
         "failed": "失败"
+      }
+    },
+    "pipeline": {
+      "title": "刷新之后",
+      "step": {
+        "refresh": "数据刷新",
+        "jev": "Jev 分类",
+        "jev-retry": "Jev 重试失败的包",
+        "translations": "描述翻译"
+      },
+      "status": {
+        "pending": "等待中",
+        "running": "进行中",
+        "done": "已完成",
+        "failed": "失败",
+        "skipped": "已跳过",
+        "cancelled": "已停止"
       }
     }
   },

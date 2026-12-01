@@ -1,7 +1,7 @@
-import { getDb, hasDatabase, jevResults, pluginOverrides, pluginSubmissions } from '@opendock/db';
+import { getDb, hasDatabase, jevFailures, jevResults, pluginOverrides, pluginSubmissions } from '@opendock/db';
 import { JEV_PROMPT_VERSION } from '@opendock/core/jev';
-import { eq } from 'drizzle-orm';
-import { setExtras, setJev, setOverrides, type JevAnswerView, type Override, type Plugin } from './data';
+import { eq, gte } from 'drizzle-orm';
+import { setExtras, setJev, setJevFailures, setOverrides, type JevAnswerView, type Override, type Plugin } from './data';
 import { loadJevSettings } from './jev/settings';
 
 const MAX_AGE_MS = 15_000;
@@ -15,12 +15,15 @@ let inflight: Promise<void> | null = null;
  * right away after an admin change (`invalidateOverrides`). Without a
  * database the site simply runs on the snapshot.
  */
+/** Failed Jev runs before a package goes to the review queue. */
+export const JEV_FAILURES_TO_REVIEW = 2;
+
 export async function syncOverrides(): Promise<void> {
   if (!hasDatabase() || Date.now() - loadedAt < MAX_AGE_MS) return;
   inflight ??= (async () => {
     try {
       const db = getDb();
-      const [rows, answers, settings, accepted] = await Promise.all([
+      const [rows, answers, settings, accepted, failures] = await Promise.all([
         db.select().from(pluginOverrides),
         // Answers to an older prompt are ignored until a run asks again.
         db.select().from(jevResults).where(eq(jevResults.promptVersion, JEV_PROMPT_VERSION)),
@@ -30,7 +33,10 @@ export async function syncOverrides(): Promise<void> {
           .select({ record: pluginSubmissions.record, readme: pluginSubmissions.readme })
           .from(pluginSubmissions)
           .where(eq(pluginSubmissions.status, 'accepted')),
+        // Two Jev runs in a row could not answer: a person decides (review queue).
+        db.select().from(jevFailures).where(gte(jevFailures.attempts, JEV_FAILURES_TO_REVIEW)),
       ]);
+      setJevFailures(new Map(failures.map((f) => [f.packageName, f.lastError ?? 'Jev did not answer.'])));
       const extras = accepted.map((a) => a.record as Plugin);
       setExtras(
         extras,

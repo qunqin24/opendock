@@ -42,6 +42,7 @@ export function reviewPage(type: ReviewType, opts: { q?: string; page: number; p
       jevCategory: label(p.jev?.category),
       jevCategoryP: p.jev?.categoryP ?? null,
       pluginP: p.pluginP ?? null,
+      jevError: p.jevError ?? null,
       ...(opts.readme ? { readme: p.hasReadme ? (getReadme(p.slug)?.slice(0, 6000) ?? null) : null } : {}),
     })),
   };

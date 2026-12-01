@@ -296,6 +296,8 @@ export type ReviewItem = PluginRef & {
   jevCategoryP: number | null
   /** Jev's probability that OpenCode loads it as a plugin. */
   pluginP: number | null
+  /** Jev could not answer in two runs in a row; the last error. */
+  jevError?: string | null
 }
 
 export type ReviewResponse = {
@@ -505,6 +507,8 @@ export type RefreshSettings = {
   hourUtc: number
   minuteUtc: number
   translate: boolean
+  pipelineJev: boolean
+  pipelineTranslations: boolean
   hasGithubToken: boolean
   githubTokenSource: 'settings' | 'env' | null
   githubTokenHint: string | null
@@ -537,6 +541,13 @@ export type RefreshStatus = {
   settings: RefreshSettings
   nextRun: string | null
   dataGeneratedAt: string
+  pipeline: {
+    trigger: 'schedule' | 'manual'
+    status: 'running' | 'done' | 'failed' | 'cancelled'
+    startedAt: string
+    finishedAt: string | null
+    steps: { name: 'refresh' | 'jev' | 'jev-retry' | 'translations'; status: 'pending' | 'running' | 'done' | 'failed' | 'skipped' | 'cancelled'; detail: string | null }[]
+  } | null
 }
 
 export type RefreshSettingsInput = {
@@ -544,6 +555,8 @@ export type RefreshSettingsInput = {
   hourUtc?: number
   minuteUtc?: number
   translate?: boolean
+  pipelineJev?: boolean
+  pipelineTranslations?: boolean
   githubToken?: string | null
 }
 

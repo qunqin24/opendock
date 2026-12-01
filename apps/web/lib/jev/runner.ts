@@ -1,4 +1,4 @@
-import { auditLog, getDb, jevResults, jevRuns } from '@opendock/db';
+import { auditLog, getDb, jevFailures, jevResults, jevRuns } from '@opendock/db';
 import {
   JEV_PROMPT_VERSION,
   askJev,
@@ -10,7 +10,7 @@ import {
   type JevThresholds,
   type JevTrace,
 } from '@opendock/core/jev';
-import { desc, eq, sql } from 'drizzle-orm';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { getAnyPlugin, getBasePlugin, getBasePluginsForJev, getCategories, getOverride, getReadme } from '../data';
 import { jevLogRow, pruneJevLog, writeJevLog } from './log';
 import { reloadOverrides } from '../overrides';
@@ -29,17 +29,27 @@ import { loadJevSettings } from './settings';
 
 export type JevScope = 'missing' | 'all';
 
+export type JevRunResult = { status: 'done' | 'failed' | 'cancelled'; failed: string[] };
+
 const HEARTBEAT_MS = 2000;
 const STALE_MS = 30_000;
 const FLUSH_EVERY = 20;
 
-type Active = { id: string; controller: AbortController };
+type Active = { id: string; controller: AbortController; done: Promise<JevRunResult> };
 // Route handlers may load this module more than once; keep one run per process.
 const state = globalThis as typeof globalThis & { __opendockJev?: Active | null };
 
 export const activeRunId = () => state.__opendockJev?.id ?? null;
 
-export async function startJevRun(scope: JevScope, userId: string): Promise<{ id: string } | { error: string; status: number }> {
+/**
+ * `names` limits the run to those packages (the pipeline's second round
+ * retries the first round's failures); `concurrency` overrides the setting.
+ */
+export async function startJevRun(
+  scope: JevScope,
+  userId: string | null,
+  opts: { names?: string[]; concurrency?: number } = {},
+): Promise<{ id: string; done: Promise<JevRunResult> } | { error: string; status: number }> {
   if (state.__opendockJev) return { error: 'A run is already in progress.', status: 409 };
   const settings = await loadJevSettings();
   if (!settings.apiKey) return { error: 'Set a Jev API key first.', status: 400 };
@@ -49,20 +59,21 @@ export async function startJevRun(scope: JevScope, userId: string): Promise<{ id
   const [running] = await db.select({ id: jevRuns.id }).from(jevRuns).where(eq(jevRuns.status, 'running')).limit(1);
   if (running) return { error: 'A run is already in progress.', status: 409 };
 
-  const packages = getBasePluginsForJev();
+  const only = opts.names ? new Set(opts.names) : null;
+  const packages = getBasePluginsForJev().filter((p) => !only || only.has(p.name));
   const [run] = await db
     .insert(jevRuns)
     .values({ scope, model: settings.model, promptVersion: JEV_PROMPT_VERSION, total: packages.length, startedBy: userId })
     .returning({ id: jevRuns.id });
   const controller = new AbortController();
-  state.__opendockJev = { id: run.id, controller };
-  await pruneJevLog().catch(() => {});
-  await db.insert(auditLog).values({ userId, action: 'jev.run.started', target: run.id, detail: { scope, total: packages.length } });
-
-  void execute(run.id, scope, packages, settings, controller).finally(() => {
+  const runSettings = opts.concurrency ? { ...settings, concurrency: opts.concurrency } : settings;
+  const done = execute(run.id, scope, packages, runSettings, controller).finally(() => {
     if (state.__opendockJev?.id === run.id) state.__opendockJev = null;
   });
-  return { id: run.id };
+  state.__opendockJev = { id: run.id, controller, done };
+  await pruneJevLog().catch(() => {});
+  await db.insert(auditLog).values({ userId, action: 'jev.run.started', target: run.id, detail: { scope, total: packages.length, retry: Boolean(only) } });
+  return { id: run.id, done };
 }
 
 export function cancelJevRun(): boolean {
@@ -78,8 +89,10 @@ async function execute(
   packages: ReturnType<typeof getBasePluginsForJev>,
   settings: Awaited<ReturnType<typeof loadJevSettings>>,
   controller: AbortController,
-) {
+): Promise<JevRunResult> {
   const db = getDb();
+  // Packages Jev could not answer this run, with the last error.
+  const failures = new Map<string, { version: string | null; error: string }>();
   const categories = getCategories();
 
   // Answers already stored for the same version, prompt and model count as cached.
@@ -105,6 +118,8 @@ async function execute(
     if (!pending.length) return;
     const batch = pending;
     pending = [];
+    // An answer clears any earlier failure.
+    await db.delete(jevFailures).where(inArray(jevFailures.packageName, batch.map((b) => b.name)));
     const now = new Date();
     await db
       .insert(jevResults)
@@ -170,8 +185,9 @@ async function execute(
           }
           return answer;
         } catch (err) {
-          if (trace && !controller.signal.aborted) {
-            logs.push(jevLogRow({ kind: 'classify', packageName: pkg.name, version: pkg.version, runId, model: settings.model, trace }));
+          if (!controller.signal.aborted) {
+            if (trace) logs.push(jevLogRow({ kind: 'classify', packageName: pkg.name, version: pkg.version, runId, model: settings.model, trace }));
+            failures.set(pkg.name, { version: pkg.version, error: err instanceof Error ? err.message : String(err) });
           }
           throw err;
         }
@@ -201,8 +217,22 @@ async function execute(
     .update(jevRuns)
     .set({ ...progress, status, heartbeatAt: new Date(), finishedAt: new Date() })
     .where(eq(jevRuns.id, runId));
+  // Count each failure once per run; two runs in a row send it to review.
+  if (status !== 'cancelled' && failures.size) {
+    const now = new Date();
+    for (const [name, f] of failures) {
+      await db
+        .insert(jevFailures)
+        .values({ packageName: name, version: f.version, attempts: 1, lastError: f.error.slice(0, 500), failedAt: now })
+        .onConflictDoUpdate({
+          target: jevFailures.packageName,
+          set: { version: f.version, attempts: sql`${jevFailures.attempts} + 1`, lastError: f.error.slice(0, 500), failedAt: now },
+        });
+    }
+  }
   await db.insert(auditLog).values({ action: `jev.run.${status}`, target: runId, detail: progress });
   await reloadOverrides();
+  return { status, failed: [...failures.keys()] };
 }
 
 /**

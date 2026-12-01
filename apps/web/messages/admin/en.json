@@ -695,7 +695,8 @@
     "currentFits": "Current fits",
     "manifest": "Plugin SDK",
     "manifestYes": "declared",
-    "manifestNo": "not declared"
+    "manifestNo": "not declared",
+    "jevFailed": "Jev failed twice"
   },
   "jevLog": {
     "title": "Jev log",
@@ -850,7 +851,11 @@
       "tokenHint": "For stars, activity and READMEs (GitHub GraphQL). A token without any scopes is enough. Stays on the server.",
       "save": "Save",
       "saved": "Schedule saved.",
-      "tokenRemoved": "Saved token removed."
+      "tokenRemoved": "Saved token removed.",
+      "pipelineJev": "Jev after each refresh",
+      "pipelineJevHint": "Classify new packages, then retry what failed once; what fails twice goes to review. Needs a Jev API key.",
+      "pipelineTranslations": "Translate after each refresh",
+      "pipelineTranslationsHint": "Fill in every missing description translation."
     },
     "history": {
       "title": "Recent runs",
@@ -886,6 +891,23 @@
         "done": "Done",
         "cancelled": "Stopped",
         "failed": "Failed"
+      }
+    },
+    "pipeline": {
+      "title": "After the refresh",
+      "step": {
+        "refresh": "Data refresh",
+        "jev": "Jev classification",
+        "jev-retry": "Jev retry for failures",
+        "translations": "Description translations"
+      },
+      "status": {
+        "pending": "Waiting",
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed",
+        "skipped": "Skipped",
+        "cancelled": "Stopped"
       }
     }
   },

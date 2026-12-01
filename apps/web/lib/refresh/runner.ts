@@ -36,7 +36,7 @@ const shared = globalThis as typeof globalThis & { __opendockRefresh?: Active | 
 
 export const activeRefreshId = () => shared.__opendockRefresh?.id ?? null;
 
-export async function startRefresh(trigger: RefreshTrigger, userId: string | null): Promise<{ id: string } | { error: string; status: number }> {
+export async function startRefresh(trigger: RefreshTrigger, userId: string | null): Promise<{ id: string; done: Promise<void> } | { error: string; status: number }> {
   if (shared.__opendockRefresh) return { error: 'A refresh is already running.', status: 409 };
   // Both write the snapshot; the translation job checks the other way round.
   if (translationsRunning()) return { error: 'Wait for the description translation to finish.', status: 409 };
@@ -51,10 +51,10 @@ export async function startRefresh(trigger: RefreshTrigger, userId: string | nul
   const active: Active = { id: run.id, child: null, cancelled: false };
   shared.__opendockRefresh = active;
   await db.insert(auditLog).values({ userId, action: 'refresh.started', target: run.id, detail: { trigger } });
-  void execute(active).finally(() => {
+  const done = execute(active).finally(() => {
     if (shared.__opendockRefresh?.id === run.id) shared.__opendockRefresh = null;
   });
-  return { id: run.id };
+  return { id: run.id, done };
 }
 
 export function cancelRefresh(): boolean {

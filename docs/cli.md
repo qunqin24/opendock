@@ -99,11 +99,11 @@ unsure of the category), **excluded** (Jev hid it as not a plugin).
 
 | Command | What it does |
 |---|---|
-| `refresh status` | The latest run, its log, history and the schedule |
-| `refresh run` / `refresh cancel` | Start a refresh now (about 20 minutes) / stop it; the published data stays until a run succeeds |
+| `refresh status` | The latest run, its log, history, the schedule and the pipeline steps |
+| `refresh run [--refresh-only]` / `refresh cancel` | Run the pipeline now (refresh, about 20 minutes, then Jev with a retry round and the missing translations) / stop the step running; the published data stays until a refresh succeeds |
 | `refresh run-log <id>` | One past run with its log |
 | `refresh settings show` | Schedule, translation, GitHub token status |
-| `refresh settings set [--enabled --hour --minute --translate --github-token]` | Change them (times in UTC) |
+| `refresh settings set [--enabled --hour --minute --translate --auto-jev --auto-translate --github-token]` | Change them (times in UTC); `--auto-jev` / `--auto-translate` turn the pipeline's later steps on or off |
 
 ### Translated descriptions
 
