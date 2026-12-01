@@ -366,6 +366,50 @@
       "generic": "Something went wrong. Try again."
     }
   },
+  "report": {
+    "metaTitle": "Report a data error",
+    "metaDescription": "Tell us when a plugin's downloads, version, description or other data on OpenDock is wrong.",
+    "title": "Report a data error",
+    "lead": "Downloads, stars, version, description or anything else wrong on a plugin's page? Tell us here; a maintainer of OpenDock checks every report.",
+    "url": "Plugin page on OpenDock",
+    "urlPlaceholder": "https://www.opendock.net/plugins/…",
+    "urlHint": "Open the plugin on OpenDock and copy the address.",
+    "field": "What is wrong?",
+    "fields": {
+      "downloads": "Downloads",
+      "stars": "Stars",
+      "version": "Version",
+      "description": "Description",
+      "category": "Category",
+      "author": "Author",
+      "not-plugin": "Not an OpenCode plugin",
+      "other": "Something else"
+    },
+    "categoryTip": "Category changes have their own form, judged right away:",
+    "categoryLink": "Change a category",
+    "details": "What should it be?",
+    "detailsPlaceholder": "What the page shows, what is right, and where you saw it (npm, GitHub …).",
+    "detailsHint": "10 to 2000 characters. A link to the right value helps.",
+    "submit": "Send report",
+    "sending": "Sending…",
+    "privacy": "No account needed. We do not store your address.",
+    "result": {
+      "title": "Thanks, report received",
+      "body": "A maintainer will check the data of {plugin} and correct it.",
+      "viewPlugin": "View plugin",
+      "another": "Report something else"
+    },
+    "errors": {
+      "badUrl": "This is not a plugin page on OpenDock.",
+      "field": "Choose what is wrong.",
+      "detailsLength": "Describe the problem in 10 to 2000 characters.",
+      "pluginLimit": "This plugin got many reports today. Try again tomorrow.",
+      "rateLimited": "Too many reports from your network. Try again in an hour.",
+      "unavailable": "Reports are not available right now. Try again later.",
+      "network": "Could not reach the server. Check your connection.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
   "submit": {
     "metaTitle": "Submit a plugin",
     "metaDescription": "Maintainers can submit their OpenCode plugin to be listed on OpenDock.",
@@ -424,9 +468,11 @@
     "tabsLabel": "What do you want to do?",
     "tabs": {
       "listing": "List a plugin",
-      "category": "Change a category"
+      "category": "Change a category",
+      "report": "Report a data error"
     },
     "notListed": "Plugin not on OpenDock yet?",
-    "notListedLink": "Submit it for listing"
+    "notListedLink": "Submit it for listing",
+    "reportGithub": "Prefer GitHub? Open an issue on"
   }
 }

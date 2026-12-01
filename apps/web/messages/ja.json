@@ -366,6 +366,50 @@
       "generic": "問題が発生しました。もう一度お試しください。"
     }
   },
+  "report": {
+    "metaTitle": "データの誤りを報告",
+    "metaDescription": "OpenDock 上のプラグインのダウンロード数、バージョン、説明などのデータが間違っていたらお知らせください。",
+    "title": "データの誤りを報告",
+    "lead": "プラグインページのダウンロード数、スター、バージョン、説明などが間違っていますか？ここからお知らせください。OpenDock のメンテナーがすべて確認します。",
+    "url": "OpenDock 上のプラグインページ",
+    "urlPlaceholder": "https://www.opendock.net/ja/plugins/…",
+    "urlHint": "OpenDock でプラグインを開き、アドレスバーの URL をコピーしてください。",
+    "field": "何が間違っていますか？",
+    "fields": {
+      "downloads": "ダウンロード数",
+      "stars": "スター",
+      "version": "バージョン",
+      "description": "説明",
+      "category": "カテゴリ",
+      "author": "作者",
+      "not-plugin": "OpenCode プラグインではない",
+      "other": "その他"
+    },
+    "categoryTip": "カテゴリの変更は専用フォームがあり、すぐに判定されます：",
+    "categoryLink": "カテゴリの変更を申請",
+    "details": "正しい内容は？",
+    "detailsPlaceholder": "ページの表示内容、正しい内容、それを確認した場所（npm、GitHub など）。",
+    "detailsHint": "10〜2000 文字。正しい値へのリンクがあると早く対応できます。",
+    "submit": "報告を送信",
+    "sending": "送信中…",
+    "privacy": "アカウント不要です。IP アドレスは保存しません。",
+    "result": {
+      "title": "報告を受け付けました",
+      "body": "メンテナーが {plugin} のデータを確認して修正します。",
+      "viewPlugin": "プラグインを見る",
+      "another": "ほかの報告をする"
+    },
+    "errors": {
+      "badUrl": "OpenDock のプラグインページではありません。",
+      "field": "何が間違っているか選んでください。",
+      "detailsLength": "10〜2000 文字で説明してください。",
+      "pluginLimit": "このプラグインへの報告が今日は多すぎます。明日もう一度お試しください。",
+      "rateLimited": "お使いのネットワークからの報告が多すぎます。1 時間後にお試しください。",
+      "unavailable": "現在、報告を受け付けられません。しばらくしてからお試しください。",
+      "network": "サーバーに接続できません。ネットワークを確認してください。",
+      "generic": "問題が発生しました。もう一度お試しください。"
+    }
+  },
   "submit": {
     "metaTitle": "プラグインを登録",
     "metaDescription": "メンテナーは、自分の OpenCode プラグインを OpenDock に登録して掲載を申請できます。",
@@ -424,9 +468,11 @@
     "tabsLabel": "何をしますか？",
     "tabs": {
       "listing": "プラグインを掲載",
-      "category": "カテゴリを変更"
+      "category": "カテゴリを変更",
+      "report": "データの誤りを報告"
     },
     "notListed": "プラグインがまだ OpenDock にありませんか？",
-    "notListedLink": "掲載を申請する"
+    "notListedLink": "掲載を申請する",
+    "reportGithub": "GitHub を使う場合は、こちらで issue を作成できます："
   }
 }

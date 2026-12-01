@@ -83,6 +83,7 @@ unsure of the category), **excluded** (Jev hid it as not a plugin).
 | `review category <name> <category>` | Settle a plugin's category (keeping the current one also settles it) |
 | `submissions list` / `submissions accept <id> [--category]` / `submissions reject <id>` | Packages maintainers submitted |
 | `requests list` / `requests accept <id>` / `requests reject <id>` | Maintainers' category change requests |
+| `reports list` / `reports resolve <id> [--note]` / `reports dismiss <id> [--note]` | Data error reports from the site; fix the data (`plugins set`, or the next refresh), then resolve |
 
 ### Jev
 

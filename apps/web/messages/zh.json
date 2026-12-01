@@ -366,6 +366,50 @@
       "generic": "出了点问题，请重试。"
     }
   },
+  "report": {
+    "metaTitle": "报告数据错误",
+    "metaDescription": "发现 OpenDock 上某个插件的下载量、版本、描述等数据有误，告诉我们。",
+    "title": "报告数据错误",
+    "lead": "插件页面上的下载量、星标、版本、描述或其他信息不对？在这里告诉我们，OpenDock 的维护者会逐条核对。",
+    "url": "插件在 OpenDock 上的页面地址",
+    "urlPlaceholder": "https://www.opendock.net/zh/plugins/…",
+    "urlHint": "在 OpenDock 上打开这个插件，复制地址栏里的链接。",
+    "field": "哪里不对？",
+    "fields": {
+      "downloads": "下载量",
+      "stars": "星标",
+      "version": "版本",
+      "description": "描述",
+      "category": "分类",
+      "author": "作者",
+      "not-plugin": "不是 OpenCode 插件",
+      "other": "其他"
+    },
+    "categoryTip": "分类修改有单独的表单，提交后会立即判断：",
+    "categoryLink": "申请修改分类",
+    "details": "正确的应该是什么？",
+    "detailsPlaceholder": "页面上显示的是什么、正确的是什么，以及你在哪里看到的（npm、GitHub 等）。",
+    "detailsHint": "10 到 2000 字。附上正确数据的链接会更快处理。",
+    "submit": "提交报告",
+    "sending": "提交中…",
+    "privacy": "无需注册。我们不记录你的 IP。",
+    "result": {
+      "title": "谢谢，已收到报告",
+      "body": "维护者会核对 {plugin} 的数据并更正。",
+      "viewPlugin": "查看插件",
+      "another": "再报告一个"
+    },
+    "errors": {
+      "badUrl": "这不是 OpenDock 上的插件页面。",
+      "field": "请选择哪里不对。",
+      "detailsLength": "请用 10 到 2000 字描述问题。",
+      "pluginLimit": "这个插件今天收到的报告太多了，请明天再试。",
+      "rateLimited": "你所在网络的报告次数过多，请一小时后再试。",
+      "unavailable": "暂时无法提交报告，请稍后再试。",
+      "network": "连接不到服务器，请检查网络。",
+      "generic": "出了点问题，请重试。"
+    }
+  },
   "submit": {
     "metaTitle": "提交插件",
     "metaDescription": "插件作者可以提交自己的 OpenCode 插件，申请收录到 OpenDock。",
@@ -424,9 +468,11 @@
     "tabsLabel": "你想做什么？",
     "tabs": {
       "listing": "收录插件",
-      "category": "修改分类"
+      "category": "修改分类",
+      "report": "报告数据错误"
     },
     "notListed": "插件还没被收录？",
-    "notListedLink": "先提交收录"
+    "notListedLink": "先提交收录",
+    "reportGithub": "想用 GitHub？也可以在这里提 issue："
   }
 }

@@ -17,7 +17,7 @@ import { categoryLabel } from '@/lib/localize';
 import { pluginDescription } from '@/lib/plugin-description';
 import { renderReadme } from '@/lib/readme';
 import { scoreParts } from '@/lib/score';
-import { absoluteUrl, pageMetadata } from '@/lib/seo';
+import { absoluteUrl, localizedPath, pageMetadata } from '@/lib/seo';
 import { syncOverrides } from '@/lib/overrides';
 import { JsonLd } from '@/components/json-ld';
 
@@ -26,7 +26,6 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const REPO = 'https://github.com/qunqin24/opendock';
 const TABS = ['overview', 'scorecard', 'updates'] as const;
 type Tab = (typeof TABS)[number];
 const HEALTH_SEGMENTS: Record<HealthLevel, number> = { ok: 4, warn: 2, danger: 1 };
@@ -116,7 +115,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
     { href: p.npmUrl, label: t('links.npm') },
     p.repoUrl && { href: p.repoUrl, label: t('links.repo') },
     p.homepage && p.homepage !== p.repoUrl && { href: p.homepage, label: t('links.homepage') },
-    { href: `${REPO}/issues/new?template=data-correction.yml`, label: t('links.report') },
+    { href: localizedPath(locale, `/submit?type=report&plugin=${encodeURIComponent(p.slug)}`), label: t('links.report') },
   ].filter((l): l is { href: string; label: string } => Boolean(l));
 
   const details: [string, string][] = [
@@ -370,7 +369,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
               <div className="grid gap-12">
                 <p className="text-[14px] text-[var(--muted)]">
                   {t('scorecardIntro')}{' '}
-                  <a href={`${REPO}/issues/new?template=data-correction.yml`} className="underline underline-offset-4 hover:text-[var(--fg)]">{t('letUsKnow')}</a>
+                  <Link href={`/submit?type=report&plugin=${encodeURIComponent(p.slug)}`} className="underline underline-offset-4 hover:text-[var(--fg)]">{t('letUsKnow')}</Link>
                 </p>
                 <div>
                   <h3 className="text-[22px] font-semibold tracking-[-0.02em]">

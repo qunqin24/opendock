@@ -68,6 +68,7 @@ Jev 的三个队列：**plugins**（Jev 判断不了是不是 OpenCode 插件，
 | `review category <包名> <分类>` | 确定插件的分类（保持原分类也算处理完） |
 | `submissions list` / `submissions accept <id> [--category]` / `submissions reject <id>` | 作者提交的插件 |
 | `requests list` / `requests accept <id>` / `requests reject <id>` | 作者的分类修改申请 |
+| `reports list` / `reports resolve <id> [--note]` / `reports dismiss <id> [--note]` | 站点上提交的数据错误报告；先修正数据（`plugins set`，或等下一次刷新），再标记已处理 |
 
 ### Jev
 

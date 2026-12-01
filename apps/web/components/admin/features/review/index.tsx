@@ -15,6 +15,10 @@ import {
   decideCategoryRequest,
   decideSubmission,
   submissionsQueryKey,
+  reportsQueryKey,
+  reportsQueryOptions,
+  decideReport,
+  type DataReportItem,
   submissionsQueryOptions,
   type SubmissionItem,
   jevStatusQueryKey,
@@ -53,7 +57,7 @@ import { Main } from '@/components/admin/layout/main'
 import { PageHeader } from '@/components/admin/page-header'
 import { QueryError } from '@/components/admin/query-state'
 
-const COMMUNITY_TABS = ['submissions', 'requests'] as const
+const COMMUNITY_TABS = ['submissions', 'requests', 'reports'] as const
 const JEV_TABS = ['plugin', 'category', 'excluded'] as const
 const TABS = [...JEV_TABS, ...COMMUNITY_TABS] as const
 type Tab = (typeof TABS)[number]
@@ -149,7 +153,9 @@ export function Review() {
         </div>
         <p className='text-sm text-muted-foreground'>{t(`hints.${tab}`)}</p>
 
-        {tab === 'requests' ? (
+        {tab === 'reports' ? (
+          <ReportQueue q={q} page={page} onPage={(n) => navigate({ search: (prev) => ({ ...prev, page: n === 1 ? undefined : n }) })} />
+        ) : tab === 'requests' ? (
           <RequestQueue q={q} page={page} onPage={(n) => navigate({ search: (prev) => ({ ...prev, page: n === 1 ? undefined : n }) })} />
         ) : tab === 'submissions' ? (
           <SubmissionQueue q={q} page={page} onPage={(n) => navigate({ search: (prev) => ({ ...prev, page: n === 1 ? undefined : n }) })} />
@@ -624,6 +630,92 @@ function ReviewRow({
             </Button>
           </>
         )}
+      </div>
+    </li>
+  )
+}
+
+function ReportQueue({ q, page, onPage }: { q: string; page: number; onPage: (page: number) => void }) {
+  const t = useTranslations('admin.review')
+  const { data, error, isError, isPending, refetch } = useQuery(reportsQueryOptions(page, PAGE_SIZE, q || undefined))
+  if (isError) return <QueryError error={error} onRetry={() => refetch()} />
+  if (isPending) return <Skeleton className='h-96 w-full' />
+  if (!data.items.length) return <Empty text={t(q ? 'noMatches' : 'empty')} />
+  return (
+    <>
+      <ul className='divide-y rounded-xl border'>
+        {data.items.map((item) => (
+          <ReportRow key={item.id} item={item} />
+        ))}
+      </ul>
+      <Pager page={page} total={data.total} onPage={onPage} />
+    </>
+  )
+}
+
+/** One data error report: what the reader says, what the site shows, and the two outcomes. */
+function ReportRow({ item }: { item: DataReportItem }) {
+  const t = useTranslations('admin.review')
+  const { formatCompact, timeAgo } = useFormat()
+  const queryClient = useQueryClient()
+  const describeError = useDescribeError()
+  const [note, setNote] = useState('')
+  const decide = useMutation({
+    mutationFn: (decision: 'resolved' | 'dismissed') => decideReport(item.id, decision, note.trim() || undefined),
+    onSuccess: (_d, decision) => {
+      toast.success(t(decision === 'resolved' ? 'done.reportResolved' : 'done.reportDismissed'))
+      queryClient.invalidateQueries({ queryKey: reportsQueryKey })
+      queryClient.invalidateQueries({ queryKey: jevStatusQueryKey })
+    },
+    onError: (err) => toast.error(describeError(err)),
+  })
+  const c = item.current
+  return (
+    <li className='grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_16rem_auto] lg:items-start'>
+      <div className='min-w-0 space-y-1.5'>
+        <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+          {item.slug ? (
+            <a href={publicPluginUrl(item.slug)} target='_blank' rel='noreferrer' className='inline-flex min-w-0 items-center gap-1 font-medium hover:underline'>
+              <span className='truncate'>{item.title}</span>
+              <ExternalLink className='size-3 shrink-0 text-muted-foreground' />
+            </a>
+          ) : (
+            <span className='font-medium'>{item.title}</span>
+          )}
+          <span className='truncate font-mono text-xs text-muted-foreground'>{item.packageName}</span>
+          <Badge variant='outline'>{t(`reportField.${item.field}`)}</Badge>
+          <span className='text-xs text-muted-foreground'>{timeAgo(item.createdAt)}</span>
+        </div>
+        <p className='text-sm whitespace-pre-wrap break-words'>{item.details}</p>
+        <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('reportNote')} className='h-8 max-w-md text-xs' />
+      </div>
+      <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs'>
+        {c && (
+          <>
+            <dt className='text-muted-foreground'>{t('reportNow.version')}</dt>
+            <dd className='font-mono'>{c.version ?? '–'}</dd>
+            <dt className='text-muted-foreground'>{t('reportNow.downloads')}</dt>
+            <dd className='tabular-nums'>{formatCompact(c.downloadsMonth)}</dd>
+            <dt className='text-muted-foreground'>{t('reportNow.stars')}</dt>
+            <dd className='tabular-nums'>{formatCompact(c.stars)}</dd>
+            <dt className='text-muted-foreground'>{t('reportNow.owner')}</dt>
+            <dd className='truncate'>{c.owner ?? '–'}</dd>
+            <dt className='text-muted-foreground'>{t('reportNow.links')}</dt>
+            <dd className='flex gap-2'>
+              <a href={c.npmUrl} target='_blank' rel='noreferrer' className='hover:underline'>npm</a>
+              {c.repoUrl && <a href={c.repoUrl} target='_blank' rel='noreferrer' className='hover:underline'>{t('repo')}</a>}
+              <a href={`/admin/plugins?q=${encodeURIComponent(item.packageName)}`} className='hover:underline'>{t('reportEdit')}</a>
+            </dd>
+          </>
+        )}
+      </dl>
+      <div className='flex gap-2 lg:flex-col'>
+        <Button size='sm' disabled={decide.isPending} onClick={() => decide.mutate('resolved')}>
+          <Check /> {t('actions.resolveReport')}
+        </Button>
+        <Button size='sm' variant='outline' disabled={decide.isPending} onClick={() => decide.mutate('dismissed')}>
+          <X /> {t('actions.dismissReport')}
+        </Button>
       </div>
     </li>
   )

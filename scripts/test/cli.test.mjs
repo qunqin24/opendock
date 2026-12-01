@@ -44,6 +44,8 @@ test('commands map to the admin API', async () => {
     [['review', 'category', 'x', 'tools'], 'PUT', '/api/admin/overrides', { name: 'x', category: 'tools' }],
     [['submissions', 'accept', 'id-1', '--category', 'ui'], 'POST', '/api/admin/submissions/id-1', { decision: 'accept', category: 'ui' }],
     [['requests', 'reject', 'id-2'], 'POST', '/api/admin/category-requests/id-2', { decision: 'reject' }],
+    [['reports', 'resolve', 'id-3', '--note', 'fixed the version'], 'POST', '/api/admin/reports/id-3', { decision: 'resolved', note: 'fixed the version' }],
+    [['reports', 'list', '--q', 'dcp'], 'GET', '/api/admin/reports?q=dcp'],
     [['jev', 'run', '--all'], 'POST', '/api/admin/jev/run', { scope: 'all' }],
     [['jev', 'settings', 'set', '--model', 'm', '--category-threshold', '0.5'], 'PUT', '/api/admin/jev/settings', { model: 'm', thresholds: { category: 0.5 } }],
     [['refresh', 'run'], 'POST', '/api/admin/refresh/run', {}],

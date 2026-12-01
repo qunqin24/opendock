@@ -162,6 +162,30 @@ export const jevFailures = pgTable('jev_failures', {
 
 export const appealStatus = pgEnum('appeal_status', ['accepted', 'rejected', 'review', 'error']);
 
+export const reportStatus = pgEnum('report_status', ['open', 'resolved', 'dismissed']);
+
+/**
+ * "This plugin's data is wrong" reports from the public site (they used to
+ * be GitHub issues). A reviewer fixes the data and marks them resolved, or
+ * dismisses them. No IP or contact details are stored.
+ */
+export const dataReports = pgTable(
+  'data_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    packageName: text('package_name').notNull(),
+    /** downloads | stars | version | description | category | author | not-plugin | other */
+    field: text('field').notNull(),
+    details: text('details').notNull(),
+    status: reportStatus('status').notNull().default('open'),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [index('data_reports_status_idx').on(t.status), index('data_reports_package_idx').on(t.packageName)],
+);
+
 /**
  * "This plugin is in the wrong category" reports from the public site.
  * Jev judges each one: clear cases are applied or turned down right away,
