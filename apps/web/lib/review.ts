@@ -2,6 +2,7 @@
  * The review queues as data for /api/admin/jev/review.
  */
 import { countPendingRequests } from './category-requests';
+import { countOpenReports } from './data-reports';
 import { getCategory, getReadme, getReviewCounts, getReviewQueue, type ReviewType } from './data';
 import { countPendingSubmissions } from './submissions';
 
@@ -13,7 +14,7 @@ const label = (id: string | null | undefined) => {
 };
 
 export async function reviewCounts() {
-  return { ...getReviewCounts(), requests: await countPendingRequests(), submissions: await countPendingSubmissions() };
+  return { ...getReviewCounts(), requests: await countPendingRequests(), submissions: await countPendingSubmissions(), reports: await countOpenReports() };
 }
 
 export function reviewPage(type: ReviewType, opts: { q?: string; page: number; pageSize: number; readme?: boolean }) {

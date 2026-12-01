@@ -183,6 +183,27 @@ export const COMMANDS = [
     request: ([id]) => ({ method: 'POST', path: `/api/admin/category-requests/${id}`, body: { decision: 'reject' } }),
   },
 
+  {
+    name: 'reports list',
+    summary: 'Open data error reports from the site, newest first, with what the site shows now',
+    options: { ...q, ...page },
+    request: (_, o) => ({ path: '/api/admin/reports', query: { q: o.q, page: o.page, pageSize: o['page-size'] } }),
+  },
+  {
+    name: 'reports resolve',
+    summary: 'Mark a data report handled (after fixing the data, e.g. with plugins set)',
+    args: ['id'],
+    options: { note: { kind: 'string', help: 'What was done (kept in the audit log)' } },
+    request: ([id], o) => ({ method: 'POST', path: `/api/admin/reports/${id}`, body: { decision: 'resolved', note: o.note } }),
+  },
+  {
+    name: 'reports dismiss',
+    summary: 'Close a data report without a change (the data was right)',
+    args: ['id'],
+    options: { note: { kind: 'string' } },
+    request: ([id], o) => ({ method: 'POST', path: `/api/admin/reports/${id}`, body: { decision: 'dismissed', note: o.note } }),
+  },
+
   // --------------------------------------------------------------------- jev
   { name: 'jev status', summary: 'Jev settings, coverage, queues and the current run', request: () => ({ path: '/api/admin/jev/status' }) },
   {

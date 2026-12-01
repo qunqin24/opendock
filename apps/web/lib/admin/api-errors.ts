@@ -42,6 +42,8 @@ const SERVER_ERRORS: Record<string, ServerKey> = {
   'Wait for the description translation to finish.': 'refreshWaitTranslations',
   'No translation is running.': 'translationsNotRunning',
   'Unknown language.': 'unknownLanguage',
+  'No such report.': 'noSuchReport',
+  'This report was already handled.': 'reportHandled',
   'Give the key a name.': 'apiKeyName',
   'No such key.': 'noSuchApiKey',
   'Unknown scope.': 'apiKeyScope',

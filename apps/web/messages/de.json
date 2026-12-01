@@ -366,6 +366,50 @@
       "generic": "Etwas ist schiefgelaufen. Bitte erneut versuchen."
     }
   },
+  "report": {
+    "metaTitle": "Datenfehler melden",
+    "metaDescription": "Sag uns Bescheid, wenn Downloads, Version, Beschreibung oder andere Daten eines Plugins auf OpenDock falsch sind.",
+    "title": "Datenfehler melden",
+    "lead": "Downloads, Sterne, Version, Beschreibung oder etwas anderes auf einer Plugin-Seite stimmt nicht? Sag es uns hier; ein Maintainer von OpenDock prüft jede Meldung.",
+    "url": "Plugin-Seite auf OpenDock",
+    "urlPlaceholder": "https://www.opendock.net/de/plugins/…",
+    "urlHint": "Öffne das Plugin auf OpenDock und kopiere die Adresse.",
+    "field": "Was ist falsch?",
+    "fields": {
+      "downloads": "Downloads",
+      "stars": "Sterne",
+      "version": "Version",
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "author": "Autor",
+      "not-plugin": "Kein OpenCode-Plugin",
+      "other": "Etwas anderes"
+    },
+    "categoryTip": "Für Kategorie-Änderungen gibt es ein eigenes Formular, das sofort entscheidet:",
+    "categoryLink": "Kategorie ändern",
+    "details": "Was wäre richtig?",
+    "detailsPlaceholder": "Was die Seite zeigt, was richtig ist und wo du es gesehen hast (npm, GitHub …).",
+    "detailsHint": "10 bis 2000 Zeichen. Ein Link zum richtigen Wert hilft.",
+    "submit": "Meldung senden",
+    "sending": "Wird gesendet …",
+    "privacy": "Kein Konto nötig. Wir speichern deine IP-Adresse nicht.",
+    "result": {
+      "title": "Danke, Meldung erhalten",
+      "body": "Ein Maintainer prüft die Daten von {plugin} und korrigiert sie.",
+      "viewPlugin": "Plugin ansehen",
+      "another": "Etwas anderes melden"
+    },
+    "errors": {
+      "badUrl": "Das ist keine Plugin-Seite auf OpenDock.",
+      "field": "Wähle aus, was falsch ist.",
+      "detailsLength": "Beschreibe das Problem in 10 bis 2000 Zeichen.",
+      "pluginLimit": "Zu diesem Plugin gab es heute schon viele Meldungen. Versuch es morgen wieder.",
+      "rateLimited": "Zu viele Meldungen aus deinem Netzwerk. Versuch es in einer Stunde wieder.",
+      "unavailable": "Meldungen sind gerade nicht möglich. Versuch es später wieder.",
+      "network": "Der Server ist nicht erreichbar. Prüfe deine Verbindung.",
+      "generic": "Etwas ist schiefgelaufen. Versuch es noch einmal."
+    }
+  },
   "submit": {
     "metaTitle": "Plugin einreichen",
     "metaDescription": "Maintainer können ihr OpenCode-Plugin einreichen, damit es auf OpenDock aufgeführt wird.",
@@ -424,9 +468,11 @@
     "tabsLabel": "Was möchten Sie tun?",
     "tabs": {
       "listing": "Plugin eintragen",
-      "category": "Kategorie ändern"
+      "category": "Kategorie ändern",
+      "report": "Datenfehler melden"
     },
     "notListed": "Plugin noch nicht auf OpenDock?",
-    "notListedLink": "Zur Aufnahme einreichen"
+    "notListedLink": "Zur Aufnahme einreichen",
+    "reportGithub": "Lieber über GitHub? Dort ein Issue öffnen:"
   }
 }

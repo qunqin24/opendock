@@ -83,6 +83,10 @@ snapshot and admin/API routes return 503.
 - **Jev** — classification runs, the review queues, category requests and
   submissions are in `apps/web/lib/jev/`, `lib/category-requests.ts` and
   `lib/submissions.ts`; every Jev call is logged to `jev_log`.
+- **Data reports** — "this plugin's data is wrong" from `/submit?type=report`
+  (the plugin page's menu and the footer link there) land in `data_reports`
+  (`lib/data-reports.ts`) and wait under Review → Data reports until a
+  reviewer resolves or dismisses them.
 - **Admin CLI** — `packages/cli` (no dependencies, `bin/opendock.mjs`)
   wraps the admin API for scripts and agents; `src/commands.mjs` maps each
   command to a `/api/admin/*` request. It authenticates with an API key

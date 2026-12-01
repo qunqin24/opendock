@@ -366,6 +366,50 @@
       "generic": "문제가 발생했습니다. 다시 시도하세요."
     }
   },
+  "report": {
+    "metaTitle": "데이터 오류 신고",
+    "metaDescription": "OpenDock의 플러그인 다운로드 수, 버전, 설명 등 데이터가 잘못되었다면 알려 주세요.",
+    "title": "데이터 오류 신고",
+    "lead": "플러그인 페이지의 다운로드 수, 스타, 버전, 설명 등이 틀렸나요? 여기에서 알려 주세요. OpenDock 관리자가 모든 신고를 확인합니다.",
+    "url": "OpenDock의 플러그인 페이지",
+    "urlPlaceholder": "https://www.opendock.net/ko/plugins/…",
+    "urlHint": "OpenDock에서 플러그인을 열고 주소창의 링크를 복사하세요.",
+    "field": "무엇이 틀렸나요?",
+    "fields": {
+      "downloads": "다운로드 수",
+      "stars": "스타",
+      "version": "버전",
+      "description": "설명",
+      "category": "카테고리",
+      "author": "작성자",
+      "not-plugin": "OpenCode 플러그인이 아님",
+      "other": "기타"
+    },
+    "categoryTip": "카테고리 변경은 별도 양식이 있으며 바로 판정됩니다:",
+    "categoryLink": "카테고리 변경 요청",
+    "details": "올바른 내용은 무엇인가요?",
+    "detailsPlaceholder": "페이지에 표시된 내용, 올바른 내용, 그리고 확인한 곳(npm, GitHub 등).",
+    "detailsHint": "10~2000자. 올바른 값의 링크가 있으면 더 빨리 처리됩니다.",
+    "submit": "신고 보내기",
+    "sending": "보내는 중…",
+    "privacy": "계정이 필요 없습니다. IP 주소는 저장하지 않습니다.",
+    "result": {
+      "title": "신고가 접수되었습니다",
+      "body": "관리자가 {plugin}의 데이터를 확인하고 수정합니다.",
+      "viewPlugin": "플러그인 보기",
+      "another": "다른 신고하기"
+    },
+    "errors": {
+      "badUrl": "OpenDock의 플러그인 페이지가 아닙니다.",
+      "field": "무엇이 틀렸는지 선택하세요.",
+      "detailsLength": "10~2000자로 문제를 설명하세요.",
+      "pluginLimit": "이 플러그인에 대한 신고가 오늘 너무 많습니다. 내일 다시 시도하세요.",
+      "rateLimited": "현재 네트워크에서 신고가 너무 많습니다. 1시간 후에 다시 시도하세요.",
+      "unavailable": "지금은 신고할 수 없습니다. 잠시 후 다시 시도하세요.",
+      "network": "서버에 연결할 수 없습니다. 네트워크를 확인하세요.",
+      "generic": "문제가 발생했습니다. 다시 시도하세요."
+    }
+  },
   "submit": {
     "metaTitle": "플러그인 제출",
     "metaDescription": "제작자는 OpenCode 플러그인을 제출해 OpenDock에 등록할 수 있습니다.",
@@ -424,9 +468,11 @@
     "tabsLabel": "무엇을 하시겠어요?",
     "tabs": {
       "listing": "플러그인 등록",
-      "category": "카테고리 변경"
+      "category": "카테고리 변경",
+      "report": "데이터 오류 신고"
     },
     "notListed": "OpenDock에 아직 없는 플러그인인가요?",
-    "notListedLink": "등록을 위해 제출하기"
+    "notListedLink": "등록을 위해 제출하기",
+    "reportGithub": "GitHub를 선호한다면 여기에서 이슈를 열 수 있습니다:"
   }
 }

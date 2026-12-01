@@ -103,9 +103,9 @@ export default async function AboutPage({ params }: Props) {
                 <Link href="/submit?type=category" className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
                   {t('categoryCta')} <ArrowRight aria-hidden strokeWidth={STROKE} className="size-4" />
                 </Link>
-                <a href={`${REPO}/issues/new?template=data-correction.yml`} className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
-                  {t('fixCta')} <ArrowUpRight aria-hidden strokeWidth={STROKE} className="size-4" />
-                </a>
+                <Link href="/submit?type=report" className="inline-flex items-center gap-1 font-medium hover:underline hover:underline-offset-4">
+                  {t('fixCta')} <ArrowRight aria-hidden strokeWidth={STROKE} className="size-4" />
+                </Link>
               </div>
             </div>
           </li>

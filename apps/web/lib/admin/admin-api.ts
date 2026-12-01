@@ -240,7 +240,7 @@ export type JevRun = {
 export type ReviewType = 'plugin' | 'category' | 'excluded'
 
 /** Queue sizes, plus category change requests from maintainers waiting for a reviewer. */
-export type ReviewCounts = Record<ReviewType, number> & { requests: number; submissions: number }
+export type ReviewCounts = Record<ReviewType, number> & { requests: number; submissions: number; reports: number }
 
 export type JevStatus = {
   run: JevRun | null
@@ -751,4 +751,43 @@ export function startTranslations(only?: string[]) {
 
 export function cancelTranslations() {
   return api<null>('/api/admin/translations', { method: 'DELETE' })
+}
+
+// ---------------------------------------------------------------- data reports
+
+export type DataReportItem = {
+  id: string
+  packageName: string
+  slug: string | null
+  title: string
+  field: 'downloads' | 'stars' | 'version' | 'description' | 'category' | 'author' | 'not-plugin' | 'other'
+  details: string
+  createdAt: string
+  current: {
+    version: string | null
+    downloadsMonth: number
+    stars: number
+    category: string
+    owner: string | null
+    description: string | null
+    npmUrl: string
+    repoUrl: string | null
+  } | null
+}
+
+export const reportsQueryKey = ['admin', 'reports'] as const
+
+export function reportsQueryOptions(page: number, pageSize: number, q?: string) {
+  return queryOptions({
+    queryKey: [...reportsQueryKey, page, pageSize, q ?? ''],
+    queryFn: () => {
+      const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+      if (q) qs.set('q', q)
+      return api<{ total: number; page: number; pageSize: number; items: DataReportItem[] }>(`/api/admin/reports?${qs}`)
+    },
+  })
+}
+
+export function decideReport(id: string, decision: 'resolved' | 'dismissed', note?: string) {
+  return api<null>(`/api/admin/reports/${id}`, { method: 'POST', body: { decision, note } })
 }

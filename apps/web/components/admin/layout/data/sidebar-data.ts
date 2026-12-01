@@ -18,7 +18,7 @@ export function useSidebarData(): SidebarData {
   const t = useTranslations('admin.nav')
   // The review entry shows how many plugins and requests wait for a decision.
   const { data } = useQuery(jevStatusQueryOptions)
-  const waiting = data ? data.review.plugin + data.review.category + data.review.requests + data.review.submissions : 0
+  const waiting = data ? data.review.plugin + data.review.category + data.review.requests + data.review.submissions + data.review.reports : 0
   return {
     navGroups: [
       {

@@ -366,6 +366,50 @@
       "generic": "發生錯誤。請再試一次。"
     }
   },
+  "report": {
+    "metaTitle": "回報資料錯誤",
+    "metaDescription": "發現 OpenDock 上某個外掛的下載量、版本、描述等資料有誤，告訴我們。",
+    "title": "回報資料錯誤",
+    "lead": "外掛頁面上的下載量、星標、版本、描述或其他資訊不對？在這裡告訴我們，OpenDock 的維護者會逐筆核對。",
+    "url": "外掛在 OpenDock 上的頁面網址",
+    "urlPlaceholder": "https://www.opendock.net/zh-tw/plugins/…",
+    "urlHint": "在 OpenDock 上開啟這個外掛，複製網址列裡的連結。",
+    "field": "哪裡不對？",
+    "fields": {
+      "downloads": "下載量",
+      "stars": "星標",
+      "version": "版本",
+      "description": "描述",
+      "category": "分類",
+      "author": "作者",
+      "not-plugin": "不是 OpenCode 外掛",
+      "other": "其他"
+    },
+    "categoryTip": "分類修改有獨立的表單，送出後會立即判斷：",
+    "categoryLink": "申請修改分類",
+    "details": "正確的應該是什麼？",
+    "detailsPlaceholder": "頁面上顯示的是什麼、正確的是什麼，以及你在哪裡看到的（npm、GitHub 等）。",
+    "detailsHint": "10 到 2000 字。附上正確資料的連結會更快處理。",
+    "submit": "送出回報",
+    "sending": "送出中…",
+    "privacy": "不需註冊。我們不記錄你的 IP。",
+    "result": {
+      "title": "謝謝，已收到回報",
+      "body": "維護者會核對 {plugin} 的資料並更正。",
+      "viewPlugin": "查看外掛",
+      "another": "再回報一個"
+    },
+    "errors": {
+      "badUrl": "這不是 OpenDock 上的外掛頁面。",
+      "field": "請選擇哪裡不對。",
+      "detailsLength": "請用 10 到 2000 字描述問題。",
+      "pluginLimit": "這個外掛今天收到的回報太多了，請明天再試。",
+      "rateLimited": "你所在網路的回報次數過多，請一小時後再試。",
+      "unavailable": "暫時無法送出回報，請稍後再試。",
+      "network": "連不到伺服器，請檢查網路。",
+      "generic": "出了點問題，請重試。"
+    }
+  },
   "submit": {
     "metaTitle": "提交外掛",
     "metaDescription": "維護者可以提交自己的 OpenCode 外掛，申請收錄到 OpenDock。",
@@ -424,9 +468,11 @@
     "tabsLabel": "你想做什麼？",
     "tabs": {
       "listing": "收錄外掛",
-      "category": "變更分類"
+      "category": "變更分類",
+      "report": "回報資料錯誤"
     },
     "notListed": "外掛還沒在 OpenDock 上嗎？",
-    "notListedLink": "提交收錄"
+    "notListedLink": "提交收錄",
+    "reportGithub": "想用 GitHub？也可以在這裡開 issue："
   }
 }

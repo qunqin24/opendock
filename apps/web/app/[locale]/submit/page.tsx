@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CategoryRequestForm } from '@/components/category-request-form';
+import { ReportForm } from '@/components/report-form';
 import { SubmitForm } from '@/components/submit-form';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -15,14 +16,14 @@ import { pageMetadata } from '@/lib/seo';
  * &plugin=<slug> from a plugin page). /category-request redirects here.
  */
 
-type Tab = 'listing' | 'category';
+type Tab = 'listing' | 'category' | 'report';
 type Props = {
   params: Promise<{ locale: Locale }>;
   searchParams: Promise<{ type?: string; plugin?: string }>;
 };
 
-const tabOf = (type: string | undefined): Tab => (type === 'category' ? 'category' : 'listing');
-const NAMESPACE = { listing: 'submit', category: 'categoryRequest' } as const;
+const tabOf = (type: string | undefined): Tab => (type === 'category' || type === 'report' ? type : 'listing');
+const NAMESPACE = { listing: 'submit', category: 'categoryRequest', report: 'report' } as const;
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -40,7 +41,11 @@ export default async function SubmitPage({ params, searchParams }: Props) {
   const t = await getTranslations(NAMESPACE[tab]);
 
   let form: React.ReactNode;
-  if (tab === 'category') {
+  if (tab === 'report') {
+    await syncOverrides();
+    const plugin = slug ? getPlugin(slug.toLowerCase()) : undefined;
+    form = <ReportForm initialSlug={plugin?.slug ?? null} />;
+  } else if (tab === 'category') {
     await syncOverrides();
     // Arriving from a plugin page: start with its URL filled in.
     const plugin = slug ? getPlugin(slug.toLowerCase()) : undefined;
@@ -53,6 +58,7 @@ export default async function SubmitPage({ params, searchParams }: Props) {
   const tabs: { id: Tab; href: string }[] = [
     { id: 'listing', href: '/submit' },
     { id: 'category', href: '/submit?type=category' },
+    { id: 'report', href: '/submit?type=report' },
   ];
 
   return (
@@ -77,20 +83,27 @@ export default async function SubmitPage({ params, searchParams }: Props) {
         <h1 className="text-[clamp(2.2rem,5vw,3.2rem)] leading-[1.05] font-semibold tracking-[-0.045em]">{t('title')}</h1>
         <p className="mt-5 text-lg text-[var(--muted)]">{t('lead')}</p>
       </header>
-      <ol className="mt-8 grid gap-2 text-[15px] text-[var(--muted)]">
-        {(['accepted', 'rejected', 'review'] as const).map((k) => (
-          <li key={k} className="flex gap-2">
-            <span aria-hidden className="text-[var(--faint)]">—</span>
-            {t(`how.${k}`)}
-          </li>
-        ))}
-      </ol>
+      {tab !== 'report' && (
+        <ol className="mt-8 grid gap-2 text-[15px] text-[var(--muted)]">
+          {(['accepted', 'rejected', 'review'] as const).map((k) => (
+            <li key={k} className="flex gap-2">
+              <span aria-hidden className="text-[var(--faint)]">—</span>
+              {(t as unknown as (key: string) => string)(`how.${k}`)}
+            </li>
+          ))}
+        </ol>
+      )}
       {form}
       <p className="mt-12 border-t border-[var(--line)] pt-6 text-[14px] text-[var(--muted)]">
         {tab === 'listing' ? (
           <>
             {t('keywordTip')}{' '}
             <Link href="/about#listing" className="underline underline-offset-4 hover:text-[var(--fg)]">{t('keywordLink')}</Link>
+          </>
+        ) : tab === 'report' ? (
+          <>
+            {hub('reportGithub')}{' '}
+            <a href="https://github.com/qunqin24/opendock/issues/new?template=data-correction.yml" className="underline underline-offset-4 hover:text-[var(--fg)]">GitHub</a>
           </>
         ) : (
           <>

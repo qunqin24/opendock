@@ -236,7 +236,7 @@ export function Dashboard() {
   const { data: refresh } = useQuery(refreshStatusQueryOptions)
   const { data: update } = useQuery(updateStatusQueryOptions)
 
-  const communityWaiting = jev ? jev.review.submissions + jev.review.requests : 0
+  const communityWaiting = jev ? jev.review.submissions + jev.review.requests + jev.review.reports : 0
   const communityHref = jev && jev.review.submissions === 0 && jev.review.requests > 0
     ? '/admin/review?type=requests'
     : '/admin/review?type=submissions'
@@ -291,6 +291,7 @@ export function Dashboard() {
                 ? hub('community.hint', {
                     submissions: formatNumber(jev.review.submissions),
                     requests: formatNumber(jev.review.requests),
+                    reports: formatNumber(jev.review.reports),
                   })
                 : common('loading')
             }

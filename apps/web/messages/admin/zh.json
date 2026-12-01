@@ -103,7 +103,9 @@
       "translationsWaitRefresh": "请等数据刷新结束后再翻译。",
       "refreshWaitTranslations": "请等描述翻译结束后再刷新。",
       "translationsNotRunning": "当前没有在进行的翻译。",
-      "unknownLanguage": "未知的语言。"
+      "unknownLanguage": "未知的语言。",
+      "noSuchReport": "这条报告不存在。",
+      "reportHandled": "这条报告已经处理过了。"
     }
   },
   "nav": {
@@ -170,7 +172,7 @@
       "running": "运行中",
       "community": {
         "title": "社区待办",
-        "hint": "{submissions} 条插件提交 · {requests} 条分类申请"
+        "hint": "{submissions} 条插件提交 · {requests} 条分类申请 · {reports} 条数据报告"
       },
       "jevReview": {
         "title": "Jev 待复审",
@@ -641,14 +643,16 @@
       "category": "分类",
       "excluded": "已隐藏",
       "requests": "分类申请",
-      "submissions": "插件提交"
+      "submissions": "插件提交",
+      "reports": "数据报告"
     },
     "hints": {
       "plugin": "Jev 不确定 OpenCode 会不会把这些包当插件加载。你决定之前，它们仍会在前台显示。",
       "category": "Jev 给这些包的分类概率低于阈值，所以前台暂时用规则分类。",
       "excluded": "Jev 确定这些不是 OpenCode 插件，已从前台隐藏。判断错了的可以恢复。",
       "requests": "插件作者申请把插件移到别的分类，Jev 无法判断。采纳后会改成作者申请的分类。",
-      "submissions": "作者提交了这些包申请收录，Jev 无法确定它们是不是 OpenCode 插件。收录后会标记为插件，每日同步不会再把它们去掉。"
+      "submissions": "作者提交了这些包申请收录，Jev 无法确定它们是不是 OpenCode 插件。收录后会标记为插件，每日同步不会再把它们去掉。",
+      "reports": "读者反馈某个插件的数据有误。修正后（在“插件”里加覆盖设置，或等下一次刷新）标记为已处理；数据本来就没错的就忽略。"
     },
     "search": "搜索名称或描述",
     "empty": "这里没有需要复审的插件。",
@@ -677,7 +681,9 @@
       "confirmExcluded": "确认隐藏",
       "acceptRequest": "采纳",
       "rejectRequest": "驳回",
-      "list": "收录"
+      "list": "收录",
+      "resolveReport": "已处理",
+      "dismissReport": "忽略"
     },
     "done": {
       "plugin": "已确认是插件。",
@@ -687,7 +693,9 @@
       "requestAccepted": "已采纳，分类已修改。",
       "requestRejected": "已驳回申请。",
       "submissionAccepted": "已收录。",
-      "submissionRejected": "已驳回提交。"
+      "submissionRejected": "已驳回提交。",
+      "reportResolved": "已标记为已处理。",
+      "reportDismissed": "已忽略这条报告。"
     },
     "requestMoved": "提交后分类已变",
     "requestError": "未能询问 Jev：{message}",
@@ -696,7 +704,26 @@
     "manifest": "插件 SDK",
     "manifestYes": "已声明",
     "manifestNo": "未声明",
-    "jevFailed": "Jev 两次失败"
+    "jevFailed": "Jev 两次失败",
+    "reportField": {
+      "downloads": "下载量",
+      "stars": "星标",
+      "version": "版本",
+      "description": "描述",
+      "category": "分类",
+      "author": "作者",
+      "not-plugin": "不是插件",
+      "other": "其他"
+    },
+    "reportNote": "备注（可选，会记进操作记录）",
+    "reportNow": {
+      "version": "版本",
+      "downloads": "月下载",
+      "stars": "星标",
+      "owner": "作者",
+      "links": "链接"
+    },
+    "reportEdit": "编辑"
   },
   "jevLog": {
     "title": "Jev 记录",

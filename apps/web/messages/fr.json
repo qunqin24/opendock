@@ -366,6 +366,50 @@
       "generic": "Une erreur s’est produite. Réessayez."
     }
   },
+  "report": {
+    "metaTitle": "Signaler une erreur de données",
+    "metaDescription": "Prévenez-nous si les téléchargements, la version, la description ou d’autres données d’un plugin sur OpenDock sont faux.",
+    "title": "Signaler une erreur de données",
+    "lead": "Téléchargements, étoiles, version, description ou autre information fausse sur la page d’un plugin ? Dites-le ici ; un mainteneur d’OpenDock vérifie chaque signalement.",
+    "url": "Page du plugin sur OpenDock",
+    "urlPlaceholder": "https://www.opendock.net/fr/plugins/…",
+    "urlHint": "Ouvrez le plugin sur OpenDock et copiez l’adresse.",
+    "field": "Qu’est-ce qui est faux ?",
+    "fields": {
+      "downloads": "Téléchargements",
+      "stars": "Étoiles",
+      "version": "Version",
+      "description": "Description",
+      "category": "Catégorie",
+      "author": "Auteur",
+      "not-plugin": "Pas un plugin OpenCode",
+      "other": "Autre chose"
+    },
+    "categoryTip": "Les changements de catégorie ont leur propre formulaire, évalué tout de suite :",
+    "categoryLink": "Changer de catégorie",
+    "details": "Que devrait-il y avoir ?",
+    "detailsPlaceholder": "Ce que la page affiche, la bonne valeur et où vous l’avez vue (npm, GitHub…).",
+    "detailsHint": "De 10 à 2000 caractères. Un lien vers la bonne valeur aide.",
+    "submit": "Envoyer le signalement",
+    "sending": "Envoi…",
+    "privacy": "Aucun compte nécessaire. Nous ne conservons pas votre adresse IP.",
+    "result": {
+      "title": "Merci, signalement reçu",
+      "body": "Un mainteneur va vérifier les données de {plugin} et les corriger.",
+      "viewPlugin": "Voir le plugin",
+      "another": "Signaler autre chose"
+    },
+    "errors": {
+      "badUrl": "Ce n’est pas la page d’un plugin sur OpenDock.",
+      "field": "Choisissez ce qui est faux.",
+      "detailsLength": "Décrivez le problème en 10 à 2000 caractères.",
+      "pluginLimit": "Ce plugin a reçu beaucoup de signalements aujourd’hui. Réessayez demain.",
+      "rateLimited": "Trop de signalements depuis votre réseau. Réessayez dans une heure.",
+      "unavailable": "Les signalements sont indisponibles pour le moment. Réessayez plus tard.",
+      "network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+      "generic": "Une erreur s’est produite. Réessayez."
+    }
+  },
   "submit": {
     "metaTitle": "Soumettre un plugin",
     "metaDescription": "Les mainteneurs peuvent soumettre leur plugin OpenCode pour qu’il soit référencé sur OpenDock.",
@@ -424,9 +468,11 @@
     "tabsLabel": "Que souhaitez-vous faire ?",
     "tabs": {
       "listing": "Référencer un plugin",
-      "category": "Changer une catégorie"
+      "category": "Changer une catégorie",
+      "report": "Signaler une erreur"
     },
     "notListed": "Votre plugin n’est pas encore sur OpenDock ?",
-    "notListedLink": "Soumettez-le pour référencement"
+    "notListedLink": "Soumettez-le pour référencement",
+    "reportGithub": "Vous préférez GitHub ? Ouvrez un ticket sur"
   }
 }

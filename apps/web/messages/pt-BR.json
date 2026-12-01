@@ -366,6 +366,50 @@
       "generic": "Algo deu errado. Tente de novo."
     }
   },
+  "report": {
+    "metaTitle": "Informar um erro nos dados",
+    "metaDescription": "Avise se os downloads, a versão, a descrição ou outros dados de um plugin no OpenDock estiverem errados.",
+    "title": "Informar um erro nos dados",
+    "lead": "Downloads, estrelas, versão, descrição ou outra informação errada na página de um plugin? Conte aqui; um mantenedor do OpenDock confere cada relato.",
+    "url": "Página do plugin no OpenDock",
+    "urlPlaceholder": "https://www.opendock.net/pt-br/plugins/…",
+    "urlHint": "Abra o plugin no OpenDock e copie o endereço.",
+    "field": "O que está errado?",
+    "fields": {
+      "downloads": "Downloads",
+      "stars": "Estrelas",
+      "version": "Versão",
+      "description": "Descrição",
+      "category": "Categoria",
+      "author": "Autor",
+      "not-plugin": "Não é um plugin do OpenCode",
+      "other": "Outra coisa"
+    },
+    "categoryTip": "Mudanças de categoria têm um formulário próprio, avaliado na hora:",
+    "categoryLink": "Mudar a categoria",
+    "details": "O que deveria estar ali?",
+    "detailsPlaceholder": "O que a página mostra, o que é certo e onde você viu (npm, GitHub…).",
+    "detailsHint": "De 10 a 2000 caracteres. Um link para o valor certo ajuda.",
+    "submit": "Enviar relato",
+    "sending": "Enviando…",
+    "privacy": "Não precisa de conta. Não guardamos seu endereço IP.",
+    "result": {
+      "title": "Obrigado, relato recebido",
+      "body": "Um mantenedor vai conferir os dados de {plugin} e corrigir.",
+      "viewPlugin": "Ver o plugin",
+      "another": "Informar outra coisa"
+    },
+    "errors": {
+      "badUrl": "Esta não é a página de um plugin no OpenDock.",
+      "field": "Escolha o que está errado.",
+      "detailsLength": "Descreva o problema em 10 a 2000 caracteres.",
+      "pluginLimit": "Este plugin recebeu muitos relatos hoje. Tente amanhã.",
+      "rateLimited": "Muitos relatos da sua rede. Tente de novo em uma hora.",
+      "unavailable": "Não é possível enviar relatos agora. Tente mais tarde.",
+      "network": "Não foi possível falar com o servidor. Verifique sua conexão.",
+      "generic": "Algo deu errado. Tente de novo."
+    }
+  },
   "submit": {
     "metaTitle": "Enviar um plugin",
     "metaDescription": "Mantenedores podem enviar seu plugin do OpenCode para ser listado no OpenDock.",
@@ -424,9 +468,11 @@
     "tabsLabel": "O que você quer fazer?",
     "tabs": {
       "listing": "Listar um plugin",
-      "category": "Mudar uma categoria"
+      "category": "Mudar uma categoria",
+      "report": "Informar um erro"
     },
     "notListed": "O plugin ainda não está no OpenDock?",
-    "notListedLink": "Envie-o para listagem"
+    "notListedLink": "Envie-o para listagem",
+    "reportGithub": "Prefere o GitHub? Abra uma issue em"
   }
 }

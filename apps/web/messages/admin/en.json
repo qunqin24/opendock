@@ -103,7 +103,9 @@
       "translationsWaitRefresh": "Wait for the data refresh to finish.",
       "refreshWaitTranslations": "Wait for the description translation to finish.",
       "translationsNotRunning": "No translation is running.",
-      "unknownLanguage": "Unknown language."
+      "unknownLanguage": "Unknown language.",
+      "noSuchReport": "No such report.",
+      "reportHandled": "This report was already handled."
     }
   },
   "nav": {
@@ -170,7 +172,7 @@
       "running": "Running",
       "community": {
         "title": "Community queue",
-        "hint": "{submissions} submissions · {requests} category requests"
+        "hint": "{submissions} submissions · {requests} category requests · {reports} data reports"
       },
       "jevReview": {
         "title": "Jev review",
@@ -641,14 +643,16 @@
       "category": "Category",
       "excluded": "Hidden",
       "requests": "Category requests",
-      "submissions": "Submissions"
+      "submissions": "Submissions",
+      "reports": "Data reports"
     },
     "hints": {
       "plugin": "Jev is unsure whether OpenCode loads these as plugins. They stay listed until you decide.",
       "category": "Jev's category for these is below the threshold, so the rule-based category is shown for now.",
       "excluded": "Jev is sure these are not OpenCode plugins, so they are hidden. Restore any it got wrong.",
       "requests": "Maintainers asked to move these plugins to another category, and Jev could not decide. Accepting applies the requested category.",
-      "submissions": "Maintainers submitted these packages for listing, and Jev could not tell whether they are OpenCode plugins. Listing them marks them as plugins, so the daily crawl keeps them."
+      "submissions": "Maintainers submitted these packages for listing, and Jev could not tell whether they are OpenCode plugins. Listing them marks them as plugins, so the daily crawl keeps them.",
+      "reports": "Readers say a plugin's data is wrong. Fix it (an override in Plugins, or wait for the next refresh), then mark the report resolved; dismiss it when the data is right."
     },
     "search": "Search name or description",
     "empty": "Nothing to review here.",
@@ -677,7 +681,9 @@
       "confirmExcluded": "Keep hidden",
       "acceptRequest": "Accept",
       "rejectRequest": "Reject",
-      "list": "List it"
+      "list": "List it",
+      "resolveReport": "Resolved",
+      "dismissReport": "Dismiss"
     },
     "done": {
       "plugin": "Marked as a plugin.",
@@ -687,7 +693,9 @@
       "requestAccepted": "Request accepted, category changed.",
       "requestRejected": "Request rejected.",
       "submissionAccepted": "Listed.",
-      "submissionRejected": "Submission turned down."
+      "submissionRejected": "Submission turned down.",
+      "reportResolved": "Report marked resolved.",
+      "reportDismissed": "Report dismissed."
     },
     "requestMoved": "category changed since",
     "requestError": "Jev was not asked: {message}",
@@ -696,7 +704,26 @@
     "manifest": "Plugin SDK",
     "manifestYes": "declared",
     "manifestNo": "not declared",
-    "jevFailed": "Jev failed twice"
+    "jevFailed": "Jev failed twice",
+    "reportField": {
+      "downloads": "Downloads",
+      "stars": "Stars",
+      "version": "Version",
+      "description": "Description",
+      "category": "Category",
+      "author": "Author",
+      "not-plugin": "Not a plugin",
+      "other": "Other"
+    },
+    "reportNote": "Note (optional, kept in the audit log)",
+    "reportNow": {
+      "version": "Version",
+      "downloads": "Downloads/mo",
+      "stars": "Stars",
+      "owner": "Owner",
+      "links": "Links"
+    },
+    "reportEdit": "Edit"
   },
   "jevLog": {
     "title": "Jev log",

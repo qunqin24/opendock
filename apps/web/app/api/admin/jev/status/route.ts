@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { json, requireAdmin } from '@/lib/api';
 import { getBasePluginsForJev, getReviewCounts } from '@/lib/data';
 import { countPendingRequests } from '@/lib/category-requests';
+import { countOpenReports } from '@/lib/data-reports';
 import { countPendingSubmissions } from '@/lib/submissions';
 import { activeRunId, latestJevRun } from '@/lib/jev/runner';
 import { loadJevSettings, publicJevSettings } from '@/lib/jev/settings';
@@ -13,7 +14,7 @@ export async function GET() {
   const user = await requireAdmin();
   if (user instanceof Response) return user;
   await syncOverrides();
-  const [run, settings, answers, requests, submissions] = await Promise.all([
+  const [run, settings, answers, requests, submissions, reports] = await Promise.all([
     latestJevRun(),
     loadJevSettings(),
     getDb()
@@ -22,6 +23,7 @@ export async function GET() {
       .where(eq(jevResults.promptVersion, JEV_PROMPT_VERSION)),
     countPendingRequests(),
     countPendingSubmissions(),
+    countOpenReports(),
   ]);
   const packages = getBasePluginsForJev();
   const versionOf = new Map(packages.map((p) => [p.name, p.version]));
@@ -53,6 +55,6 @@ export async function GET() {
       : null,
     settings: publicJevSettings(settings),
     coverage: { total: packages.length, current, outdated, missing: packages.length - current - outdated },
-    review: { ...getReviewCounts(), requests, submissions },
+    review: { ...getReviewCounts(), requests, submissions, reports },
   });
 }
