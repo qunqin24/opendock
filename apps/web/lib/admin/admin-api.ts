@@ -707,3 +707,35 @@ export const analyticsQueryOptions = queryOptions({
 export function saveAnalytics(input: Partial<AnalyticsSettings> & { snippet?: string }) {
   return api<AnalyticsSettings>('/api/admin/analytics', { method: 'PUT', body: input })
 }
+
+// ---------------------------------------------------------------- translations
+
+export type TranslationStatus = {
+  run: {
+    status: 'running' | 'done' | 'cancelled' | 'failed'
+    startedAt: string
+    finishedAt: string | null
+    only: string[] | null
+    error: string | null
+    log: string
+    progress: { locale: string; done: number; total: number } | null
+  } | null
+  refreshRunning: boolean
+  coverage: { locale: string; translated: number; total: number }[]
+}
+
+export const translationsQueryKey = ['admin', 'translations'] as const
+
+export const translationsQueryOptions = queryOptions({
+  queryKey: translationsQueryKey,
+  queryFn: () => api<TranslationStatus>('/api/admin/translations'),
+  refetchInterval: (query) => (query.state.data?.run?.status === 'running' ? 2000 : 60_000),
+})
+
+export function startTranslations(only?: string[]) {
+  return api<TranslationStatus>('/api/admin/translations', { method: 'POST', body: only?.length ? { only } : {} })
+}
+
+export function cancelTranslations() {
+  return api<null>('/api/admin/translations', { method: 'DELETE' })
+}

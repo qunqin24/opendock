@@ -105,6 +105,14 @@ unsure of the category), **excluded** (Jev hid it as not a plugin).
 | `refresh settings show` | Schedule, translation, GitHub token status |
 | `refresh settings set [--enabled --hour --minute --translate --github-token]` | Change them (times in UTC) |
 
+### Translated descriptions
+
+| Command | What it does |
+|---|---|
+| `translations status` | How many descriptions each language has, and the current or last run |
+| `translations run [--only ja,de]` | Translate every missing description now (the daily refresh does up to 500 per language) |
+| `translations cancel` | Stop; what was translated so far stays |
+
 ### Analytics
 
 | Command | What it does |

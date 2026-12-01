@@ -98,7 +98,12 @@
       "analyticsId": "The website ID must be the UUID Umami shows.",
       "analyticsDomains": "Domains must be host names separated by commas.",
       "keyNotAllowed": "This needs a signed-in admin, not an API key.",
-      "keyOwnerGone": "The admin who created this key no longer exists."
+      "keyOwnerGone": "The admin who created this key no longer exists.",
+      "translationsRunning": "Translations are already running.",
+      "translationsWaitRefresh": "Wait for the data refresh to finish.",
+      "refreshWaitTranslations": "Wait for the description translation to finish.",
+      "translationsNotRunning": "No translation is running.",
+      "unknownLanguage": "Unknown language."
     }
   },
   "nav": {
@@ -863,6 +868,25 @@
       "all": "All",
       "errors": "Warnings & errors",
       "noMatches": "No warnings or errors matched in this log."
+    },
+    "translations": {
+      "title": "Translated descriptions",
+      "description": "Plugin descriptions in each site language (Bing, best effort). The daily refresh translates up to 500 new ones per language; this fills in everything missing now. Translations are cached and kept.",
+      "start": "Translate missing now",
+      "cancel": "Stop",
+      "started": "Translation started.",
+      "cancelled": "Stopped. What was translated so far is kept.",
+      "missing": "{count} missing in total.",
+      "waitRefresh": "A data refresh is running; translate after it.",
+      "progress": "{language}: {done} / {total}",
+      "startedAt": "Started {when}",
+      "finishedAt": "Finished {when}",
+      "status": {
+        "running": "Running",
+        "done": "Done",
+        "cancelled": "Stopped",
+        "failed": "Failed"
+      }
     }
   },
   "audit": {

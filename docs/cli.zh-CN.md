@@ -90,6 +90,14 @@ Jev 的三个队列：**plugins**（Jev 判断不了是不是 OpenCode 插件，
 | `refresh settings show` | 定时、翻译、GitHub token 状态 |
 | `refresh settings set [--enabled --hour --minute --translate --github-token]` | 修改这些设置（时间是 UTC） |
 
+### 描述翻译
+
+| 命令 | 作用 |
+|---|---|
+| `translations status` | 每种语言已有多少条译文，以及当前或上一次运行的情况 |
+| `translations run [--only ja,de]` | 立即补齐所有缺少的翻译（每日刷新每种语言最多翻 500 条） |
+| `translations cancel` | 停止；已经翻好的会保留 |
+
 ### 统计
 
 | 命令 | 作用 |

@@ -44,6 +44,7 @@ import { Main } from '@/components/admin/layout/main'
 import { PageHeader } from '@/components/admin/page-header'
 import { PasswordInput } from '@/components/admin/password-input'
 import { QueryError } from '@/components/admin/query-state'
+import { TranslationsCard } from './translations-card'
 
 export function DataRefresh() {
   const t = useTranslations('admin.refresh')
@@ -65,6 +66,7 @@ export function DataRefresh() {
               <RunCard status={data} />
               <ScheduleCard settings={data.settings} nextRun={data.nextRun} />
             </div>
+            <TranslationsCard />
             <History runs={data.history} />
           </>
         )}

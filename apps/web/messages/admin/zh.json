@@ -98,7 +98,12 @@
       "analyticsId": "网站 ID 必须是 Umami 显示的那个 UUID。",
       "analyticsDomains": "域名请用逗号分隔，只填主机名。",
       "keyNotAllowed": "这个操作需要登录后台，不能用 API 密钥。",
-      "keyOwnerGone": "创建这个密钥的管理员已不存在。"
+      "keyOwnerGone": "创建这个密钥的管理员已不存在。",
+      "translationsRunning": "翻译已经在进行中。",
+      "translationsWaitRefresh": "请等数据刷新结束后再翻译。",
+      "refreshWaitTranslations": "请等描述翻译结束后再刷新。",
+      "translationsNotRunning": "当前没有在进行的翻译。",
+      "unknownLanguage": "未知的语言。"
     }
   },
   "nav": {
@@ -863,6 +868,25 @@
       "all": "全部",
       "errors": "警告与错误",
       "noMatches": "当前日志中没有匹配到警告或错误。"
+    },
+    "translations": {
+      "title": "描述翻译",
+      "description": "插件描述在各个界面语言下的译文（用 Bing 翻译，尽力而为）。每日刷新时每种语言最多翻译 500 条新描述；这里可以立即补齐所有缺少的翻译。译文会缓存保留。",
+      "start": "立即补齐翻译",
+      "cancel": "停止",
+      "started": "已开始翻译。",
+      "cancelled": "已停止，已经翻好的会保留。",
+      "missing": "共缺 {count} 条。",
+      "waitRefresh": "数据刷新正在运行，结束后再翻译。",
+      "progress": "{language}：{done} / {total}",
+      "startedAt": "{when}开始",
+      "finishedAt": "{when}完成",
+      "status": {
+        "running": "进行中",
+        "done": "已完成",
+        "cancelled": "已停止",
+        "failed": "失败"
+      }
     }
   },
   "audit": {

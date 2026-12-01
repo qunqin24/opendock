@@ -255,6 +255,16 @@ export const COMMANDS = [
     }),
   },
 
+  // ------------------------------------------------------------ translations
+  { name: 'translations status', summary: 'Translated descriptions per language and the current or last run', request: () => ({ path: '/api/admin/translations' }) },
+  {
+    name: 'translations run',
+    summary: 'Translate every missing description now (Bing); the site switches as each language finishes',
+    options: { only: { kind: 'string', help: 'Comma-separated languages, e.g. ja,de (zh, zh-TW, ja, ko, es, fr, de, pt-BR, ru)' } },
+    request: (_, o) => ({ method: 'POST', path: '/api/admin/translations', body: o.only ? { only: o.only.split(',').map((l) => l.trim()).filter(Boolean) } : {} }),
+  },
+  { name: 'translations cancel', summary: 'Stop the translation; what was translated so far stays', request: () => ({ method: 'DELETE', path: '/api/admin/translations' }) },
+
   // ------------------------------------------------------------ audit, analytics
   {
     name: 'audit',
