@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.0](https://github.com/qunqin24/opendock/compare/v0.2.0...v0.3.0) (2026-12-01)
+
+
+### Features
+
+* **cli:** admin CLI for agents; API keys get full admin access, the v1 review API goes ([#40](https://github.com/qunqin24/opendock/issues/40)) ([a3cdd40](https://github.com/qunqin24/opendock/commit/a3cdd40d246412f3babaf6cb56f81556cc5dfe53))
+* **cli:** publish to npm as opendock-cli on every release; version and upgrade commands ([#42](https://github.com/qunqin24/opendock/issues/42)) ([1cec0df](https://github.com/qunqin24/opendock/commit/1cec0df517cd9cbfe2194c7f03c0fb11643088f6))
+
+
+### Bug Fixes
+
+* **admin:** keep the new API key and curl example inside the card ([#39](https://github.com/qunqin24/opendock/issues/39)) ([2ed031d](https://github.com/qunqin24/opendock/commit/2ed031df1f78d89103f4cca8f7fc26d8019ed890))
+* **web:** long labels wrap in the filter sidebar; card stats no longer overlap ([#41](https://github.com/qunqin24/opendock/issues/41)) ([dc0f28d](https://github.com/qunqin24/opendock/commit/dc0f28dc5fd9466e92387c1f5a95523dd28ecdcc))
+
+
+### Build and Deployment
+
+* **deps-dev:** bump @types/node ([#31](https://github.com/qunqin24/opendock/issues/31)) ([6c1adbe](https://github.com/qunqin24/opendock/commit/6c1adbe0d746015a5acdfe8c80e7c9b5442df19f))
+
 ## [0.2.0](https://github.com/qunqin24/opendock/compare/v0.1.0...v0.2.0) (2026-11-30)
 
 
