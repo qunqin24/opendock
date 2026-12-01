@@ -1,3 +1,5 @@
+'use client'
+
 import { ConfigDrawer } from '@/components/admin/config-drawer'
 import { Header } from '@/components/admin/layout/header'
 import { ProfileDropdown } from '@/components/admin/profile-dropdown'
