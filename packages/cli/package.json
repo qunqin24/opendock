@@ -1,11 +1,36 @@
 {
-  "name": "@opendock/cli",
-  "version": "0.1.0",
-  "description": "Command-line admin for OpenDock, made for scripts and AI agents.",
+  "name": "opendock-cli",
+  "version": "0.2.0",
+  "description": "Command-line admin for OpenDock (the OpenCode plugin directory), made for scripts and AI agents.",
+  "keywords": [
+    "opendock",
+    "opencode",
+    "cli",
+    "admin",
+    "agent"
+  ],
+  "homepage": "https://github.com/qunqin24/opendock/blob/main/docs/cli.md",
+  "bugs": "https://github.com/qunqin24/opendock/issues",
   "type": "module",
   "license": "MIT",
-  "bin": { "opendock": "bin/opendock.mjs" },
-  "files": ["bin", "src", "README.md"],
-  "engines": { "node": ">=22.12.0" },
-  "repository": { "type": "git", "url": "https://github.com/qunqin24/opendock.git", "directory": "packages/cli" }
+  "bin": {
+    "opendock": "bin/opendock.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qunqin24/opendock.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
 }

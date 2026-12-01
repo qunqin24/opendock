@@ -5,12 +5,17 @@
  * stderr: {"error": "...", "status": 404}. Exit codes: 0 ok, 1 bad usage,
  * 2 the API refused (4xx), 3 the site could not be reached or failed (5xx).
  */
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { ApiError, request } from './client.mjs';
 import { COMMANDS, findCommand } from './commands.mjs';
 import { configPath, removeConfig, resolveTarget, writeConfig } from './config.mjs';
+import { compareVersions, installKind, latestVersion, npmInstall, PACKAGE } from './self.mjs';
+
+export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 const GLOBAL = {
+  version: { type: 'boolean', short: 'v' },
   url: { type: 'string' },
   key: { type: 'string' },
   pretty: { type: 'boolean' },
@@ -63,7 +68,7 @@ export function parse(argv) {
   const opts = {};
   for (const [name, spec] of Object.entries(specs)) opts[name] = convert(name, spec, values[name]);
   const args = command ? parsed.positionals.slice(command.name.split(' ').length) : parsed.positionals;
-  return { command, args, opts, global: { url: values.url, key: values.key, pretty: values.pretty, help: values.help }, words };
+  return { command, args, opts, global: { url: values.url, key: values.key, pretty: values.pretty, help: values.help, version: values.version }, words };
 }
 
 function checkArgs(command, args) {
@@ -98,7 +103,7 @@ export function helpText(command) {
     'Commands:',
     ...COMMANDS.map((c) => `  ${c.name.padEnd(width)}  ${c.summary}`),
     '',
-    'Global options: --url <site> --key <odk_…> --pretty --help',
+    'Global options: --url <site> --key <odk_…> --pretty --help --version',
     'Details: opendock help <command>, or opendock commands for JSON.',
   ].join('\n');
 }
@@ -112,12 +117,16 @@ export function commandsJson() {
   }));
 }
 
-export async function main(argv, { fetchImpl = globalThis.fetch, env = process.env, out = process.stdout, err = process.stderr } = {}) {
+export async function main(argv, { fetchImpl = globalThis.fetch, env = process.env, out = process.stdout, err = process.stderr, ...deps } = {}) {
   let pretty = false;
   const print = (data) => out.write(JSON.stringify(data, null, pretty ? 2 : 0) + '\n');
   try {
     const { command, args, opts, global, words } = parse(argv);
     pretty = Boolean(global.pretty);
+    if (global.version && !command) {
+      out.write(`${VERSION}\n`);
+      return 0;
+    }
     if (!command || (global.help && command.name !== 'help')) {
       if (!command && words.length && !global.help) throw new UsageError(`unknown command: ${words.join(' ')} (see opendock help)`);
       out.write(helpText(command) + '\n');
@@ -129,6 +138,27 @@ export async function main(argv, { fetchImpl = globalThis.fetch, env = process.e
     }
     if (command.local === 'commands') {
       print(commandsJson());
+      return 0;
+    }
+    if (command.local === 'version' || command.local === 'upgrade') {
+      let latest = null;
+      try {
+        latest = await latestVersion(fetchImpl);
+      } catch (e) {
+        throw new ApiError(0, `Cannot check npm for ${PACKAGE}: ${e?.message ?? e}`);
+      }
+      const updateAvailable = Boolean(latest && compareVersions(latest, VERSION) > 0);
+      const install = (deps.installKind ?? installKind)();
+      if (command.local === 'version' || opts.check || !updateAvailable) {
+        print({ version: VERSION, latest, updateAvailable, install, ...(updateAvailable ? { upgrade: install === 'npm' ? 'opendock upgrade' : 'git pull' } : {}) });
+        return 0;
+      }
+      if (install !== 'npm') {
+        throw new UsageError(`this copy runs from a checkout of the repository; update it with git pull (latest: ${latest})`);
+      }
+      const code = await (deps.npmInstall ?? npmInstall)(latest);
+      if (code !== 0) throw new ApiError(0, `npm install -g ${PACKAGE}@${latest} failed (exit ${code})`);
+      print({ ok: true, from: VERSION, to: latest });
       return 0;
     }
     if (command.local === 'logout') {
