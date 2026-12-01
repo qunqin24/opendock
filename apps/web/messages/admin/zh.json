@@ -96,7 +96,9 @@
       "analyticsUrl": "脚本地址无效。",
       "analyticsHttps": "脚本地址必须使用 https。",
       "analyticsId": "网站 ID 必须是 Umami 显示的那个 UUID。",
-      "analyticsDomains": "域名请用逗号分隔，只填主机名。"
+      "analyticsDomains": "域名请用逗号分隔，只填主机名。",
+      "keyNotAllowed": "这个操作需要登录后台，不能用 API 密钥。",
+      "keyOwnerGone": "创建这个密钥的管理员已不存在。"
     }
   },
   "nav": {
@@ -454,16 +456,16 @@
     },
     "apiKeys": {
       "title": "API 密钥",
-      "description": "外部复审接口用的密钥，给脚本或你自己的 Agent 使用。",
-      "docs": "持有密钥就能读取复审队列，并像你在这里一样做决定。每个决定都会记在你的账号下，并注明用的是哪个密钥。<link>接口说明（OpenAPI）</link>",
+      "description": "OpenDock CLI、脚本或你自己的 Agent 用的密钥。持有它能做管理员能做的所有事，只有密钥、登录会话和密码管理除外。",
+      "docs": "配合 OpenDock CLI 使用，所有操作都记在你的账号下。<link>CLI 使用说明</link>",
       "name": "密钥名称",
       "namePlaceholder": "用在哪里，例如：我的复审 Agent",
       "create": "生成密钥",
       "createdTitle": "已生成密钥“{name}”",
-      "createdHint": "现在就复制保存：它只显示这一次。拿到它的人都能审核插件。",
+      "createdHint": "现在就复制保存：它只显示这一次。拿到它的人可以用你的身份管理 OpenDock。",
       "copy": "复制",
       "copied": "已复制",
-      "example": "试一下：",
+      "example": "在 CLI 里使用：",
       "done": "完成",
       "empty": "还没有密钥。",
       "createdAt": "{when}创建",

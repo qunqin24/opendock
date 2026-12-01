@@ -134,9 +134,16 @@ docker compose logs web   # 首次启动会在日志里打印一次管理员密�
 
 公开页面可以接入你的 [Umami](https://umami.is)：在后台 **设置 → 统计分析** 粘贴 Umami 的跟踪代码（也可以设置 `UMAMI_SCRIPT_URL`、`UMAMI_WEBSITE_ID` 和 `UMAMI_DOMAINS` 环境变量）。后台页面不会被统计。除了页面访问，还会上报 `install-copy`、`language-switch`、`plugin-submit`、`category-request` 这几个事件。
 
-### 复审接口
+### 管理 CLI
 
-可以把复审交给脚本或你自己的 Agent：在后台 **设置 → API 密钥** 生成一个密钥，然后带上 `Authorization: Bearer odk_…` 调用 `/api/v1/review/...`。决定会立即生效，操作记录里会写明是哪个密钥做的。每个接口的用法、示例和给 Agent 的建议见 **[复审接口文档](docs/review-api.zh-CN.md)**；`/api/v1/openapi.json` 是同样内容的 OpenAPI 版本。
+`packages/cli` 是给脚本和 AI Agent 用的命令行管理工具：后台能做的事都有对应命令，包括插件和覆盖设置、复审队列、插件提交和分类申请、Jev、数据刷新、操作记录和统计设置，输出都是 JSON。在后台 **设置 → API 密钥** 生成一个密钥，然后：
+
+```bash
+node packages/cli/bin/opendock.mjs login --url https://www.opendock.net --key odk_…
+node packages/cli/bin/opendock.mjs review list plugins --page-size 5
+```
+
+详见 **[CLI 使用说明](docs/cli.zh-CN.md)**。
 
 ## 已知限制
 

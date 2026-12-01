@@ -1,6 +1,5 @@
 /**
- * The review queues as data, shared by the admin (/api/admin/jev/review)
- * and the external API (/api/v1/review).
+ * The review queues as data for /api/admin/jev/review.
  */
 import { countPendingRequests } from './category-requests';
 import { getCategory, getReadme, getReviewCounts, getReviewQueue, type ReviewType } from './data';

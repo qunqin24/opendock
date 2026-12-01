@@ -21,6 +21,7 @@ RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.spl
 COPY apps/web/package.json apps/web/
 COPY packages/db/package.json packages/db/
 COPY packages/core/package.json packages/core/
+COPY packages/cli/package.json packages/cli/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --store-dir /pnpm/store
 COPY . .
 # The commit shown in /admin/settings/about (there is no .git in the build context).

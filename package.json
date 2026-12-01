@@ -19,6 +19,7 @@
     "data:authors": "node scripts/fetch-authors.mjs",
     "data:dev": "node scripts/fetch-plugins.mjs --limit 120",
     "jev:eval": "node scripts/jev-eval.mjs",
+    "opendock": "node packages/cli/bin/opendock.mjs",
     "translate": "node scripts/translate-plugins.mjs"
   },
   "dependencies": {

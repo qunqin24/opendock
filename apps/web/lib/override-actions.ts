@@ -1,10 +1,8 @@
 /**
  * Curation actions on many plugins at once, shared by the admin
- * (/api/admin/overrides/bulk) and the external API (/api/v1/review).
- * A value equal to the snapshot's own is stored as null ("use the data"),
- * except with `explicit`, which a review decision uses so the plugin leaves
- * the queue even when the reviewer keeps the current category. Override
- * rows left with nothing in them are removed.
+ * (/api/admin/overrides/bulk).
+ * A value equal to the snapshot's own is stored as null ("use the data");
+ * override rows left with nothing in them are removed.
  */
 import { auditLog, getDb, pluginOverrides } from '@opendock/db';
 import { and, inArray, isNull } from 'drizzle-orm';
@@ -30,12 +28,9 @@ export async function applyBulk(opts: {
   names: string[];
   action: BulkAction;
   category?: string | null;
-  explicit?: boolean;
   userId: string | null;
-  /** Audit detail, e.g. `{ apiKey: 'my agent' }`. */
-  via?: Record<string, string>;
 }): Promise<ActionError | null> {
-  const { names, action, explicit = false, userId, via } = opts;
+  const { names, action, userId } = opts;
   const category = opts.category ?? null;
   if (!BULK_ACTIONS.includes(action)) return { status: 400, error: 'Unknown action.' };
   if (action === 'category' && (!category || !getCategory(category))) return { status: 400, error: 'Unknown category.' };
@@ -51,7 +46,7 @@ export async function applyBulk(opts: {
       const base = getBasePlugin(name) ?? getAnyPlugin(name)!;
       const set =
         action === 'category'
-          ? { category: !explicit && category === base.category ? null : category }
+          ? { category: category === base.category ? null : category }
           : action === 'feature' || action === 'unfeature'
             ? { featured: (action === 'feature') === base.featured ? null : action === 'feature' }
             : action === 'confirm-plugin' || action === 'exclude-plugin'
@@ -82,7 +77,7 @@ export async function applyBulk(opts: {
     userId,
     action: 'override.bulk',
     target: `${names.length} plugins`,
-    detail: { action, category: action === 'category' ? category : undefined, names, ...via },
+    detail: { action, category: action === 'category' ? category : undefined, names },
   });
   await reloadOverrides();
   return null;

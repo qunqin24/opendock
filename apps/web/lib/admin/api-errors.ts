@@ -40,6 +40,8 @@ const SERVER_ERRORS: Record<string, ServerKey> = {
   'Give the key a name.': 'apiKeyName',
   'No such key.': 'noSuchApiKey',
   'Unknown scope.': 'apiKeyScope',
+  'This needs a signed-in admin, not an API key.': 'keyNotAllowed',
+  'The admin who created this key no longer exists.': 'keyOwnerGone',
   'The script URL is not valid.': 'analyticsUrl',
   'The script URL must use https.': 'analyticsHttps',
   'The website ID must be the UUID Umami shows.': 'analyticsId',
