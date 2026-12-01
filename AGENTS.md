@@ -71,7 +71,9 @@ snapshot and admin/API routes return 503.
   `scripts/lib/paths.mjs`). Without it the repo layout is used.
 - **Pipeline** — `apps/web/lib/pipeline.ts` chains the daily run: refresh
   → Jev on packages without a current answer → after a pause, Jev again on
-  what failed (half concurrency) → translate missing descriptions. Each
+  what failed (half concurrency) → translate missing descriptions. The
+  server's crawl itself runs without Jev (`--no-jev`), so the data layer
+  applies Jev answers and reviewers' decisions together. Each
   Jev run records failures in `jev_failures` (cleared on an answer); a
   package that failed two runs in a row shows as "review" (`lib/data.ts`)
   so a person decides. The schedule and "Run now" start the pipeline;
@@ -159,7 +161,10 @@ an open PR.
 
 1. Work on a branch (in a worktree if the main checkout is busy), commit
    with a Conventional Commit message (release-please reads them).
-2. Run `pnpm check` and `pnpm test`; check the change in the browser.
+2. Run `pnpm check`, `pnpm test` and `pnpm build` (the build catches
+   server/client component mistakes the type check misses; build in a
+   worktree, not next to the running `pnpm dev`); check the change in the
+   browser.
 3. Push, open the PR with a Conventional Commit title (`feat(web): …`), and
    merge it at once: `gh pr merge <n> --squash --admin`. Squash, so each PR
    lands as one commit titled like the PR and the changelog lists it once

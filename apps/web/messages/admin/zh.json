@@ -56,6 +56,7 @@
       "databaseNotConfigured": "数据库尚未配置。",
       "signInRequired": "请先登录。",
       "adminsOnly": "仅限管理员访问。",
+      "changePasswordFirst": "请先修改密码。",
       "tooManyAttempts": "尝试次数过多，请 15 分钟后再试。",
       "credentialsRequired": "请输入用户名和密码。",
       "wrongCredentials": "用户名或密码错误。",

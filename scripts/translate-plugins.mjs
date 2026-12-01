@@ -86,7 +86,9 @@ async function main() {
 }
 
 main().catch((err) => {
-  // Same contract as the pipeline: translation problems never fail the job.
-  console.error('translate: unexpected error —', err?.message ?? err);
-  process.exit(0);
+  // Translator trouble (rate limits, outages) is handled inside and never
+  // gets here; what does is a snapshot or file problem, and the admin must
+  // see that run as failed.
+  console.error('translate: failed —', err?.message ?? err);
+  process.exit(1);
 });

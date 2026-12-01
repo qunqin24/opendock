@@ -7,7 +7,7 @@ import { hashPassword, verifyPassword } from '@/lib/auth/password';
 import { SESSION_COOKIE } from '@/lib/auth/session';
 
 export async function POST(req: Request) {
-  const user = await requireAdmin({ allowKey: false });
+  const user = await requireAdmin({ allowKey: false, allowPasswordChange: true });
   if (user instanceof Response) return user;
   const input = await body<{ current?: string; next?: string }>(req);
   if (!input?.current || !input.next) return fail(400, 'Current and new password are required.');

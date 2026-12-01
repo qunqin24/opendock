@@ -164,12 +164,20 @@ export async function submitCategoryRequest(
 }
 
 /** Sets the category override for an accepted request. */
-export async function applyCategory(packageName: string, category: string, requestId: string, userId: string | null) {
+type Db = ReturnType<typeof getDb>;
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** Writes the category override; pass a transaction to make it part of a decision. */
+async function writeCategory(db: Db | Tx, packageName: string, category: string, requestId: string, userId: string | null) {
   const values = { category, note: `Category request ${requestId}`, updatedAt: new Date(), updatedBy: userId };
-  await getDb()
+  await db
     .insert(pluginOverrides)
     .values({ packageName, ...values })
     .onConflictDoUpdate({ target: pluginOverrides.packageName, set: values });
+}
+
+export async function applyCategory(packageName: string, category: string, requestId: string, userId: string | null) {
+  await writeCategory(getDb(), packageName, category, requestId, userId);
   await reloadOverrides();
 }
 
@@ -228,13 +236,24 @@ export async function decideRequest(
   decision: 'accept' | 'reject',
   userId: string | null,
 ): Promise<RequestError | null> {
-  const db = getDb();
-  const [row] = await db.select().from(categoryAppeals).where(eq(categoryAppeals.id, id));
-  if (!row) return { error: 'No such request.', status: 404 };
-  if (row.status !== 'review' && row.status !== 'error') return { error: 'This request was already decided.', status: 409 };
   const status = decision === 'accept' ? 'accepted' : 'rejected';
-  await db.update(categoryAppeals).set({ status, decidedAt: new Date(), decidedBy: userId }).where(eq(categoryAppeals.id, id));
-  if (status === 'accepted') await applyCategory(row.packageName, row.requestedCategory, id, userId);
-  await db.insert(auditLog).values({ userId, action: `category-request.${status}`, target: row.packageName, detail: { id, to: row.requestedCategory } });
-  return null;
+  // One transaction, and the update only takes a request that is still
+  // waiting: two reviewers cannot both decide it, and a failed override
+  // write leaves it in the queue.
+  const outcome = await getDb().transaction(async (tx) => {
+    const [row] = await tx
+      .update(categoryAppeals)
+      .set({ status, decidedAt: new Date(), decidedBy: userId })
+      .where(and(eq(categoryAppeals.id, id), pending))
+      .returning();
+    if (!row) {
+      const [exists] = await tx.select({ id: categoryAppeals.id }).from(categoryAppeals).where(eq(categoryAppeals.id, id));
+      return exists ? { error: 'This request was already decided.', status: 409 } : { error: 'No such request.', status: 404 };
+    }
+    if (status === 'accepted') await writeCategory(tx, row.packageName, row.requestedCategory, id, userId);
+    await tx.insert(auditLog).values({ userId, action: `category-request.${status}`, target: row.packageName, detail: { id, to: row.requestedCategory } });
+    return null;
+  });
+  if (!outcome && status === 'accepted') await reloadOverrides();
+  return outcome;
 }

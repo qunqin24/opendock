@@ -177,9 +177,9 @@ export interface JevAnswerView {
 let jevAnswers = new Map<string, JevAnswerView>();
 let jevThresholds: JevThresholds = { ...JEV_DEFAULTS.thresholds };
 
-let jevFailed = new Map<string, string>();
-/** Packages Jev failed to answer twice in a row, with the last error (lib/overrides.ts). */
-export function setJevFailures(next: Map<string, string>) {
+let jevFailed = new Map<string, { error: string; version: string | null }>();
+/** Packages Jev failed to answer twice in a row for one version, with the last error (lib/overrides.ts). */
+export function setJevFailures(next: Map<string, { error: string; version: string | null }>) {
   jevFailed = next;
   view = null;
 }
@@ -240,8 +240,13 @@ function build() {
   const base = [...snapshot.plugins, ...extras.filter((e) => !listed.has(e.name))];
   const all = base.map((p): Plugin => {
     const o = overrides.get(p.name);
-    const j = jevAnswers.get(p.name) ?? null;
-    const jevError = j ? null : (jevFailed.get(p.name) ?? null);
+    const answer = jevAnswers.get(p.name) ?? null;
+    const failed = jevFailed.get(p.name);
+    const current = (v: string | null | undefined) => !v || !p.version || v === p.version;
+    // Failures count for the version listed now. An answer about an older
+    // version still fills in, but not over the current version's failures.
+    const jevError = failed && current(failed.version) && !(answer && current(answer.version)) ? failed.error : null;
+    const j = jevError ? null : answer;
     if (!o && !j && !jevError) return p;
     // Precedence: reviewer override > Jev (when sure enough) > snapshot.
     const jevCat = j ? jevCategory(j, jevThresholds) : null;
@@ -382,13 +387,12 @@ export function getTrending(limit = 8): Plugin[] {
     .slice(0, limit);
 }
 
+/** The crawled README; a submission's README only until the crawl has one (it goes stale). */
 export function getReadme(slug: string): string | null {
-  const extra = extraReadmes.get(slug);
-  if (extra !== undefined) return extra;
   try {
     return fs.readFileSync(path.join(dataDir(), 'readme', `${slug}.md`), 'utf8');
   } catch {
-    return null;
+    return extraReadmes.get(slug) ?? null;
   }
 }
 

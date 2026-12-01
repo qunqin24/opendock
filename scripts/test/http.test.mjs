@@ -55,3 +55,22 @@ test('no backoff after the last permitted attempt', async (t) => {
   await assert.rejects(getJSON(url, { retries: 0 }), /429/);
   assert.ok(Date.now() - started < 1000);
 });
+
+test('graphql: a refused token or an answer without data stops the crawl', async (t) => {
+  process.env.GITHUB_TOKEN ??= 'test-token';
+  const { graphqlResult, notFoundAliases } = await import('../lib/http.mjs');
+  const real = globalThis.fetch;
+  t.after(() => (globalThis.fetch = real));
+
+  globalThis.fetch = async () => new Response('{"message":"Bad credentials"}', { status: 401 });
+  await assert.rejects(graphqlResult('query { viewer { login } }'), /401/);
+
+  globalThis.fetch = async () => Response.json({ errors: [{ message: 'Something went wrong' }] });
+  await assert.rejects(graphqlResult('query { viewer { login } }'), /Something went wrong/);
+
+  globalThis.fetch = async () =>
+    Response.json({ data: { r0: null, r1: null, r2: { name: 'x' } }, errors: [{ type: 'NOT_FOUND', path: ['r0'] }, { type: 'FORBIDDEN', path: ['r1'] }] });
+  const { data, errors } = await graphqlResult('query { r0: viewer { login } }');
+  assert.equal(data.r2.name, 'x');
+  assert.deepEqual([...notFoundAliases(errors)], ['r0']);
+});

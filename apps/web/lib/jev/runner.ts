@@ -233,7 +233,13 @@ async function execute(
         .values({ packageName: name, version: f.version, attempts: 1, lastError: f.error.slice(0, 500), failedAt: now })
         .onConflictDoUpdate({
           target: jevFailures.packageName,
-          set: { version: f.version, attempts: sql`${jevFailures.attempts} + 1`, lastError: f.error.slice(0, 500), failedAt: now },
+          // A new version starts counting again.
+          set: {
+            version: f.version,
+            attempts: sql`case when ${jevFailures.version} is not distinct from excluded.version then ${jevFailures.attempts} + 1 else 1 end`,
+            lastError: f.error.slice(0, 500),
+            failedAt: now,
+          },
         });
     }
   }

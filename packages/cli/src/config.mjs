@@ -34,9 +34,22 @@ export async function removeConfig(env = process.env) {
   await rm(configPath(env), { force: true });
 }
 
+const origin = (u) => {
+  try {
+    return new URL(u).origin;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The saved key belongs to the site it was saved with: pointing a command at
+ * another site (--url or OPENDOCK_URL) never sends it there.
+ */
 export async function resolveTarget(flags, env = process.env) {
   const file = await readConfig(env);
   const url = (flags.url || env.OPENDOCK_URL || file.url || DEFAULT_URL).replace(/\/+$/, '');
-  const key = flags.key || env.OPENDOCK_API_KEY || file.key || null;
-  return { url, key };
+  const savedKey = file.key && origin(file.url || DEFAULT_URL) === origin(url) ? file.key : null;
+  const key = flags.key || env.OPENDOCK_API_KEY || savedKey || null;
+  return { url, key, keyForOtherSite: Boolean(!key && file.key) };
 }

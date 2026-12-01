@@ -5,7 +5,7 @@ import { currentSessionId } from '@/lib/auth/session';
 
 /** Lists active sessions for the signed-in admin. */
 export async function GET() {
-  const user = await requireAdmin({ allowKey: false });
+  const user = await requireAdmin({ allowKey: false, allowPasswordChange: true });
   if (user instanceof Response) return user;
   const currentId = await currentSessionId();
   const rows = await getDb()
@@ -26,7 +26,7 @@ export async function GET() {
 
 /** Signs out every other active session belonging to the signed-in admin. */
 export async function DELETE() {
-  const user = await requireAdmin({ allowKey: false });
+  const user = await requireAdmin({ allowKey: false, allowPasswordChange: true });
   if (user instanceof Response) return user;
   const currentId = await currentSessionId();
   const db = getDb();

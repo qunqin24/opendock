@@ -7,7 +7,6 @@ import { auditLog, getDb, pluginSubmissions, refreshRuns } from '@opendock/db';
 import { desc, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { publishSnapshot } from '../data';
-import { loadJevSettings } from '../jev/settings';
 import { reloadOverrides } from '../overrides';
 import { loadRefreshSettings, refreshPaths } from './settings';
 import { translationsRunning } from '../translations/runner';
@@ -34,27 +33,39 @@ const AUTHORS_TIMEOUT_MS = 10 * 60_000;
 type Active = { id: string; child: ChildProcess | null; cancelled: boolean };
 const shared = globalThis as typeof globalThis & { __opendockRefresh?: Active | null };
 
-export const activeRefreshId = () => shared.__opendockRefresh?.id ?? null;
+export const activeRefreshId = () => shared.__opendockRefresh?.id || null;
 
 export async function startRefresh(trigger: RefreshTrigger, userId: string | null): Promise<{ id: string; done: Promise<void> } | { error: string; status: number }> {
   if (shared.__opendockRefresh) return { error: 'A refresh is already running.', status: 409 };
-  // Both write the snapshot; the translation job checks the other way round.
-  if (translationsRunning()) return { error: 'Wait for the description translation to finish.', status: 409 };
-  // The crawl needs GitHub's GraphQL API; without a token it would fail a minute in.
-  if (!(await loadRefreshSettings()).githubToken) return { error: 'Set a GitHub token first.', status: 400 };
-  const db = getDb();
-  await markStaleRefreshes();
-  const [running] = await db.select({ id: refreshRuns.id }).from(refreshRuns).where(eq(refreshRuns.status, 'running')).limit(1);
-  if (running) return { error: 'A refresh is already running.', status: 409 };
-
-  const [run] = await db.insert(refreshRuns).values({ trigger, startedBy: userId, step: 'prepare' }).returning({ id: refreshRuns.id });
-  const active: Active = { id: run.id, child: null, cancelled: false };
+  // Claim the slot before the first await, so the schedule and a manual start
+  // cannot both get past the check above; the id is filled in below.
+  const active: Active = { id: '', child: null, cancelled: false };
   shared.__opendockRefresh = active;
-  await db.insert(auditLog).values({ userId, action: 'refresh.started', target: run.id, detail: { trigger } });
-  const done = execute(active).finally(() => {
-    if (shared.__opendockRefresh?.id === run.id) shared.__opendockRefresh = null;
-  });
-  return { id: run.id, done };
+  const release = () => {
+    if (shared.__opendockRefresh === active) shared.__opendockRefresh = null;
+  };
+  try {
+    // Both write the snapshot; the translation job checks the other way round.
+    if (translationsRunning()) return (release(), { error: 'Wait for the description translation to finish.', status: 409 });
+    // The crawl needs GitHub's GraphQL API; without a token it would fail a minute in.
+    if (!(await loadRefreshSettings()).githubToken) return (release(), { error: 'Set a GitHub token first.', status: 400 });
+    const db = getDb();
+    await markStaleRefreshes();
+    // A unique index allows one running row, which also covers a second server process.
+    const [run] = await db
+      .insert(refreshRuns)
+      .values({ trigger, startedBy: userId, step: 'prepare' })
+      .onConflictDoNothing()
+      .returning({ id: refreshRuns.id });
+    if (!run) return (release(), { error: 'A refresh is already running.', status: 409 });
+    active.id = run.id;
+    await db.insert(auditLog).values({ userId, action: 'refresh.started', target: run.id, detail: { trigger } });
+    const done = execute(active).finally(release);
+    return { id: run.id, done };
+  } catch (err) {
+    release();
+    throw err;
+  }
 }
 
 export function cancelRefresh(): boolean {
@@ -97,7 +108,6 @@ async function execute(active: Active) {
   let summary: Record<string, unknown> | null = null;
   try {
     const settings = await loadRefreshSettings();
-    const jev = await loadJevSettings();
 
     // Staging starts with the current snapshot's plugins.json (the crawler
     // falls back to its download counts) and authors.json (kept if the
@@ -123,15 +133,15 @@ async function execute(active: Active) {
       OPENDOCK_CACHE_DIR: paths.cache,
       OPENDOCK_SUBMITTED_FILE: submittedFile,
       ...(settings.githubToken ? { GITHUB_TOKEN: settings.githubToken } : {}),
-      // Jev settings from the admin; without a key the crawler keeps the regex rules.
-      OPENCODE_API_KEY: jev.apiKey ?? '',
-      OPENDOCK_JEV_URL: jev.endpoint,
-      OPENDOCK_JEV_MODEL: jev.model,
+      // No Jev in the crawl: the server asks Jev after the refresh (lib/pipeline.ts)
+      // and lib/data.ts applies its answers together with the reviewers'
+      // decisions, so a package a reviewer kept is never dropped here.
+      OPENCODE_API_KEY: '',
     };
 
     step = 'crawl';
     say(`› crawl started (${settings.translate ? 'with' : 'without'} new translations)`);
-    const crawl = await runScript(active, path.join(paths.scripts, 'fetch-plugins.mjs'), settings.translate ? ['--translate'] : ['--no-translate'], env, say, CRAWL_TIMEOUT_MS);
+    const crawl = await runScript(active, path.join(paths.scripts, 'fetch-plugins.mjs'), ['--no-jev', settings.translate ? '--translate' : '--no-translate'], env, say, CRAWL_TIMEOUT_MS);
     await rm(submittedFile, { force: true });
     if (active.cancelled) throw new Cancelled();
     if (crawl !== 0) throw new Error(`The crawl exited with code ${crawl}.`);

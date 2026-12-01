@@ -63,7 +63,16 @@ export async function getJSON(url, {
   throw lastErr ?? new Error(`failed: ${url}`);
 }
 
-export async function graphql(query, variables = {}) {
+/** Not worth retrying: the token is wrong or GitHub refused the query outright. */
+class GitHubFatal extends Error {}
+
+/**
+ * One GraphQL query. Returns `{ data, errors }`: per-alias errors are normal
+ * (a deleted repo resolves to null with a NOT_FOUND error), but a refused
+ * token or an answer without data throws, so a refresh fails instead of
+ * publishing a snapshot where every repo looks deleted.
+ */
+export async function graphqlResult(query, variables = {}) {
   const token = githubToken();
   if (!token) throw new Error('No GitHub token. Paste one under GitHub token in /admin/data or set GITHUB_TOKEN on the server (locally, `gh auth login` also works).');
 
@@ -81,18 +90,24 @@ export async function graphql(query, variables = {}) {
         signal: AbortSignal.timeout(60_000),
       });
 
-      if (res.status === 429 || res.status >= 500) {
-        await sleep(2000 * 2 ** attempt);
+      const limited =
+        res.status === 429 ||
+        (res.status === 403 && (res.headers.get('retry-after') || res.headers.get('x-ratelimit-remaining') === '0'));
+      if (limited || res.status >= 500) {
+        await sleep(Math.max(2000 * 2 ** attempt, Number(res.headers.get('retry-after') ?? 0) * 1000));
         continue;
       }
+      if (res.status === 401) throw new GitHubFatal('GitHub rejected the token (401). Check the GitHub token in /admin/data.');
+      if (!res.ok) throw new GitHubFatal(`GitHub GraphQL: HTTP ${res.status}`);
       const body = await res.json();
-      // Partial errors are expected: deleted/renamed repos resolve to null.
       if (body.errors?.some((e) => e.type === 'RATE_LIMITED')) {
         await sleep(30_000);
         continue;
       }
-      return body.data ?? {};
+      if (!body.data) throw new GitHubFatal(`GitHub GraphQL: ${body.errors?.[0]?.message ?? 'answer without data'}`);
+      return { data: body.data, errors: body.errors ?? [] };
     } catch (err) {
+      if (err instanceof GitHubFatal) throw err;
       // Long batched queries hit transient connect/read timeouts; retry them
       // rather than losing the whole crawl.
       lastErr = err;
@@ -100,6 +115,15 @@ export async function graphql(query, variables = {}) {
     }
   }
   throw new Error(`GitHub GraphQL: exhausted retries (${lastErr?.message ?? 'unknown'})`);
+}
+
+export async function graphql(query, variables = {}) {
+  return (await graphqlResult(query, variables)).data;
+}
+
+/** Aliases (`r0`, `a3`, …) that GitHub says do not exist, as opposed to failing for another reason. */
+export function notFoundAliases(errors) {
+  return new Set(errors.filter((e) => e.type === 'NOT_FOUND' && e.path?.length).map((e) => String(e.path[0])));
 }
 
 /** Runs `worker` over `items` with bounded concurrency, preserving order. */

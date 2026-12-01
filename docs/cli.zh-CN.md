@@ -18,7 +18,7 @@
 
    不想安装的话可以用 `npx opendock-cli …`；在本仓库目录里也可以运行 `node packages/cli/bin/opendock.mjs …`（或 `pnpm opendock …`）。
 
-`login` 会先验证密钥，再把站点地址和密钥保存到 `~/.config/opendock/config.json`（权限 0600）。也可以设置 `OPENDOCK_URL` 和 `OPENDOCK_API_KEY` 环境变量，或者在每条命令后面加 `--url`、`--key`。优先级：命令行参数 > 环境变量 > 配置文件。
+`login` 会先验证密钥，再把站点地址和密钥保存到 `~/.config/opendock/config.json`（权限 0600）。也可以设置 `OPENDOCK_URL` 和 `OPENDOCK_API_KEY` 环境变量，或者在每条命令后面加 `--url`、`--key`。优先级：命令行参数 > 环境变量 > 配置文件。保存的密钥只会发给保存时的那个站点；命令指向别的站点时，要用 `--key` 或 `OPENDOCK_API_KEY` 给出那个站点的密钥。
 
 用密钥做的所有操作都会记入操作记录，记在生成这个密钥的管理员名下。
 
