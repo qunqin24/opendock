@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.1](https://github.com/qunqin24/opendock/compare/v0.4.0...v0.4.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **admin:** Jev progress counts only the packages it has to ask ([#48](https://github.com/qunqin24/opendock/issues/48)) ([f8a7b64](https://github.com/qunqin24/opendock/commit/f8a7b64c06e7ad83ec7a52e46e9b39ff7792c812))
+
+
+### Performance
+
+* **admin:** instant loading skeleton, prefetch on hover, one-minute cache ([#50](https://github.com/qunqin24/opendock/issues/50)) ([f1e26bb](https://github.com/qunqin24/opendock/commit/f1e26bbac5fabf4d883372e634bdcc377ba82568))
+
 ## [0.4.0](https://github.com/qunqin24/opendock/compare/v0.3.0...v0.4.0) (2026-12-01)
 
 
