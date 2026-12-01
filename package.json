@@ -13,7 +13,7 @@
     "build": "pnpm --filter @opendock/web build",
     "start": "pnpm --filter @opendock/web start",
     "check": "pnpm --filter @opendock/web typecheck && pnpm --filter @opendock/db typecheck",
-    "test": "node --test scripts/test/*.test.mjs",
+    "test": "node --test scripts/test/*.test.mjs packages/cli/test/*.test.mjs",
     "db:migrate": "pnpm --filter @opendock/db migrate",
     "data": "node scripts/fetch-plugins.mjs",
     "data:authors": "node scripts/fetch-authors.mjs",

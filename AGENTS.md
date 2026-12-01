@@ -101,11 +101,11 @@ snapshot and admin/API routes return 503.
   Key, session and password routes call `requireAdmin({ allowKey: false })`.
   Keys are created in `/admin/settings/api-keys` (`lib/api-keys.ts`, table
   `api_keys`, only the SHA-256 stored). It is published to npm as
-  `opendock-cli` with every release (`cli-publish.yml`, needs the
-  `NPM_TOKEN` secret); release-please keeps its version equal to the
-  site's. When you add or change an admin
-  route, add or update its command, `scripts/test/cli.test.mjs` and
-  `docs/cli.md` (+ `.zh-CN.md`).
+  `opendock-cli` with its own version, separately from the site (see
+  Releases). Its tests and guide live in the package
+  (`packages/cli/test/`, `packages/cli/docs/cli.md` + `.zh-CN.md`), so a
+  change to the CLI alone does not release the site. When you add or change
+  an admin route, add or update its command, test and guide.
 - **Styling** — Tailwind CSS v4 with shadcn/ui tokens. Public site styles in
   `app/[locale]/site.css`; the admin has its own entry.
 - **Production** — `pnpm build` runs `next build` and then
@@ -132,9 +132,15 @@ snapshot and admin/API routes return 503.
   until the `DEPLOY_HOST` variable is set. `main` requires the CI and both
   Docker builds to pass.
 - **Releases** — release-please (`release.yml`, `release-please-config.json`,
-  `.release-please-manifest.json`) keeps a release PR open from Conventional
-  Commit messages; merging it bumps the root `package.json`, writes
+  `.release-please-manifest.json`) keeps a release PR open per component
+  from Conventional Commit messages. The site (root, `packages/cli`
+  excluded): "chore: release x.y.z" bumps the root `package.json`, writes
   `CHANGELOG.md`, tags `vX.Y.Z` and publishes `:X.Y.Z`, `:X.Y` and `:latest`.
+  The CLI (`packages/cli`): "chore(cli): release x.y.z" bumps its
+  `package.json` and `CHANGELOG.md`, tags `cli-vX.Y.Z` and publishes
+  `opendock-cli` to npm (`cli-publish.yml`, needs the `NPM_TOKEN` secret);
+  the release job keeps the newest `v*` release marked Latest. A commit
+  touching both lands in both.
   So commit messages must follow `feat:` / `fix:` / `chore:` …; `feat!:` or a
   `BREAKING CHANGE:` footer marks a breaking change. Do not edit the version
   by hand. The version and commit are baked in at build time
@@ -180,8 +186,8 @@ an open PR.
 4. In the main checkout: `git pull --ff-only` on `main`, so the running
    `pnpm dev` picks the change up. Tell the maintainer it is live there.
 
-Not this way: the release-please PR (`chore: release x.y.z`) is merged only
-when the maintainer asks, and nothing here skips `pnpm check` / `pnpm test`.
+Not this way: the release-please PRs (`chore: release x.y.z`,
+`chore(cli): release x.y.z`) are merged only when the maintainer asks, and nothing here skips `pnpm check` / `pnpm test`.
 
 ## Documentation
 

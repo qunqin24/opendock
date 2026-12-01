@@ -144,7 +144,7 @@ opendock login --url https://www.opendock.net --key odk_…
 opendock review list plugins --page-size 5
 ```
 
-详见 **[CLI 使用说明](docs/cli.zh-CN.md)**。
+详见 **[CLI 使用说明](packages/cli/docs/cli.zh-CN.md)**。
 
 ## 已知限制
 

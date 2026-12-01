@@ -1,12 +1,16 @@
 name: Release
 
-# Versioning runs on Conventional Commits (feat:, fix:, …) via release-please:
-#   1. Every push to main updates one release PR ("chore: release x.y.z")
-#      that bumps package.json and CHANGELOG.md.
-#   2. Merging that PR tags vX.Y.Z and creates the GitHub release.
-#   3. The same run publishes the Docker image :X.Y.Z, :X.Y and :latest,
-#      publishes the CLI to npm as opendock-cli@X.Y.Z (cli-publish.yml,
-#      needs NPM_TOKEN) and deploys (when deploy.yml is configured).
+# Versioning runs on Conventional Commits (feat:, fix:, …) via release-please,
+# with two components released separately:
+#   - the site (repository root, packages/cli excluded): release PR
+#     "chore: release x.y.z" bumps package.json and CHANGELOG.md; merging it
+#     tags vX.Y.Z, publishes the Docker image :X.Y.Z, :X.Y and :latest and
+#     deploys (when deploy.yml is configured).
+#   - the CLI (packages/cli): release PR "chore(cli): release x.y.z" bumps
+#     packages/cli/package.json and packages/cli/CHANGELOG.md; merging it
+#     tags cli-vX.Y.Z and publishes opendock-cli@X.Y.Z to npm
+#     (cli-publish.yml, needs NPM_TOKEN).
+# A commit that touches both (an admin route and its CLI command) shows up in both.
 #
 # Tags and PRs created with the default GITHUB_TOKEN do not trigger other
 # workflows, which is why the image build and the deploy are called from
@@ -36,6 +40,8 @@ jobs:
       created: ${{ steps.rp.outputs.release_created }}
       tag: ${{ steps.rp.outputs.tag_name }}
       version: ${{ steps.rp.outputs.version }}
+      cli-created: ${{ steps.rp.outputs['packages/cli--release_created'] }}
+      cli-tag: ${{ steps.rp.outputs['packages/cli--tag_name'] }}
     steps:
       - id: rp
         uses: googleapis/release-please-action@v5
@@ -76,14 +82,30 @@ jobs:
   cli:
     name: Publish the CLI to npm
     needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    if: needs.release-please.outputs.cli-created == 'true'
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/cli-publish.yml
     with:
-      ref: ${{ needs.release-please.outputs.tag }}
+      ref: ${{ needs.release-please.outputs.cli-tag }}
     secrets: inherit
+
+  keep-site-latest:
+    name: Keep the site release marked latest
+    needs: release-please
+    if: needs.release-please.outputs.cli-created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # A CLI release is newer, so GitHub would show it as "Latest" on the
+      # releases page; that spot is for the site (Docker image, upgrade notes).
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 50 --json tagName -q '[.[].tagName | select(test("^v[0-9]"))][0]')
+          if [ -n "$tag" ]; then gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --latest; fi
 
   deploy:
     needs: image

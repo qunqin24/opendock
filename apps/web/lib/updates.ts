@@ -43,7 +43,9 @@ export const updateCheckEnabled = () => process.env.OPENDOCK_UPDATE_CHECK !== '0
 async function fetchLatest(): Promise<Cached> {
   const repo = updateRepo();
   try {
-    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+    // The newest site release: the CLI has its own releases (cli-vX.Y.Z) in
+    // the same repository, so GitHub's "latest" is not reliable for this.
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=30`, {
       headers: { accept: 'application/vnd.github+json', 'user-agent': `OpenDock/${APP_VERSION}` },
       signal: AbortSignal.timeout(10_000),
       cache: 'no-store',
@@ -51,9 +53,10 @@ async function fetchLatest(): Promise<Cached> {
     // No release published yet.
     if (res.status === 404) return { at: Date.now(), latest: null, error: null };
     if (!res.ok) return { at: Date.now(), latest: null, error: `GitHub answered ${res.status}` };
-    const body = (await res.json()) as { tag_name?: string; name?: string; html_url?: string; published_at?: string; body?: string };
+    type Release = { tag_name?: string; name?: string; html_url?: string; published_at?: string; body?: string; draft?: boolean; prerelease?: boolean };
+    const body = ((await res.json()) as Release[]).find((r) => !r.draft && !r.prerelease && /^v\d/i.test(r.tag_name ?? '') && parseVersion(r.tag_name ?? ''));
+    if (!body) return { at: Date.now(), latest: null, error: null };
     const tag = body.tag_name ?? '';
-    if (!parseVersion(tag)) return { at: Date.now(), latest: null, error: `Unexpected release tag "${tag}"` };
     return {
       at: Date.now(),
       error: null,

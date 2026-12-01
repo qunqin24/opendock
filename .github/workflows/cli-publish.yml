@@ -1,8 +1,8 @@
 name: Publish CLI
 
-# Publishes packages/cli to npm as `opendock-cli`. release.yml calls it for
-# every release (the CLI's version follows the site's, kept in step by
-# release-please); run it by hand to publish the current version from main.
+# Publishes packages/cli to npm as `opendock-cli`. release.yml calls it when
+# a CLI release (tag cli-vX.Y.Z, its own version, separate from the site's)
+# is created; run it by hand to publish the current version from main.
 # Needs the repository secret NPM_TOKEN (an npm granular token that can
 # publish opendock-cli); without it the job is skipped. A version already on
 # npm is skipped too, so re-running is safe.
@@ -63,7 +63,7 @@ jobs:
           fi
       - name: Test the CLI
         if: steps.version.outputs.publish == 'true'
-        run: node --test scripts/test/cli.test.mjs
+        run: node --test packages/cli/test/*.test.mjs
       - name: Publish
         if: steps.version.outputs.publish == 'true'
         working-directory: packages/cli
