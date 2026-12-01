@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3](https://github.com/qunqin24/opendock/compare/v0.4.2...v0.4.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **admin:** translation progress shows while it runs, survives a cancel, and coverage can reach 100% ([#55](https://github.com/qunqin24/opendock/issues/55)) ([04e449c](https://github.com/qunqin24/opendock/commit/04e449c8ea1d05aa0d074778ba9b504846dccf7e))
+
 ## [0.4.2](https://github.com/qunqin24/opendock/compare/v0.4.1...v0.4.2) (2026-12-01)
 
 
