@@ -10,12 +10,21 @@ export const fail = (status: number, error: string) => Response.json({ error }, 
 
 /**
  * Guard for admin endpoints: a configured database and a signed-in admin.
- * Returns the user, or the error response to send.
+ * Returns the user, or the error response to send. Until a first-login
+ * password is changed, only routes that pass `allowPasswordChange` (change
+ * password, who am I, own sessions) answer.
  */
-export async function requireAdmin({ allowKey = true }: { allowKey?: boolean } = {}): Promise<SessionUser | Response> {
+export async function requireAdmin({
+  allowKey = true,
+  allowPasswordChange = false,
+}: { allowKey?: boolean; allowPasswordChange?: boolean } = {}): Promise<SessionUser | Response> {
   if (!hasDatabase()) return fail(503, 'The database is not configured.');
   const user = await currentUser();
-  if (user) return user.role === 'admin' ? user : fail(403, 'Admins only.');
+  if (user) {
+    if (user.role !== 'admin') return fail(403, 'Admins only.');
+    if (user.mustChangePassword && !allowPasswordChange) return fail(403, 'Change your password first.');
+    return user;
+  }
   // No session: an API key with the admin scope acts as the admin who created it
   // (the CLI, scripts, agents). Key, session and password management stay
   // session-only so a key cannot extend itself.
@@ -26,6 +35,7 @@ export async function requireAdmin({ allowKey = true }: { allowKey?: boolean } =
   if (actor instanceof Response) return actor;
   const owner = actor.userId ? await userById(actor.userId) : null;
   if (!owner || owner.role !== 'admin') return fail(403, 'The admin who created this key no longer exists.');
+  if (owner.mustChangePassword) return fail(403, 'Change your password first.');
   return owner;
 }
 

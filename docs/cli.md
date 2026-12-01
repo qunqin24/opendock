@@ -29,6 +29,8 @@ Code: [`packages/cli`](../packages/cli). Node 22 or newer, no dependencies.
 `~/.config/opendock/config.json` (mode 0600). Alternatively set
 `OPENDOCK_URL` and `OPENDOCK_API_KEY`, or pass `--url` and `--key` on any
 command. Flags win over environment variables, which win over the file.
+The saved key is only sent to the site it was saved with: pointing a command
+at another site needs that site's key (`--key` or `OPENDOCK_API_KEY`).
 
 Everything a key does is recorded in the audit log under the admin who
 created it.

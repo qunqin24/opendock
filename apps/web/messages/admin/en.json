@@ -56,6 +56,7 @@
       "databaseNotConfigured": "The database is not configured.",
       "signInRequired": "Sign in required.",
       "adminsOnly": "Admins only.",
+      "changePasswordFirst": "Change your password first.",
       "tooManyAttempts": "Too many attempts. Try again in 15 minutes.",
       "credentialsRequired": "Username and password are required.",
       "wrongCredentials": "Wrong username or password.",

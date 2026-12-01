@@ -36,7 +36,7 @@ export async function syncOverrides(): Promise<void> {
         // Two Jev runs in a row could not answer: a person decides (review queue).
         db.select().from(jevFailures).where(gte(jevFailures.attempts, JEV_FAILURES_TO_REVIEW)),
       ]);
-      setJevFailures(new Map(failures.map((f) => [f.packageName, f.lastError ?? 'Jev did not answer.'])));
+      setJevFailures(new Map(failures.map((f) => [f.packageName, { error: f.lastError ?? 'Jev did not answer.', version: f.version }])));
       const extras = accepted.map((a) => a.record as Plugin);
       setExtras(
         extras,

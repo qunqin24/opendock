@@ -9,6 +9,7 @@ const SERVER_ERRORS: Record<string, ServerKey> = {
   'The database is not configured.': 'databaseNotConfigured',
   'Sign in required.': 'signInRequired',
   'Admins only.': 'adminsOnly',
+  'Change your password first.': 'changePasswordFirst',
   'Too many attempts. Try again in 15 minutes.': 'tooManyAttempts',
   'Username and password are required.': 'credentialsRequired',
   'Wrong username or password.': 'wrongCredentials',

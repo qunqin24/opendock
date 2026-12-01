@@ -30,7 +30,7 @@ import { writeFile, readFile, mkdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-import { getJSON, graphql, mapLimit } from './lib/http.mjs';
+import { getJSON, graphql, graphqlResult, mapLimit, notFoundAliases } from './lib/http.mjs';
 import { JSONCache } from './lib/cache.mjs';
 import { fetchDownloads } from './lib/downloads.mjs';
 import { classify, ALL_CATEGORIES } from './lib/categories.mjs';
@@ -185,7 +185,8 @@ async function fetchRepos(slugs, cache) {
   for (const slug of slugs) {
     const hit = cache.get(slug.toLowerCase());
     if (hit !== undefined) {
-      if (hit) result.set(slug.toLowerCase(), hit);
+      // Private repos never reach the public snapshot, even from an old cache entry.
+      if (hit && !hit.isPrivate) result.set(slug.toLowerCase(), hit);
     } else {
       pending.push(slug);
     }
@@ -204,11 +205,15 @@ async function fetchRepos(slugs, cache) {
       })
       .join('\n')}\n}`;
 
-    const data = await graphql(query);
+    const { data, errors } = await graphqlResult(query);
+    const missing = notFoundAliases(errors);
     batch.forEach((slug, n) => {
-      const r = data?.[`r${n}`] ?? null;
-      // Cache misses too — a deleted repo shouldn't be re-queried every run.
-      cache.set(slug.toLowerCase(), r);
+      const found = data[`r${n}`] ?? null;
+      // A token that can read a private repo must not leak it into the public snapshot.
+      const r = found?.isPrivate ? null : found;
+      // Cache a deleted (or private) repo so it isn't re-queried every run;
+      // any other failure is left uncached and asked again next time.
+      if (found || missing.has(`r${n}`)) cache.set(slug.toLowerCase(), r);
       if (r) result.set(slug.toLowerCase(), r);
     });
     process.stdout.write(`\r  repos ${Math.min(i + BATCH, slugs.length)}/${slugs.length}`);
@@ -252,6 +257,7 @@ async function fetchReadmeVariants(plugins, cache) {
 
     const data = await graphql(query);
     batch.forEach(({ p, variants }, n) => {
+      if (!data[`r${n}`]) return; // the repo failed this time; ask again next run
       variants.forEach((v, j) => cache.set(key(p, v), data?.[`r${n}`]?.[`v${j}`]?.text ?? null));
     });
     process.stdout.write(`\r  readme variants ${Math.min(i + BATCH, pending.length)}/${pending.length} repos`);
@@ -771,7 +777,8 @@ async function main() {
     generatedAt: new Date().toISOString(),
     total: kept.length,
     totals: {
-      stars: kept.reduce((s, p) => s + p.stars, 0),
+      // Several packages can live in one repo (monorepos): count its stars once.
+      stars: [...new Map(kept.filter((p) => p.repoSlug).map((p) => [p.repoSlug.toLowerCase(), p.stars])).values()].reduce((s, n) => s + n, 0),
       downloadsMonth: kept.reduce((s, p) => s + p.downloadsMonth, 0),
       maintainers: new Set(kept.map((p) => p.owner).filter(Boolean)).size,
     },

@@ -1,13 +1,15 @@
 import { getDb, hasDatabase } from '@opendock/db';
 import { sql } from 'drizzle-orm';
 import { getMeta } from '@/lib/data';
+import { setupState } from '@/lib/setup-state';
 import { APP_COMMIT, APP_VERSION } from '@/lib/version';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Liveness for Docker and load balancers: 200 when the snapshot loads and,
- * if a database is configured, it answers. 503 otherwise.
+ * if a database is configured, it answers and start-up (migrations, admin
+ * account) has finished. 503 otherwise.
  */
 export async function GET() {
   let snapshot: { generatedAt: string; plugins: number } | null = null;
@@ -27,6 +29,7 @@ export async function GET() {
       database = 'down';
     }
   }
-  const ok = snapshot !== null && database !== 'down';
-  return Response.json({ ok, version: APP_VERSION, commit: APP_COMMIT, snapshot, database }, { status: ok ? 200 : 503, headers: { 'cache-control': 'no-store' } });
+  const setup = hasDatabase() ? setupState().status : 'none';
+  const ok = snapshot !== null && database !== 'down' && (setup === 'ok' || setup === 'none');
+  return Response.json({ ok, version: APP_VERSION, commit: APP_COMMIT, snapshot, database, setup }, { status: ok ? 200 : 503, headers: { 'cache-control': 'no-store' } });
 }

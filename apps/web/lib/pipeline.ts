@@ -157,7 +157,11 @@ async function run(p: Pipeline, refreshId: string, refreshDone: Promise<void>, u
       end('translations', status === 'cancelled' ? 'cancelled' : status === 'failed' ? 'failed' : 'done');
     }
   }
-  return finish(p, p.cancelled ? 'cancelled' : 'done', userId);
+  if (p.cancelled) return finish(p, 'cancelled', userId);
+  // A failed first Jev round that the retry round completed counts as done;
+  // any other failed step fails the pipeline (and its audit entry).
+  const failed = p.steps.some((s) => s.status === 'failed' && !(s.name === 'jev' && get('jev-retry').status === 'done'));
+  return finish(p, failed ? 'failed' : 'done', userId);
 
   async function jevRound(names: string[] | null, concurrency?: number) {
     const started = await startJevRun('missing', userId, { ...(names ? { names } : {}), ...(concurrency ? { concurrency } : {}) });

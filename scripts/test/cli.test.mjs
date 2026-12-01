@@ -117,8 +117,15 @@ test('login checks the key, then saves site and key privately; env wins over the
 
   const later = await run(['whoami'], { env });
   assert.equal(later.calls[0].url.origin, 'https://od.test');
-  const override = await run(['whoami'], { env: { ...env, OPENDOCK_URL: 'https://other.test' } });
-  assert.equal(override.calls[0].url.origin, 'https://other.test');
+  // Another site never gets the saved key.
+  const other = await run(['whoami'], { env: { ...env, OPENDOCK_URL: 'https://other.test' } });
+  assert.equal(other.code, 3);
+  assert.equal(other.calls.length, 0);
+  assert.match(JSON.parse(other.err).error, /belongs to another site/);
+  const otherFlag = await run(['whoami', '--url', 'https://other.test/'], { env });
+  assert.equal(otherFlag.calls.length, 0);
+  const otherWithKey = await run(['whoami'], { env: { ...env, OPENDOCK_URL: 'https://other.test', OPENDOCK_API_KEY: KEY } });
+  assert.equal(otherWithKey.calls[0].url.origin, 'https://other.test');
 
   await run(['logout'], { env });
   const gone = await run(['whoami'], { env });

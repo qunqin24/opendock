@@ -309,26 +309,30 @@ export async function decideSubmission(
   category: string | null,
   userId: string | null,
 ): Promise<SubmissionError | null> {
-  const db = getDb();
-  const [row] = await db.select().from(pluginSubmissions).where(eq(pluginSubmissions.id, id));
-  if (!row) return { error: 'No such submission.', status: 404 };
-  if (row.status !== 'review' && row.status !== 'error') return { error: 'This submission was already decided.', status: 409 };
   if (category !== null && !getCategory(category)) return { error: 'Unknown category.', status: 400 };
   const status = decision === 'accept' ? 'accepted' : 'rejected';
-  const record = { ...(row.record as Plugin), ...(category ? { category, categorySource: 'curated' as const } : {}) };
-  await db
-    .update(pluginSubmissions)
-    .set({ status, record, decidedAt: new Date(), decidedBy: userId })
-    .where(eq(pluginSubmissions.id, id));
-  if (status === 'accepted') {
-    // A person said it is a plugin: that must survive the crawl, whatever Jev says there.
-    const values = { isPlugin: true, ...(category ? { category } : {}), note: `Submission ${id}`, updatedAt: new Date(), updatedBy: userId };
-    await db
-      .insert(pluginOverrides)
-      .values({ packageName: row.packageName, ...values })
-      .onConflictDoUpdate({ target: pluginOverrides.packageName, set: values });
-  }
-  await db.insert(auditLog).values({ userId, action: `submission.${status}`, target: row.packageName, detail: { id, category } });
-  if (status === 'accepted') await reloadOverrides();
-  return null;
+  // One transaction that only takes a submission still waiting (see decideRequest).
+  const outcome = await getDb().transaction(async (tx): Promise<SubmissionError | null> => {
+    const [row] = await tx
+      .select()
+      .from(pluginSubmissions)
+      .where(eq(pluginSubmissions.id, id))
+      .for('update');
+    if (!row) return { error: 'No such submission.', status: 404 };
+    if (row.status !== 'review' && row.status !== 'error') return { error: 'This submission was already decided.', status: 409 };
+    const record = { ...(row.record as Plugin), ...(category ? { category, categorySource: 'curated' as const } : {}) };
+    await tx.update(pluginSubmissions).set({ status, record, decidedAt: new Date(), decidedBy: userId }).where(eq(pluginSubmissions.id, id));
+    if (status === 'accepted') {
+      // A person said it is a plugin: that must survive the crawl, whatever Jev says there.
+      const values = { isPlugin: true, ...(category ? { category } : {}), note: `Submission ${id}`, updatedAt: new Date(), updatedBy: userId };
+      await tx
+        .insert(pluginOverrides)
+        .values({ packageName: row.packageName, ...values })
+        .onConflictDoUpdate({ target: pluginOverrides.packageName, set: values });
+    }
+    await tx.insert(auditLog).values({ userId, action: `submission.${status}`, target: row.packageName, detail: { id, category } });
+    return null;
+  });
+  if (!outcome && status === 'accepted') await reloadOverrides();
+  return outcome;
 }

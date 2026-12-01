@@ -71,6 +71,13 @@
       "when": 1796089532597,
       "tag": "0009_data_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796092128647,
+      "tag": "0010_one_running_refresh",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@
  * tables arrive with the worker (see docs/rewrite/DESIGN.md).
  */
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, date, index, integer, jsonb, pgEnum, pgTable, real, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, date, index, integer, jsonb, pgEnum, pgTable, real, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 export const userRole = pgEnum('user_role', ['admin']);
 
@@ -313,5 +313,9 @@ export const refreshRuns = pgTable(
     heartbeatAt: timestamp('heartbeat_at', { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
-  (t) => [index('refresh_runs_started_idx').on(t.startedAt)],
+  (t) => [
+    index('refresh_runs_started_idx').on(t.startedAt),
+    // At most one running refresh, even with two server processes.
+    uniqueIndex('refresh_runs_one_running_idx').on(t.status).where(sql`${t.status} = 'running'`),
+  ],
 );

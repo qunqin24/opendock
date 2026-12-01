@@ -12,8 +12,11 @@ export class ApiError extends Error {
   }
 }
 
-export async function request({ url, key }, { method = 'GET', path, query, body }, fetchImpl = globalThis.fetch) {
-  if (!key) throw new ApiError(0, 'No API key. Run `opendock login --url <site> --key odk_…` or set OPENDOCK_API_KEY.');
+export async function request({ url, key, keyForOtherSite }, { method = 'GET', path, query, body }, fetchImpl = globalThis.fetch) {
+  if (!key) {
+    const why = keyForOtherSite ? `No API key for ${url} (the saved key belongs to another site).` : 'No API key.';
+    throw new ApiError(0, `${why} Run \`opendock login --url <site> --key odk_…\` or set OPENDOCK_API_KEY.`);
+  }
   const target = new URL(path, url + '/');
   for (const [k, v] of Object.entries(query ?? {})) {
     if (v !== undefined && v !== null && v !== false && v !== '') target.searchParams.set(k, v === true ? '1' : String(v));

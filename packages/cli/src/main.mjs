@@ -170,7 +170,7 @@ export async function main(argv, { fetchImpl = globalThis.fetch, env = process.e
       const target = await resolveTarget({ url: opts.url ?? global.url, key: opts.key ?? global.key }, env);
       if (!target.key) throw new UsageError('usage: opendock login --url <site> --key <odk_…>');
       const me = await request(target, { path: '/api/auth/me' }, fetchImpl);
-      const file = await writeConfig(target, env);
+      const file = await writeConfig({ url: target.url, key: target.key }, env);
       print({ ok: true, url: target.url, user: me, config: file });
       return 0;
     }
