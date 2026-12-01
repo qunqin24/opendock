@@ -55,14 +55,14 @@ export function PluginCard({ p }: { p: Plugin }) {
         </span>
 
         <span className="mt-auto pt-3">
-          <span className="flex items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5 font-[family-name:var(--font-site-mono)] text-[11px] text-[var(--faint)]">
-            <span className="flex min-w-0 items-center gap-3">
+          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--line)] pt-2.5 font-[family-name:var(--font-site-mono)] text-[11px] text-[var(--faint)]">
+            <span className="flex items-center gap-3">
               <Downloads n={p.downloadsMonth} unknown={p.downloadsMonthUnknown} />
               {p.starsCredited > 0 && <Stars n={p.starsCredited} />}
             </span>
-            <span className="flex shrink-0 items-center gap-2">
+            <span className="ml-auto flex items-center gap-2">
               {p.pushedAt && (
-                <span className="truncate" title={t('lastPushTitle')}>
+                <span className="whitespace-nowrap" title={t('lastPushTitle')}>
                   {formatRelative(p.pushedAt, locale)}
                 </span>
               )}

@@ -102,14 +102,14 @@ export default async function PluginsPage({ params, searchParams }: Props) {
     `flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] transition-colors ${
       active ? 'bg-[var(--fg)] font-medium text-[var(--bg)]' : 'text-[var(--fg)] hover:bg-[var(--card-hover)]'
     }`;
-  const count = (active: boolean) => `font-[family-name:var(--font-site-mono)] text-[12px] ${active ? 'opacity-70' : 'text-[var(--faint)]'}`;
+  const count = (active: boolean) => `ml-auto shrink-0 font-[family-name:var(--font-site-mono)] text-[12px] whitespace-nowrap ${active ? 'opacity-70' : 'text-[var(--faint)]'}`;
   const heading = 'px-2.5 text-[11px] font-semibold tracking-[0.08em] text-[var(--faint)] uppercase';
 
   const catItem = (c: (typeof categories)[number]) => (
     <li key={c.id}>
       <Link href={toggle({ category: category === c.id ? undefined : c.id })} aria-current={category === c.id ? 'page' : undefined} className={item(category === c.id)}>
         <CatIcon name={c.icon} className="size-4 shrink-0" />
-        <span className="min-w-0 truncate">{categoryLabel(c, locale)}</span>
+        <span className="min-w-0 leading-snug">{categoryLabel(c, locale)}</span>
         <span className={count(category === c.id)}>{c.count}</span>
       </Link>
     </li>
@@ -139,11 +139,11 @@ export default async function PluginsPage({ params, searchParams }: Props) {
                 title={id === 'desktop' ? common('desktopTitle') : undefined}
               >
                 {id === 'desktop' ? (
-                  <Monitor aria-hidden strokeWidth={1.75} className="size-4" />
+                  <Monitor aria-hidden strokeWidth={1.75} className="size-4 shrink-0" />
                 ) : (
-                  <span className="grid size-4 place-items-center font-[family-name:var(--font-site-mono)] text-[10px] font-semibold">{id.toUpperCase()}</span>
+                  <span className="grid size-4 shrink-0 place-items-center font-[family-name:var(--font-site-mono)] text-[10px] font-semibold">{id.toUpperCase()}</span>
                 )}
-                <span>{label}</span>
+                <span className="min-w-0 leading-snug">{label}</span>
                 <span className={count(compat === id)}>{num(total)}</span>
               </Link>
             </li>
@@ -156,7 +156,7 @@ export default async function PluginsPage({ params, searchParams }: Props) {
           <li>
             <Link href={toggle({ maintained: maintained ? undefined : '1' })} aria-current={maintained ? 'true' : undefined} className={item(Boolean(maintained))}>
               <HealthMark level="ok" className={`size-4 ${maintained ? '!text-[var(--bg)]' : ''}`} />
-              <span>{t('maintainedOnly')}</span>
+              <span className="min-w-0 leading-snug">{t('maintainedOnly')}</span>
               <span className={count(Boolean(maintained))}>{num(n.maintained)}</span>
             </Link>
           </li>
