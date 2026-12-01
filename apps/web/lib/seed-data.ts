@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { copyFile, cp, mkdir } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { dataDir, seedDirs, stateDir } from './paths';
 
@@ -27,5 +27,34 @@ export async function seedDataDirs() {
       const from = path.join(seed.state, file);
       if (!existsSync(path.join(state, file)) && existsSync(from)) await copyFile(from, path.join(state, file));
     }
+    await mergeTranslations(path.join(seed.state, 'translations.json'), path.join(state, 'translations.json'));
+  }
+}
+
+/**
+ * The translation cache only grows (hash of language + text → translation),
+ * so the copy that ships with each release can be merged into the server's:
+ * translations made anywhere reach every install, and nothing is overwritten.
+ */
+export async function mergeTranslations(from: string, into: string) {
+  if (!existsSync(from) || !existsSync(into) || path.resolve(from) === path.resolve(into)) return;
+  try {
+    const seed = JSON.parse(await readFile(from, 'utf8')) as Record<string, string>;
+    const mine = JSON.parse(await readFile(into, 'utf8')) as Record<string, string>;
+    let added = 0;
+    for (const [k, v] of Object.entries(seed)) {
+      if (!(k in mine) && typeof v === 'string' && v) {
+        mine[k] = v;
+        added++;
+      }
+    }
+    if (!added) return;
+    const sorted = Object.fromEntries(Object.entries(mine).sort(([a], [b]) => (a < b ? -1 : 1)));
+    const tmp = `${into}.tmp-${process.pid}`;
+    await writeFile(tmp, JSON.stringify(sorted) + '\n');
+    await rename(tmp, into);
+    console.log(`[opendock] added ${added} translations from the release to ${into}`);
+  } catch (error) {
+    console.warn('[opendock] could not merge the bundled translations:', error);
   }
 }

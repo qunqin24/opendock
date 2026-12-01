@@ -16,18 +16,26 @@
  * early, keeps whatever succeeded, and exits 0 — it must never fail a pipeline.
  */
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { BingTranslator } from './lib/translate.mjs';
 import { TranslationCache, translateDescriptions, formatStats } from './lib/descriptions.mjs';
 import { DESCRIPTION_LOCALES } from './lib/description-locales.mjs';
+import { SNAPSHOT_DIR, STATE_DIR } from './lib/paths.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PLUGINS_FILE = path.join(ROOT, 'src', 'data', 'plugins.json');
-const TRANSLATIONS_FILE = path.join(ROOT, 'data', 'translations.json');
-const DESCRIPTIONS_DIR = path.join(ROOT, 'src', 'data', 'descriptions');
+// The same directories as the crawler: the repo layout locally, OPENDOCK_HOME
+// on a server (the admin's "translate descriptions" runs this script there).
+const PLUGINS_FILE = path.join(SNAPSHOT_DIR, 'plugins.json');
+const TRANSLATIONS_FILE = path.join(STATE_DIR, 'translations.json');
+const DESCRIPTIONS_DIR = path.join(SNAPSHOT_DIR, 'descriptions');
+
+/** The site may read these files at any moment: never let it see half of one. */
+async function writeAtomic(file, text) {
+  const tmp = `${file}.tmp-${process.pid}`;
+  await writeFile(tmp, text);
+  await rename(tmp, file);
+}
 
 const arg = (name) => {
   const i = process.argv.indexOf(name);
@@ -60,7 +68,7 @@ async function main() {
     const { result, stats } = await translateDescriptions(snapshot.plugins, { translator, cache, maxNew: limit, log });
     await cache.save({ force: true });
     snapshot.plugins = snapshot.plugins.map((p) => withZh(p, result.get(p.name) ?? null));
-    await writeFile(PLUGINS_FILE, JSON.stringify(snapshot, null, 2));
+    await writeAtomic(PLUGINS_FILE, JSON.stringify(snapshot, null, 2));
     const withZhCount = snapshot.plugins.filter((p) => p.descriptionZh).length;
     log(formatStats(stats));
     log(`${withZhCount}/${snapshot.plugins.length} plugins now have descriptionZh → src/data/plugins.json`);
@@ -72,7 +80,7 @@ async function main() {
     const { result, stats } = await translateDescriptions(snapshot.plugins, { translator, cache, target, maxNew: limit, log });
     await cache.save({ force: true });
     const map = Object.fromEntries(snapshot.plugins.map((p) => [p.name, result.get(p.name)]).filter(([, text]) => text));
-    await writeFile(path.join(DESCRIPTIONS_DIR, `${locale}.json`), JSON.stringify(map));
+    await writeAtomic(path.join(DESCRIPTIONS_DIR, `${locale}.json`), JSON.stringify(map));
     log(`${locale}: ${Object.keys(map).length} descriptions — ${formatStats(stats)}`);
   }
 }

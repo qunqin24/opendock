@@ -10,6 +10,7 @@ import { publishSnapshot } from '../data';
 import { loadJevSettings } from '../jev/settings';
 import { reloadOverrides } from '../overrides';
 import { loadRefreshSettings, refreshPaths } from './settings';
+import { translationsRunning } from '../translations/runner';
 
 /**
  * The daily data refresh, run by this server instead of GitHub Actions.
@@ -37,6 +38,8 @@ export const activeRefreshId = () => shared.__opendockRefresh?.id ?? null;
 
 export async function startRefresh(trigger: RefreshTrigger, userId: string | null): Promise<{ id: string } | { error: string; status: number }> {
   if (shared.__opendockRefresh) return { error: 'A refresh is already running.', status: 409 };
+  // Both write the snapshot; the translation job checks the other way round.
+  if (translationsRunning()) return { error: 'Wait for the description translation to finish.', status: 409 };
   // The crawl needs GitHub's GraphQL API; without a token it would fail a minute in.
   if (!(await loadRefreshSettings()).githubToken) return { error: 'Set a GitHub token first.', status: 400 };
   const db = getDb();

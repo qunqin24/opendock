@@ -49,6 +49,8 @@ test('commands map to the admin API', async () => {
     [['refresh', 'run'], 'POST', '/api/admin/refresh/run'],
     [['refresh', 'settings', 'set', '--enabled', 'true', '--hour', '4'], 'PUT', '/api/admin/refresh/settings', { enabled: true, hourUtc: 4 }],
     [['audit', '--action', 'override.set'], 'GET', '/api/admin/audit?action=override.set'],
+    [['translations', 'run', '--only', 'ja, de'], 'POST', '/api/admin/translations', { only: ['ja', 'de'] }],
+    [['translations', 'cancel'], 'DELETE', '/api/admin/translations'],
     [['analytics', 'set', '--domains', 'www.opendock.net'], 'PUT', '/api/admin/analytics', { umamiDomains: 'www.opendock.net' }],
     [['api', 'post', '/api/admin/jev/run', '--data', '{"scope":"missing"}', '--query', 'x=1'], 'POST', '/api/admin/jev/run?x=1', { scope: 'missing' }],
   ];
