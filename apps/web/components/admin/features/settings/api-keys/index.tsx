@@ -119,9 +119,10 @@ function NewKey({ created, origin, onDone }: { created: { key: string; name: str
     <Alert>
       <KeyRound />
       <AlertTitle>{t('createdTitle', { name: created.name })}</AlertTitle>
-      <AlertDescription className='space-y-3'>
+      {/* min-w-0 / w-full: the grid would otherwise size these to the long key and curl line and overflow the card. */}
+      <AlertDescription className='min-w-0 space-y-3'>
         <p>{t('createdHint')}</p>
-        <div className='flex items-center gap-2'>
+        <div className='flex w-full items-center gap-2'>
           <code className='min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1.5 font-mono text-xs text-foreground'>{created.key}</code>
           <Button type='button' variant='outline' size='sm' onClick={copy}>
             {copied ? <Check /> : <Copy />}
@@ -129,7 +130,7 @@ function NewKey({ created, origin, onDone }: { created: { key: string; name: str
           </Button>
         </div>
         <p>{t('example')}</p>
-        <pre className='overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs text-foreground'>
+        <pre className='w-full rounded-md bg-muted px-3 py-2 font-mono text-xs whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]'>
           {`curl -H "Authorization: Bearer ${created.key}" \\\n  ${origin}/api/v1/review/plugins?pageSize=5`}
         </pre>
         <Button type='button' variant='secondary' size='sm' onClick={onDone}>
