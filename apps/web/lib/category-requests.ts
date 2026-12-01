@@ -227,7 +227,6 @@ export async function decideRequest(
   id: string,
   decision: 'accept' | 'reject',
   userId: string | null,
-  via?: Record<string, string>,
 ): Promise<RequestError | null> {
   const db = getDb();
   const [row] = await db.select().from(categoryAppeals).where(eq(categoryAppeals.id, id));
@@ -236,6 +235,6 @@ export async function decideRequest(
   const status = decision === 'accept' ? 'accepted' : 'rejected';
   await db.update(categoryAppeals).set({ status, decidedAt: new Date(), decidedBy: userId }).where(eq(categoryAppeals.id, id));
   if (status === 'accepted') await applyCategory(row.packageName, row.requestedCategory, id, userId);
-  await db.insert(auditLog).values({ userId, action: `category-request.${status}`, target: row.packageName, detail: { id, to: row.requestedCategory, ...via } });
+  await db.insert(auditLog).values({ userId, action: `category-request.${status}`, target: row.packageName, detail: { id, to: row.requestedCategory } });
   return null;
 }

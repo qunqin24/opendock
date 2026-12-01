@@ -308,7 +308,6 @@ export async function decideSubmission(
   decision: 'accept' | 'reject',
   category: string | null,
   userId: string | null,
-  via?: Record<string, string>,
 ): Promise<SubmissionError | null> {
   const db = getDb();
   const [row] = await db.select().from(pluginSubmissions).where(eq(pluginSubmissions.id, id));
@@ -329,7 +328,7 @@ export async function decideSubmission(
       .values({ packageName: row.packageName, ...values })
       .onConflictDoUpdate({ target: pluginOverrides.packageName, set: values });
   }
-  await db.insert(auditLog).values({ userId, action: `submission.${status}`, target: row.packageName, detail: { id, category, ...via } });
+  await db.insert(auditLog).values({ userId, action: `submission.${status}`, target: row.packageName, detail: { id, category } });
   if (status === 'accepted') await reloadOverrides();
   return null;
 }

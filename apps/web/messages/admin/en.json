@@ -96,7 +96,9 @@
       "analyticsUrl": "The script URL is not valid.",
       "analyticsHttps": "The script URL must use https.",
       "analyticsId": "The website ID must be the UUID Umami shows.",
-      "analyticsDomains": "Domains must be host names separated by commas."
+      "analyticsDomains": "Domains must be host names separated by commas.",
+      "keyNotAllowed": "This needs a signed-in admin, not an API key.",
+      "keyOwnerGone": "The admin who created this key no longer exists."
     }
   },
   "nav": {
@@ -454,16 +456,16 @@
     },
     "apiKeys": {
       "title": "API keys",
-      "description": "Keys for the external review API, for scripts or your own agent.",
-      "docs": "The API lets a key read the review queues and decide them like you do here. Decisions are logged under your account with the key's name. <link>API description (OpenAPI)</link>",
+      "description": "Keys for the OpenDock CLI, scripts or your own agent. A key can do everything an admin can, except manage keys, sessions and the password.",
+      "docs": "Use it with the OpenDock CLI; actions are recorded under your account. <link>CLI guide</link>",
       "name": "Key name",
       "namePlaceholder": "What uses it, e.g. My review agent",
       "create": "Create key",
       "createdTitle": "Key “{name}” created",
-      "createdHint": "Copy it now: it is shown only once. Anyone with it can review plugins.",
+      "createdHint": "Copy it now: it is shown only once. Anyone with it can manage OpenDock as you.",
       "copy": "Copy",
       "copied": "Copied",
-      "example": "Try it:",
+      "example": "Use it with the CLI:",
       "done": "Done",
       "empty": "No keys yet.",
       "createdAt": "created {when}",

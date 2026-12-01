@@ -72,16 +72,16 @@ snapshot and admin/API routes return 503.
 - **Jev** — classification runs, the review queues, category requests and
   submissions are in `apps/web/lib/jev/`, `lib/category-requests.ts` and
   `lib/submissions.ts`; every Jev call is logged to `jev_log`.
-- **External API** — `/api/v1` (`app/api/v1/`), for scripts and agents:
-  the review queues (`/api/v1/review/{plugins,categories,excluded,submissions,category-requests}`)
-  and their decisions, described at `/api/v1/openapi.json` and in
-  `docs/review-api.md` (+ `.zh-CN.md`; update them with the routes). Callers send
-  `Authorization: Bearer odk_…`; admins create and revoke keys in
-  `/admin/settings/api-keys` (`lib/api-keys.ts`, table `api_keys`, only the
-  SHA-256 is stored). Actions run as the key's creator and the audit log
-  names the key. Decision logic is shared with the admin
-  (`lib/override-actions.ts`, `lib/review.ts`, `decideSubmission`,
-  `decideRequest`); keep the two in step.
+- **Admin CLI** — `packages/cli` (no dependencies, `bin/opendock.mjs`)
+  wraps the admin API for scripts and agents; `src/commands.mjs` maps each
+  command to a `/api/admin/*` request. It authenticates with an API key
+  (`Authorization: Bearer odk_…`): `requireAdmin()` in `lib/api.ts` accepts
+  a session or an admin-scope key, which acts as the admin who created it.
+  Key, session and password routes call `requireAdmin({ allowKey: false })`.
+  Keys are created in `/admin/settings/api-keys` (`lib/api-keys.ts`, table
+  `api_keys`, only the SHA-256 stored). When you add or change an admin
+  route, add or update its command, `scripts/test/cli.test.mjs` and
+  `docs/cli.md` (+ `.zh-CN.md`).
 - **Styling** — Tailwind CSS v4 with shadcn/ui tokens. Public site styles in
   `app/[locale]/site.css`; the admin has its own entry.
 - **Production** — `pnpm build` runs `next build` and then

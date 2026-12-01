@@ -83,7 +83,7 @@ export const apiKeys = pgTable(
     /** First characters of the key (`odk_ab12…`), to tell keys apart. */
     prefix: text('prefix').notNull(),
     hash: text('hash').notNull().unique(),
-    scopes: text('scopes').array().notNull().default(sql`'{review}'::text[]`),
+    scopes: text('scopes').array().notNull().default(sql`'{admin}'::text[]`),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),

@@ -55,7 +55,12 @@ export function SettingsApiKeys() {
         <p className='text-sm text-muted-foreground'>
           {t.rich('docs', {
             link: (chunks) => (
-              <a href='/api/v1/openapi.json' target='_blank' rel='noreferrer' className='font-medium text-foreground underline underline-offset-4'>
+              <a
+                href='https://github.com/qunqin24/opendock/blob/main/docs/cli.md'
+                target='_blank'
+                rel='noreferrer'
+                className='font-medium text-foreground underline underline-offset-4'
+              >
                 {chunks}
               </a>
             ),
@@ -131,7 +136,7 @@ function NewKey({ created, origin, onDone }: { created: { key: string; name: str
         </div>
         <p>{t('example')}</p>
         <pre className='w-full rounded-md bg-muted px-3 py-2 font-mono text-xs whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]'>
-          {`curl -H "Authorization: Bearer ${created.key}" \\\n  ${origin}/api/v1/review/plugins?pageSize=5`}
+          {`opendock login --url ${origin} --key ${created.key}\nopendock overview`}
         </pre>
         <Button type='button' variant='secondary' size='sm' onClick={onDone}>
           {t('done')}

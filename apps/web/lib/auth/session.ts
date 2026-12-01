@@ -48,6 +48,12 @@ export async function createSession(userId: string): Promise<void> {
 }
 
 /** The signed-in user, or null. Renews sessions that are past half their life. */
+/** An admin account by id (for API keys, which act as the admin who created them). */
+export async function userById(id: string): Promise<SessionUser | null> {
+  const [row] = await getDb().select().from(users).where(eq(users.id, id)).limit(1);
+  return row ? toUser(row) : null;
+}
+
 export async function currentUser(): Promise<SessionUser | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;

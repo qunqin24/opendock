@@ -134,9 +134,16 @@ The admin shows the running version under **Settings → About & updates** and c
 
 The public pages can report to your [Umami](https://umami.is): paste Umami's tracking code under **Settings → Analytics** in the admin (or set `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID` and `UMAMI_DOMAINS`). The admin is never tracked. Besides page views, Umami receives the events `install-copy`, `language-switch`, `plugin-submit` and `category-request`.
 
-### Review API
+### Admin CLI
 
-Hand the review queue to a script or your own agent: create a key under **Settings → API keys** in the admin, then call `/api/v1/review/...` with `Authorization: Bearer odk_…`. Decisions take effect right away and the audit log records which key made them. See the **[Review API guide](docs/review-api.md)** for every endpoint, examples and notes for agents; `/api/v1/openapi.json` has the same in OpenAPI form.
+`packages/cli` is a command-line admin for scripts and AI agents: every admin task (plugins and overrides, the review queues, submissions and category requests, Jev, data refresh, the audit log, analytics) as a command with JSON output. Create a key under **Settings → API keys** in the admin, then:
+
+```bash
+node packages/cli/bin/opendock.mjs login --url https://www.opendock.net --key odk_…
+node packages/cli/bin/opendock.mjs review list plugins --page-size 5
+```
+
+See the **[CLI guide](docs/cli.md)**.
 
 ## Known limitations
 
