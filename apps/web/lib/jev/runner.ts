@@ -107,6 +107,13 @@ async function execute(
     }
   }
 
+  // Only what needs asking counts towards progress: a "missing" run over the
+  // whole directory would otherwise crawl through thousands of cached answers
+  // (775 / 3,491 when only ~40 packages need Jev).
+  const toAsk = packages.filter((p) => !known.has(jevCacheKey(p.name, p.version)));
+  const cachedUpfront = packages.length - toAsk.length;
+  await db.update(jevRuns).set({ total: toAsk.length, cached: cachedUpfront }).where(eq(jevRuns.id, runId));
+
   let pending: { name: string; version: string | null; answer: JevAnswer }[] = [];
   let logs: Parameters<typeof writeJevLog>[0] = [];
   const flush = async () => {
@@ -149,7 +156,7 @@ async function execute(
       });
   };
 
-  const progress = { processed: 0, asked: 0, cached: 0, failed: 0, error: null as string | null };
+  const progress = { processed: 0, asked: 0, cached: cachedUpfront, failed: 0, error: null as string | null };
   const writeProgress = () =>
     db
       .update(jevRuns)
@@ -159,7 +166,7 @@ async function execute(
 
   let status: 'done' | 'failed' | 'cancelled' = 'done';
   try {
-    const result = await runJev(packages, { get: (k) => known.get(k), set: () => {}, save: flush }, {
+    const result = await runJev(toAsk, { get: (k) => known.get(k), set: () => {}, save: flush }, {
       concurrency: settings.concurrency,
       signal: controller.signal,
       ask: async (pkg, { signal }) => {
@@ -197,11 +204,11 @@ async function execute(
         if (pending.length >= FLUSH_EVERY) await flush();
       },
       onProgress: (processed, _total, stats) => {
-        Object.assign(progress, { processed, asked: stats.asked, cached: stats.cached, failed: stats.failed, error: stats.firstError });
+        Object.assign(progress, { processed, asked: stats.asked, cached: cachedUpfront + stats.cached, failed: stats.failed, error: stats.firstError });
       },
     });
     await flush();
-    Object.assign(progress, { asked: result.asked, cached: result.cached, failed: result.failed, error: result.firstError });
+    Object.assign(progress, { asked: result.asked, cached: cachedUpfront + result.cached, failed: result.failed, error: result.firstError });
     if (result.cancelled) status = 'cancelled';
     // Stopped on an auth/quota error, or nothing got through at all.
     else if (result.stopped || (result.failed > 0 && result.asked === 0 && result.cached === 0)) status = 'failed';
