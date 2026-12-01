@@ -8,6 +8,11 @@ const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.m
 
 test('release-please manifest and package.json carry the same version', () => {
   assert.equal(json('.release-please-manifest.json')['.'], json('package.json').version);
+  // The CLI is its own release-please component with its own version.
+  assert.equal(json('.release-please-manifest.json')['packages/cli'], json('packages/cli/package.json').version);
+  const config = json('release-please-config.json');
+  assert.deepEqual(config.packages['.']['exclude-paths'], ['packages/cli']);
+  assert.equal(config.packages['packages/cli'].component, 'cli');
 });
 
 test('parses release tags', () => {

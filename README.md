@@ -144,7 +144,7 @@ opendock login --url https://www.opendock.net --key odk_…
 opendock review list plugins --page-size 5
 ```
 
-See the **[CLI guide](docs/cli.md)**.
+See the **[CLI guide](packages/cli/docs/cli.md)**.
 
 ## Known limitations
 

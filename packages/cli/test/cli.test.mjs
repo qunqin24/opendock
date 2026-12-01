@@ -4,8 +4,8 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { main, commandsJson } from '../../packages/cli/src/main.mjs';
-import { COMMANDS } from '../../packages/cli/src/commands.mjs';
+import { main, commandsJson } from '../src/main.mjs';
+import { COMMANDS } from '../src/commands.mjs';
 
 const KEY = `odk_${'a'.repeat(40)}`;
 
@@ -143,12 +143,13 @@ test('every command is listed for agents and has help', async () => {
 });
 
 test('version and upgrade check npm; upgrade installs with npm only for an npm install', async () => {
-  const { compareVersions } = await import('../../packages/cli/src/self.mjs');
+  const { compareVersions } = await import('../src/self.mjs');
   assert.ok(compareVersions('0.10.0', '0.9.9') > 0);
   assert.ok(compareVersions('1.0.0', '1.0.0-rc.1') > 0);
   assert.equal(compareVersions('v0.2.0', '0.2.0'), 0);
 
   const npm = (version) => async (url) => {
+    if (String(url) === 'https://od.test/api/health') return new Response(JSON.stringify({ ok: true, version: '0.9.0' }), { status: 200 });
     assert.match(String(url), /registry\.npmjs\.org\/opendock-cli\/latest/);
     return new Response(JSON.stringify({ version }), { status: 200 });
   };
@@ -159,10 +160,12 @@ test('version and upgrade check npm; upgrade installs with npm only for an npm i
   };
 
   let c = capture();
-  assert.equal(await main(['version'], { fetchImpl: npm('99.0.0'), out: c.o, err: c.e, installKind: () => 'npm' }), 0);
+  assert.equal(await main(['version', '--url', 'https://od.test'], { fetchImpl: npm('99.0.0'), out: c.o, err: c.e, installKind: () => 'npm', env: { XDG_CONFIG_HOME: '/nonexistent-opendock-test' } }), 0);
   const v = JSON.parse(c.out);
   assert.equal(v.updateAvailable, true);
   assert.equal(v.upgrade, 'opendock upgrade');
+  // Released separately from the site: version shows the site's too.
+  assert.deepEqual(v.site, { url: 'https://od.test', version: '0.9.0' });
 
   const installed = [];
   c = capture();
@@ -177,11 +180,4 @@ test('version and upgrade check npm; upgrade installs with npm only for an npm i
   c = capture();
   assert.equal(await main(['upgrade'], { fetchImpl: npm('0.0.1'), out: c.o, err: c.e, installKind: () => 'npm', npmInstall: async () => assert.fail('must not install') }), 0);
   assert.equal(JSON.parse(c.out).updateAvailable, false);
-});
-
-test('the CLI version follows the site version', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const site = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
-  const cli = JSON.parse(await readFile(new URL('../../packages/cli/package.json', import.meta.url), 'utf8')).version;
-  assert.equal(cli, site);
 });

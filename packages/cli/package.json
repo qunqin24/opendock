@@ -9,7 +9,7 @@
     "admin",
     "agent"
   ],
-  "homepage": "https://github.com/qunqin24/opendock/blob/main/docs/cli.md",
+  "homepage": "https://github.com/qunqin24/opendock/blob/main/packages/cli/docs/cli.md",
   "bugs": "https://github.com/qunqin24/opendock/issues",
   "type": "module",
   "license": "MIT",

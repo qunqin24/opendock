@@ -56,7 +56,7 @@ export function SettingsApiKeys() {
           {t.rich('docs', {
             link: (chunks) => (
               <a
-                href='https://github.com/qunqin24/opendock/blob/main/docs/cli.md'
+                href='https://github.com/qunqin24/opendock/blob/main/packages/cli/docs/cli.md'
                 target='_blank'
                 rel='noreferrer'
                 className='font-medium text-foreground underline underline-offset-4'

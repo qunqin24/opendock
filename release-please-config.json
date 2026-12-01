@@ -3,6 +3,7 @@
   "bootstrap-sha": "751dac7b9e6ca4d4493080ddb8a569ad30c6875c",
   "include-component-in-tag": false,
   "pull-request-title-pattern": "chore: release ${version}",
+  "separate-pull-requests": true,
   "packages": {
     ".": {
       "release-type": "node",
@@ -56,11 +57,63 @@
           "hidden": true
         }
       ],
-      "extra-files": [
+      "exclude-paths": [
+        "packages/cli"
+      ]
+    },
+    "packages/cli": {
+      "release-type": "node",
+      "package-name": "opendock-cli",
+      "component": "cli",
+      "include-component-in-tag": true,
+      "pull-request-title-pattern": "chore(cli): release ${version}",
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "changelog-sections": [
         {
-          "type": "json",
-          "path": "packages/cli/package.json",
-          "jsonpath": "$.version"
+          "type": "feat",
+          "section": "Features"
+        },
+        {
+          "type": "fix",
+          "section": "Bug Fixes"
+        },
+        {
+          "type": "perf",
+          "section": "Performance"
+        },
+        {
+          "type": "revert",
+          "section": "Reverts"
+        },
+        {
+          "type": "build",
+          "section": "Build and Deployment"
+        },
+        {
+          "type": "docs",
+          "section": "Documentation",
+          "hidden": true
+        },
+        {
+          "type": "ci",
+          "section": "CI",
+          "hidden": true
+        },
+        {
+          "type": "refactor",
+          "section": "Refactoring",
+          "hidden": true
+        },
+        {
+          "type": "test",
+          "section": "Tests",
+          "hidden": true
+        },
+        {
+          "type": "chore",
+          "section": "Chores",
+          "hidden": true
         }
       ]
     }

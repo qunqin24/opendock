@@ -13,4 +13,4 @@ opendock review confirm @scope/pkg
 opendock upgrade             # update the CLI itself
 ```
 
-Full guide: [docs/cli.md](../../docs/cli.md) · [简体中文](../../docs/cli.zh-CN.md)
+Full guide: [docs/cli.md](docs/cli.md) · [简体中文](docs/cli.zh-CN.md)

@@ -117,6 +117,17 @@ export function commandsJson() {
   }));
 }
 
+/** The site's version from its public health check; never fails the command. */
+async function siteVersion(url, fetchImpl) {
+  try {
+    const res = await fetchImpl(new URL('/api/health', url + '/'), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+    const body = await res.json();
+    return { url, version: body.version ?? null };
+  } catch (e) {
+    return { url, version: null, error: String(e?.message ?? e) };
+  }
+}
+
 export async function main(argv, { fetchImpl = globalThis.fetch, env = process.env, out = process.stdout, err = process.stderr, ...deps } = {}) {
   let pretty = false;
   const print = (data) => out.write(JSON.stringify(data, null, pretty ? 2 : 0) + '\n');
@@ -149,8 +160,15 @@ export async function main(argv, { fetchImpl = globalThis.fetch, env = process.e
       }
       const updateAvailable = Boolean(latest && compareVersions(latest, VERSION) > 0);
       const install = (deps.installKind ?? installKind)();
-      if (command.local === 'version' || opts.check || !updateAvailable) {
-        print({ version: VERSION, latest, updateAvailable, install, ...(updateAvailable ? { upgrade: install === 'npm' ? 'opendock upgrade' : 'git pull' } : {}) });
+      const upgrade = updateAvailable ? { upgrade: install === 'npm' ? 'opendock upgrade' : 'git pull' } : {};
+      if (command.local === 'version') {
+        // The CLI and the site are released separately: show which site this talks to.
+        const { url } = await resolveTarget(global, env);
+        print({ version: VERSION, latest, updateAvailable, install, ...upgrade, site: await siteVersion(url, fetchImpl) });
+        return 0;
+      }
+      if (opts.check || !updateAvailable) {
+        print({ version: VERSION, latest, updateAvailable, install, ...upgrade });
         return 0;
       }
       if (install !== 'npm') {
