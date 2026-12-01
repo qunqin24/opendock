@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/qunqin24/opendock/compare/v0.4.1...v0.4.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* address the Codex review — GitHub auth failures, private repos, CLI key per site, one refresh at a time ([#54](https://github.com/qunqin24/opendock/issues/54)) ([5f822f6](https://github.com/qunqin24/opendock/commit/5f822f6742fb2b825f9889e8ae6dcb1c2467a9cc))
+* **admin:** mark PageHeader as a client component so the production build passes ([#52](https://github.com/qunqin24/opendock/issues/52)) ([4b91d41](https://github.com/qunqin24/opendock/commit/4b91d4172ba794152bf276f72624ec945289aacd))
+
 ## [0.4.1](https://github.com/qunqin24/opendock/compare/v0.4.0...v0.4.1) (2026-12-01)
 
 
