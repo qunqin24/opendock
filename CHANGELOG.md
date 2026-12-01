@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0](https://github.com/qunqin24/opendock/compare/v0.3.0...v0.4.0) (2026-12-01)
+
+
+### Features
+
+* **admin:** daily pipeline — refresh, Jev with a retry round, translations ([#46](https://github.com/qunqin24/opendock/issues/46)) ([688ea6a](https://github.com/qunqin24/opendock/commit/688ea6a6204b3f05bd52d6f6970af0994de1fcb6))
+* **admin:** translate missing descriptions on the server, from the admin or the CLI ([#44](https://github.com/qunqin24/opendock/issues/44)) ([8374e27](https://github.com/qunqin24/opendock/commit/8374e2709faca30c72e30109067448528c96a4e3))
+* **web:** report data errors on the site instead of GitHub issues ([#47](https://github.com/qunqin24/opendock/issues/47)) ([f16cf18](https://github.com/qunqin24/opendock/commit/f16cf18d74e77816c6f05d5c799ab3a8fe5f368d))
+
 ## [0.3.0](https://github.com/qunqin24/opendock/compare/v0.2.0...v0.3.0) (2026-12-01)
 
 
