@@ -31,13 +31,13 @@ export function Downloads({ n, unknown = false, className = '' }: { n: number; u
   const locale = useLocale() as Locale;
   if (unknown) {
     return (
-      <span className={`inline-flex items-center gap-1 ${className}`} title={t('downloadsUnknown')}>
+      <span className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`} title={t('downloadsUnknown')}>
         <Download aria-hidden className="size-3" strokeWidth={STROKE} />—<span className="sr-only"> {t('downloadsUnknown')}</span>
       </span>
     );
   }
   return (
-    <span className={`inline-flex items-center gap-1 ${className}`} title={t('downloadsTitle', { count: formatNumber(n, locale) })}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`} title={t('downloadsTitle', { count: formatNumber(n, locale) })}>
       <Download aria-hidden className="size-3" strokeWidth={STROKE} />
       {formatCount(n, locale)}
       <span className="text-[var(--faint)]">{t('perMonth')}</span>
@@ -50,7 +50,7 @@ export function Stars({ n, className = '' }: { n: number; className?: string }) 
   const t = useTranslations('common');
   const locale = useLocale() as Locale;
   return (
-    <span className={`inline-flex items-center gap-1 ${className}`} title={t('starsTitle', { count: formatNumber(n, locale) })}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`} title={t('starsTitle', { count: formatNumber(n, locale) })}>
       <Star aria-hidden className="size-3" strokeWidth={STROKE} />
       {formatCount(n, locale)}
       <span className="sr-only"> {t('starsSr')}</span>
