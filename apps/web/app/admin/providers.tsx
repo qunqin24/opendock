@@ -21,7 +21,9 @@ function makeQueryClient(getT: () => ErrorTranslator) {
           return failureCount < 2;
         },
         refetchOnWindowFocus: process.env.NODE_ENV === 'production',
-        staleTime: 10 * 1000,
+        // A minute: going back to a page shows what it had at once; pages that
+        // follow running jobs poll on their own (refetchInterval).
+        staleTime: 60 * 1000,
       },
       mutations: {
         onError: (error) => {

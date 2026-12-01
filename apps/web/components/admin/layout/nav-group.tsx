@@ -1,5 +1,7 @@
 import { type ReactNode } from 'react'
 import Link from 'next/link'
+import { useQueryClient } from '@tanstack/react-query'
+import { prefetchAdminPage } from '@/lib/admin/prefetch'
 import { usePathname } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import {
@@ -65,6 +67,9 @@ function NavBadge({ children }: { children: ReactNode }) {
 
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
   const { setOpenMobile } = useSidebar()
+  const queryClient = useQueryClient()
+  // Start the page's data requests on hover/focus/touch, before the click.
+  const prefetch = () => prefetchAdminPage(queryClient, item.url)
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -72,7 +77,13 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
         isActive={checkIsActive(href, item)}
         tooltip={item.title}
       >
-        <Link href={item.url} onClick={() => setOpenMobile(false)}>
+        <Link
+          href={item.url}
+          onClick={() => setOpenMobile(false)}
+          onMouseEnter={prefetch}
+          onFocus={prefetch}
+          onTouchStart={prefetch}
+        >
           {item.icon && <item.icon />}
           <span>{item.title}</span>
           {item.badge && <NavBadge>{item.badge}</NavBadge>}
