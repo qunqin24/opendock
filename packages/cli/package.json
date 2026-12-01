@@ -1,6 +1,6 @@
 {
   "name": "opendock-cli",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Command-line admin for OpenDock (the OpenCode plugin directory), made for scripts and AI agents.",
   "keywords": [
     "opendock",
