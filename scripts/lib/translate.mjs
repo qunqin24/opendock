@@ -149,6 +149,11 @@ export class BingTranslator {
     return this.#stopReason !== null;
   }
 
+  /** Stops on purpose (a cancel): requests already sent finish, no new ones start. */
+  stop(reason = 'stopped') {
+    this.#trip(reason);
+  }
+
   async translate(text, { to = DEFAULT_TARGET, from = 'auto-detect' } = {}) {
     if (typeof text !== 'string' || !text.trim()) throw new TranslateError('empty text');
     if (text.length > MAX_CHARS) throw new TranslateError(`text longer than ${MAX_CHARS} characters`);

@@ -17,6 +17,7 @@ import {
   TranslationCache,
   cacheKey,
   classifyText,
+  countTranslatable,
   normalizeSource,
   translateDescriptions,
 } from '../lib/descriptions.mjs';
@@ -432,4 +433,38 @@ test('Chinese descriptions are skipped for Simplified Chinese but translated for
   assert.equal((await translateDescriptions(plugins, { translator: tr, cache })).stats.skipped.chinese, 1);
   const r = await translateDescriptions(plugins, { translator: tr, cache, target: 'zh-Hant' });
   assert.equal(r.result.get('a'), 'TW(把会话同步到 Notion 的插件)');
+});
+
+test('checkpoints hand out the results so far; coverage counts only what can be translated', async (t) => {
+  const { cache } = await tmpCache(t);
+  const plugins = [
+    ...Array.from({ length: 5 }, (_, i) => ({ name: `p${i}`, description: `Plugin number ${i} does things.` })),
+    { name: 'name', description: 'Opencode' }, // comes back unchanged
+    { name: 'zh', description: '把会话同步到 Notion 的插件' },
+    { name: 'none', description: null },
+  ];
+  const seen = [];
+  const tr = fakeTranslator((s) => (s === 'Opencode' ? s : `ZH(${s})`));
+  await translateDescriptions(plugins, {
+    translator: tr,
+    cache,
+    batchChars: 0,
+    concurrency: 1,
+    saveEvery: 2,
+    label: 'zh',
+    onCheckpoint: (result) => seen.push([...result.values()].filter(Boolean).length),
+  });
+  assert.ok(seen.length >= 2, `checkpoints: ${seen}`);
+  assert.ok(seen[0] < 5 && seen.at(-1) <= 5);
+  // zh: the Chinese one is skipped and "Opencode" came back unchanged.
+  assert.equal(countTranslatable(plugins, { cache }), 5);
+  // Japanese translates the Chinese description; nothing is cached for it yet.
+  assert.equal(countTranslatable(plugins, { target: 'ja', cache }), 7);
+});
+
+test('stop() ends a run on purpose: nothing new is sent', async () => {
+  const bing = new BingTranslator({ fetch: async () => assert.fail('must not fetch'), sleep: async () => {} });
+  bing.stop('stopped (SIGTERM)');
+  assert.equal(bing.stopped, true);
+  await assert.rejects(bing.translate('hello'), TranslatorStopped);
 });

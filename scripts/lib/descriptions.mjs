@@ -120,6 +120,10 @@ export class TranslationCache {
  * @param {number} [o.budgetMs]    wall-clock cap for the translation phase
  * @param {string} [o.target]      Bing target language (default Simplified Chinese)
  * @param {number} [o.batchChars]  max characters per request; 0 = one description per request
+ * @param {string} [o.label]       name in progress lines (the site locale; default `target`)
+ * @param {(result: Map<string, string|null>) => unknown} [o.onCheckpoint]
+ *        called with the results so far each time the cache is saved, so a
+ *        caller can write them out before the run ends
  * @returns {Promise<{ result: Map<string, string|null>, stats: object }>} result is keyed by plugin name
  */
 export async function translateDescriptions(plugins, {
@@ -131,6 +135,8 @@ export async function translateDescriptions(plugins, {
   budgetMs = Infinity,
   concurrency = 2,
   saveEvery = 25,
+  label = target,
+  onCheckpoint = null,
   log = () => {},
 } = {}) {
   const started = Date.now();
@@ -189,7 +195,8 @@ export async function translateDescriptions(plugins, {
     if (++sinceSave >= saveEvery) {
       sinceSave = 0;
       await cache.save().catch(() => {});
-      log(`  ${target}: translated ${stats.translated + stats.unchanged}/${queue.length} (${stats.failed} failed)`);
+      log(`  ${label}: translated ${stats.translated + stats.unchanged}/${queue.length} (${stats.failed} failed)`);
+      await onCheckpoint?.(result);
     }
   };
 
@@ -254,6 +261,30 @@ export async function translateDescriptions(plugins, {
   stats.stopReason = translator?.stopReason ?? null;
   stats.ms = Date.now() - started;
   return { result, stats };
+}
+
+/**
+ * How many of `plugins` can show a translation into `target`: worth sending
+ * (classifyText) and not known to come back unchanged (names, jargon). The
+ * admin measures coverage against this, not against every description.
+ */
+export function countTranslatable(plugins, { target = DEFAULT_TARGET, cache } = {}) {
+  let n = 0;
+  for (const p of plugins) {
+    const c = classifyText(p.description, { target });
+    if (c.ok && cache?.get(cacheKey(c.text, { target })) !== c.text) n++;
+  }
+  return n;
+}
+
+/** `<snapshot>/descriptions/translatable.json`: countTranslatable per site locale (zh included). */
+export const TRANSLATABLE_FILE = 'translatable.json';
+
+export function translatableByLocale(plugins, locales, cache) {
+  return Object.fromEntries([
+    ['zh', countTranslatable(plugins, { cache })],
+    ...Object.entries(locales).map(([locale, target]) => [locale, countTranslatable(plugins, { target, cache })]),
+  ]);
 }
 
 export function formatStats(s) {

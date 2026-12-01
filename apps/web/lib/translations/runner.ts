@@ -131,18 +131,37 @@ function zhCount(snapshot: string): number {
   }
 }
 
-/** How many descriptions each language has, out of the plugins that have one. */
+/**
+ * How many descriptions each language has, out of those that can have one:
+ * the scripts write that count to descriptions/translatable.json, leaving
+ * out descriptions that are skipped (already Chinese for zh, too long, not
+ * prose) or that come back unchanged. Older snapshots without the file fall
+ * back to every plugin with a description.
+ */
 export function translationCoverage() {
   const snapshot = path.join(dataDir(), 'plugins.json');
-  const total = countKeys(snapshot, (j) => (j as { plugins: { description?: string | null }[] }).plugins.filter((p) => p.description?.trim()).length);
-  return TRANSLATED_LOCALES.map((locale) => ({
-    locale,
-    translated:
+  const withDescription = countKeys(snapshot, (j) => (j as { plugins: { description?: string | null }[] }).plugins.filter((p) => p.description?.trim()).length);
+  const translatable = readTranslatable(path.join(dataDir(), 'descriptions', 'translatable.json'));
+  return TRANSLATED_LOCALES.map((locale) => {
+    const total = translatable?.[locale] ?? withDescription;
+    const translated =
       locale === 'zh'
         ? zhCount(snapshot)
-        : countKeys(path.join(dataDir(), 'descriptions', `${locale}.json`), (j) => Object.keys(j as object).length),
-    total,
-  }));
+        : countKeys(path.join(dataDir(), 'descriptions', `${locale}.json`), (j) => Object.keys(j as object).length);
+    return { locale, translated: Math.min(translated, total), total };
+  });
+}
+
+let translatableCache: { mtimeMs: number; counts: Record<string, number> } | null = null;
+
+function readTranslatable(file: string): Record<string, number> | null {
+  try {
+    const { mtimeMs } = fs.statSync(file);
+    if (translatableCache?.mtimeMs !== mtimeMs) translatableCache = { mtimeMs, counts: JSON.parse(fs.readFileSync(file, 'utf8')) };
+    return translatableCache.counts;
+  } catch {
+    return null;
+  }
 }
 
 export function translationStatus() {
