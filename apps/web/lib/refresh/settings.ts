@@ -22,6 +22,10 @@ export interface RefreshSettings {
   minuteUtc: number;
   /** Translate new descriptions to Chinese (Bing, best effort). */
   translate: boolean;
+  /** After a refresh: Jev classifies new packages, then retries what failed once (lib/pipeline.ts). */
+  pipelineJev: boolean;
+  /** After a refresh: translate every missing description. */
+  pipelineTranslations: boolean;
   githubToken: string | null;
   githubTokenSource: 'settings' | 'env' | null;
 }
@@ -38,6 +42,8 @@ export async function loadRefreshSettings(): Promise<RefreshSettings> {
     hourUtc: s.hourUtc ?? 3,
     minuteUtc: s.minuteUtc ?? 0,
     translate: s.translate ?? true,
+    pipelineJev: s.pipelineJev ?? true,
+    pipelineTranslations: s.pipelineTranslations ?? true,
     githubToken: s.githubToken || envToken,
     githubTokenSource: s.githubToken ? 'settings' : envToken ? 'env' : null,
   };
@@ -49,6 +55,8 @@ export function publicRefreshSettings(s: RefreshSettings) {
     hourUtc: s.hourUtc,
     minuteUtc: s.minuteUtc,
     translate: s.translate,
+    pipelineJev: s.pipelineJev,
+    pipelineTranslations: s.pipelineTranslations,
     hasGithubToken: Boolean(s.githubToken),
     githubTokenSource: s.githubTokenSource,
     githubTokenHint: s.githubToken ? `…${s.githubToken.slice(-4)}` : null,
@@ -60,6 +68,8 @@ export type RefreshSettingsInput = {
   hourUtc?: number;
   minuteUtc?: number;
   translate?: boolean;
+  pipelineJev?: boolean;
+  pipelineTranslations?: boolean;
   /** A new token; '' or null removes the stored one. Omit to keep. */
   githubToken?: string | null;
 };
@@ -69,6 +79,8 @@ export async function saveRefreshSettings(input: RefreshSettingsInput, userId: s
   const next: Stored = { ...((row?.value ?? {}) as Stored) };
   if (input.enabled !== undefined) next.enabled = Boolean(input.enabled);
   if (input.translate !== undefined) next.translate = Boolean(input.translate);
+  if (input.pipelineJev !== undefined) next.pipelineJev = Boolean(input.pipelineJev);
+  if (input.pipelineTranslations !== undefined) next.pipelineTranslations = Boolean(input.pipelineTranslations);
   if (input.hourUtc !== undefined) {
     if (!Number.isInteger(input.hourUtc) || input.hourUtc < 0 || input.hourUtc > 23) return 'The hour must be from 0 to 23.';
     next.hourUtc = input.hourUtc;

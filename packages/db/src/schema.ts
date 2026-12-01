@@ -147,6 +147,19 @@ export const jevResults = pgTable('jev_results', {
   answeredAt: timestamp('answered_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Packages Jev could not answer for (429, timeouts …), per Jev run that tried.
+ * Cleared when an answer arrives. After two failed runs the package goes to
+ * the "is it a plugin" review queue (lib/data.ts), so a person decides.
+ */
+export const jevFailures = pgTable('jev_failures', {
+  packageName: text('package_name').primaryKey(),
+  version: text('version'),
+  attempts: integer('attempts').notNull().default(1),
+  lastError: text('last_error'),
+  failedAt: timestamp('failed_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const appealStatus = pgEnum('appeal_status', ['accepted', 'rejected', 'review', 'error']);
 
 /**

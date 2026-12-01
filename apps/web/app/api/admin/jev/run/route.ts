@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   const scope = input?.scope === 'all' ? 'all' : 'missing';
   const result = await startJevRun(scope, user.id);
   if ('error' in result) return fail(result.status, result.error);
-  return json(result, 202);
+  return json({ id: result.id }, 202);
 }
 
 /** Cancels the run in progress; answers saved so far are kept. */

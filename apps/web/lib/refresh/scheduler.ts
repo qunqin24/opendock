@@ -1,6 +1,6 @@
 import { getDb, refreshRuns } from '@opendock/db';
 import { and, desc, eq } from 'drizzle-orm';
-import { startRefresh } from './runner';
+import { startPipeline } from '../pipeline';
 import { loadRefreshSettings } from './settings';
 
 /**
@@ -33,7 +33,7 @@ async function tick() {
       .orderBy(desc(refreshRuns.startedAt))
       .limit(1);
     if (last && last.startedAt >= slot) return;
-    const result = await startRefresh('schedule', null);
+    const result = await startPipeline('schedule', null);
     if ('error' in result && result.status !== 409) console.error('[opendock] scheduled refresh did not start:', result.error);
   } catch (error) {
     console.error('[opendock] refresh scheduler:', error);

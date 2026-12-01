@@ -84,11 +84,11 @@ Jev 的三个队列：**plugins**（Jev 判断不了是不是 OpenCode 插件，
 
 | 命令 | 作用 |
 |---|---|
-| `refresh status` | 最近一次运行、它的日志、历史记录和定时设置 |
-| `refresh run` / `refresh cancel` | 立即刷新（约 20 分钟）/ 停止；运行成功之前线上数据不变 |
+| `refresh status` | 最近一次运行、它的日志、历史记录、定时设置和流水线各步骤的状态 |
+| `refresh run [--refresh-only]` / `refresh cancel` | 立即运行流水线（先刷新，约 20 分钟，再跑 Jev 并重试失败的一轮，最后补齐翻译）/ 停止正在进行的步骤；刷新成功之前线上数据不变 |
 | `refresh run-log <id>` | 某一次运行及其日志 |
 | `refresh settings show` | 定时、翻译、GitHub token 状态 |
-| `refresh settings set [--enabled --hour --minute --translate --github-token]` | 修改这些设置（时间是 UTC） |
+| `refresh settings set [--enabled --hour --minute --translate --auto-jev --auto-translate --github-token]` | 修改这些设置（时间是 UTC）；`--auto-jev`、`--auto-translate` 控制流水线后面的步骤是否运行 |
 
 ### 描述翻译
 

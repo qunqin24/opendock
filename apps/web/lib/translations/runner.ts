@@ -38,7 +38,7 @@ const shared = globalThis as typeof globalThis & { __opendockTranslations?: Run 
 
 export const translationsRunning = () => shared.__opendockTranslations?.status === 'running';
 
-export function startTranslations(userId: string | null, only?: string[]): { ok: true } | { error: string; status: number } {
+export function startTranslations(userId: string | null, only?: string[]): { ok: true; done: Promise<Run['status']> } | { error: string; status: number } {
   if (translationsRunning()) return { error: 'Translations are already running.', status: 409 };
   if (activeRefreshId()) return { error: 'Wait for the data refresh to finish.', status: 409 };
   const langs = only?.length ? only : null;
@@ -66,6 +66,8 @@ export function startTranslations(userId: string | null, only?: string[]): { ok:
   child.stdout.setEncoding('utf8').on('data', say);
   child.stderr.setEncoding('utf8').on('data', say);
   child.on('error', (err) => say(`› could not start the translation: ${err.message}`));
+  let finish: (status: Run['status']) => void = () => {};
+  const done = new Promise<Run['status']>((resolve) => (finish = resolve));
   child.on('close', (code) => {
     clearTimeout(timer);
     run.child = null;
@@ -83,9 +85,10 @@ export function startTranslations(userId: string | null, only?: string[]): { ok:
       .insert(auditLog)
       .values({ userId: run.startedBy, action: `translations.${run.status}`, detail: { only: run.only, error: run.error } })
       .catch(() => {});
+    finish(run.status);
   });
   void getDb().insert(auditLog).values({ userId, action: 'translations.started', detail: { only: langs } }).catch(() => {});
-  return { ok: true };
+  return { ok: true, done };
 }
 
 export function cancelTranslations(): boolean {

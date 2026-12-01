@@ -63,6 +63,8 @@ export interface Plugin {
   pluginP?: number | null;
   /** 'review': Jev was unsure whether this is an OpenCode plugin; 'no': hidden as not a plugin. */
   pluginCheck?: PluginVerdict;
+  /** Jev failed to answer this package in two runs in a row; it waits in the review queue. */
+  jevError?: string | null;
   /** Jev's own answer (top category even below the threshold), when it has one. */
   jev?: JevAnswerView | null;
   /** Hidden because Jev (or a reviewer) decided it is not an OpenCode plugin. */
@@ -175,6 +177,13 @@ export interface JevAnswerView {
 let jevAnswers = new Map<string, JevAnswerView>();
 let jevThresholds: JevThresholds = { ...JEV_DEFAULTS.thresholds };
 
+let jevFailed = new Map<string, string>();
+/** Packages Jev failed to answer twice in a row, with the last error (lib/overrides.ts). */
+export function setJevFailures(next: Map<string, string>) {
+  jevFailed = next;
+  view = null;
+}
+
 export function setJev(answers: Map<string, JevAnswerView>, thresholds: JevThresholds) {
   jevAnswers = answers;
   jevThresholds = thresholds;
@@ -232,14 +241,18 @@ function build() {
   const all = base.map((p): Plugin => {
     const o = overrides.get(p.name);
     const j = jevAnswers.get(p.name) ?? null;
-    if (!o && !j) return p;
+    const jevError = j ? null : (jevFailed.get(p.name) ?? null);
+    if (!o && !j && !jevError) return p;
     // Precedence: reviewer override > Jev (when sure enough) > snapshot.
     const jevCat = j ? jevCategory(j, jevThresholds) : null;
     const pluginP = j?.pluginP ?? p.pluginP ?? null;
-    const pluginCheck = pluginVerdict(
+    const verdict = pluginVerdict(
       { pluginP, manifestSignal: Boolean(p.opencode) && !p.opencodeInferred, curated: o?.isPlugin },
       jevThresholds,
     );
+    // Jev could not answer twice: unless the package says it is a plugin or a
+    // reviewer decided, a person looks at it.
+    const pluginCheck = jevError && verdict === 'unknown' ? 'review' : verdict;
     return {
       ...p,
       title: o?.title || p.title,
@@ -252,6 +265,7 @@ function build() {
       pluginCheck,
       excluded: pluginCheck === 'no',
       jev: j,
+      jevError,
     };
   });
   const plugins = all.filter((p) => !p.blocked && !p.excluded);
