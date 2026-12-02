@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.4](https://github.com/qunqin24/opendock/compare/v0.4.3...v0.4.4) (2026-12-02)
+
+
+### Bug Fixes
+
+* **web:** serve robots.txt ourselves so Baiduspider may crawl ([#58](https://github.com/qunqin24/opendock/issues/58)) ([d8a998c](https://github.com/qunqin24/opendock/commit/d8a998c72741fed6f8c20c78bf87482a340be827))
+
 ## [0.4.3](https://github.com/qunqin24/opendock/compare/v0.4.2...v0.4.3) (2026-12-01)
 
 
