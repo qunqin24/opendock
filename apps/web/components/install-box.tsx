@@ -3,6 +3,7 @@
 import { Check, Copy, FileJson, Info, Terminal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
+import { Link } from '@/i18n/navigation';
 import type { InstallOption } from '@/lib/install';
 
 type CopyState = 'idle' | 'copied' | 'manual';
@@ -11,7 +12,18 @@ type CopyState = 'idle' | 'copied' | 'manual';
  * How to install one plugin. Keeps the command/snippet as the visual focus,
  * with a concise caption below and an optional compact compatibility note.
  */
-export function InstallBox({ options, note, title }: { options: InstallOption[]; note: string | null; title?: string }) {
+export function InstallBox({
+  options,
+  note,
+  title,
+  market,
+}: {
+  options: InstallOption[];
+  note: string | null;
+  title?: string;
+  /** `/market <name>`: the same plugin from inside OpenCode, with the OpenDock plugin. */
+  market?: string | null;
+}) {
   const t = useTranslations('install');
   const [active, setActive] = useState(options[0].id);
   const [copy, setCopy] = useState<CopyState>('idle');
@@ -134,6 +146,15 @@ export function InstallBox({ options, note, title }: { options: InstallOption[];
           </p>
         )}
       </div>
+      {market && (
+        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-[var(--line)] px-4 py-2.5 text-[12px] text-[var(--muted)]">
+          <span>{t('inOpenCode')}</span>
+          <code className="min-w-0 font-[family-name:var(--font-site-mono)] text-[12px] text-[var(--fg)] [overflow-wrap:anywhere]">{market}</code>
+          <Link href="/market" className="ml-auto font-medium text-[var(--fg)] hover:underline hover:underline-offset-4">
+            {t('marketLink')}
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

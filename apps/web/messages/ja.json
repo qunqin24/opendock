@@ -79,10 +79,10 @@
     "trending": "トレンド",
     "updated": "最近更新",
     "categories": "カテゴリ",
-    "dockStatus": "開発中",
+    "dockStatus": "新機能",
     "dockTitle": "OpenCode の中からプラグインをインストール・管理",
-    "dockBody": "OpenDock プラグインは、このディレクトリを OpenCode のパネルとして表示します。設定ファイルを編集せずに、プラグインの検索、インストール、更新、削除ができます。",
-    "dockPlanned": "予定しているコマンドです（未公開）",
+    "dockBody": "OpenDock プラグインでこのディレクトリが OpenCode の中に入ります。/market と打てば、設定ファイルを触らずにプラグインを検索・インストール・更新・削除できます。",
+    "dockPlanned": "あとは OpenCode で /market と入力",
     "mcpLabel": "MCP サーバー · 利用可能",
     "mcpTitle": "エージェントの中からプラグインを探す",
     "mcpBody": "OpenDock を MCP サーバーとして追加すると、OpenCode、Claude Code、その他の MCP クライアントから {count} 件すべてのプラグインを検索でき、お使いの OpenCode バージョンに合ったインストールコマンドも取得できます。読み取り専用で、アカウントもキーも不要です。",
@@ -99,7 +99,8 @@
       "opencode": "opencode.json に追加してください。OpenCode が自動で接続します。",
       "claude": "ターミナルで実行してください。",
       "endpoint": "Streamable HTTP の MCP に対応した、その他のクライアント向けです。"
-    }
+    },
+    "dockMore": "詳しく見る"
   },
   "list": {
     "metaTitle": "OpenCode プラグイン一覧",
@@ -250,7 +251,9 @@
     "note": {
       "v1": "OpenCode V1 向けに作られています。OpenCode V2 では読み込まれません。",
       "unknown": "このパッケージには、対応する OpenCode のバージョンが記載されていません。"
-    }
+    },
+    "inOpenCode": "OpenCode 内で：",
+    "marketLink": "OpenDock プラグインについて"
   },
   "about": {
     "metaTitle": "ランキングの仕組み",
@@ -474,5 +477,34 @@
     "notListed": "プラグインがまだ OpenDock にありませんか？",
     "notListedLink": "掲載を申請する",
     "reportGithub": "GitHub を使う場合は、こちらで issue を作成できます："
+  },
+  "market": {
+    "metaTitle": "OpenCode 用 OpenDock プラグイン",
+    "metaDescription": "OpenDock プラグインで、OpenCode の中からプラグインを探してインストール・更新・削除できます。エージェントに探してもらうこともできます。",
+    "title": "OpenCode の中で OpenDock",
+    "lead": "OpenCode から離れず、設定ファイルも編集せずに、OpenDock のすべてのプラグインを見てインストール・更新・削除できます。",
+    "installTitle": "インストール",
+    "installHint": "ターミナルで実行してから OpenCode を再起動してください。OpenCode 2 が必要です。",
+    "useTitle": "使い方",
+    "agentLabel": "エージェントに頼む",
+    "use": {
+      "browse": "すべてのプラグインを一覧・検索します。コマンドの後に語を続けるとそのまま検索。Enter で詳細を開き、全プロジェクトかこのプロジェクトだけにインストールします。",
+      "installed": "インストール済みのプラグイン、更新があるもの、もう使わないものの削除。",
+      "agent": "「コミットメッセージを書いてくれるプラグインを探して」のように頼むだけでも使えます。エージェントが OpenDock を検索し、インストールや削除の前には必ず確認します。"
+    },
+    "notesTitle": "補足",
+    "notes": {
+      "scope": "「このプロジェクトだけ」はプロジェクトの .opencode/opencode.jsonc に追加します。ターミナル部分しかないプラグインは常にグローバルの cli.json に入ります。",
+      "v1": "OpenCode 1 専用のプラグインは OpenCode 2 では読み込まれません。一覧には出ますが、インストールはしません。",
+      "remote": "インストールは OpenCode サーバーが動いているマシンで行われるので、リモートサーバーに接続していても使えます。"
+    },
+    "apiTitle": "公開 API",
+    "apiIntro": "プラグインは OpenDock の公開 API を読んでいます。読み取り専用・キー不要・どのオリジンからも使えるので、自由に使えます。",
+    "api": {
+      "catalog": "全プラグインの簡易一覧（ランキング順）",
+      "plugin": "1 つのプラグインの詳細とインストール方法",
+      "search": "サイトと同じ順位付きの検索",
+      "categories": "カテゴリとそれぞれのプラグイン数"
+    }
   }
 }

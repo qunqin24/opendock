@@ -79,10 +79,10 @@
     "trending": "급상승",
     "updated": "최근 업데이트",
     "categories": "카테고리",
-    "dockStatus": "개발 중",
+    "dockStatus": "새 기능",
     "dockTitle": "OpenCode 안에서 플러그인을 설치하고 관리하세요",
-    "dockBody": "OpenDock 플러그인은 이 디렉터리를 OpenCode 안의 패널로 가져옵니다. 설정 파일을 직접 고치지 않고도 플러그인을 검색, 설치, 업데이트, 제거할 수 있습니다.",
-    "dockPlanned": "예정된 명령어이며 아직 배포되지 않았습니다",
+    "dockBody": "OpenDock 플러그인이 이 디렉터리를 OpenCode 안으로 가져옵니다. /market을 입력하면 설정 파일을 고치지 않고 플러그인을 검색, 설치, 업데이트, 제거할 수 있습니다.",
+    "dockPlanned": "그다음 OpenCode에서 /market 입력",
     "mcpLabel": "MCP 서버 · 지금 사용 가능",
     "mcpTitle": "에이전트 안에서 플러그인 찾기",
     "mcpBody": "OpenDock을 MCP 서버로 추가하면 OpenCode, Claude Code 등 MCP 클라이언트에서 플러그인 {count}개를 모두 검색하고, 사용 중인 OpenCode 버전에 맞는 설치 명령어를 받을 수 있습니다. 읽기 전용이며 계정이나 키가 필요 없습니다.",
@@ -99,7 +99,8 @@
       "opencode": "opencode.json에 추가하세요. OpenCode가 알아서 연결합니다.",
       "claude": "터미널에서 실행하세요.",
       "endpoint": "Streamable HTTP로 MCP를 지원하는 다른 클라이언트용입니다."
-    }
+    },
+    "dockMore": "자세히 보기"
   },
   "list": {
     "metaTitle": "OpenCode 플러그인 전체",
@@ -250,7 +251,9 @@
     "note": {
       "v1": "OpenCode V1용으로 만들어졌으며 OpenCode V2에서는 로드되지 않습니다.",
       "unknown": "이 패키지는 지원하는 OpenCode 버전을 밝히지 않았습니다."
-    }
+    },
+    "inOpenCode": "OpenCode에서:",
+    "marketLink": "OpenDock 플러그인 소개"
   },
   "about": {
     "metaTitle": "순위 산정 방식",
@@ -474,5 +477,34 @@
     "notListed": "OpenDock에 아직 없는 플러그인인가요?",
     "notListedLink": "등록을 위해 제출하기",
     "reportGithub": "GitHub를 선호한다면 여기에서 이슈를 열 수 있습니다:"
+  },
+  "market": {
+    "metaTitle": "OpenCode용 OpenDock 플러그인",
+    "metaDescription": "OpenDock 플러그인으로 OpenCode 안에서 플러그인을 찾아 설치, 업데이트, 제거하세요. 에이전트에게 찾아 달라고 할 수도 있습니다.",
+    "title": "OpenCode 안의 OpenDock",
+    "lead": "OpenCode를 떠나거나 설정 파일을 고치지 않고도 OpenDock의 모든 플러그인을 둘러보고 설치, 업데이트, 제거할 수 있습니다.",
+    "installTitle": "설치",
+    "installHint": "터미널에서 실행한 뒤 OpenCode를 다시 시작하세요. OpenCode 2가 필요합니다.",
+    "useTitle": "사용법",
+    "agentLabel": "에이전트에게 요청",
+    "use": {
+      "browse": "모든 플러그인을 둘러보고 검색합니다. 명령 뒤에 단어를 붙이면 바로 검색하고, Enter로 플러그인을 열어 모든 프로젝트 또는 이 프로젝트에만 설치합니다.",
+      "installed": "설치한 플러그인, 업데이트가 있는 플러그인을 확인하고 더 쓰지 않는 것은 제거합니다.",
+      "agent": "“커밋 메시지를 써 주는 플러그인 찾아 줘”처럼 말해도 됩니다. 에이전트가 OpenDock을 검색하고, 설치하거나 제거하기 전에 먼저 묻습니다."
+    },
+    "notesTitle": "알아 둘 점",
+    "notes": {
+      "scope": "“이 프로젝트에만”은 프로젝트의 .opencode/opencode.jsonc에 추가합니다. 터미널 부분만 있는 플러그인은 항상 전역 cli.json에 들어갑니다.",
+      "v1": "OpenCode 1 전용 플러그인은 OpenCode 2에서 로드되지 않습니다. 목록에는 보이지만 설치하지는 않습니다.",
+      "remote": "설치는 OpenCode 서버가 실행되는 머신에서 이루어지므로, 터미널이 원격 서버에 연결된 경우에도 작동합니다."
+    },
+    "apiTitle": "공개 API",
+    "apiIntro": "플러그인은 OpenDock의 공개 API를 읽습니다. 읽기 전용이고 키가 필요 없으며 모든 출처를 허용하므로 직접 써도 됩니다.",
+    "api": {
+      "catalog": "모든 플러그인의 간단한 목록, 순위순",
+      "plugin": "플러그인 하나의 전체 정보와 설치 방법",
+      "search": "사이트와 같은 순위 검색",
+      "categories": "카테고리와 각 카테고리의 플러그인 수"
+    }
   }
 }

@@ -79,10 +79,10 @@
     "trending": "Im Trend",
     "updated": "Kürzlich aktualisiert",
     "categories": "Kategorien",
-    "dockStatus": "In Entwicklung",
+    "dockStatus": "Neu",
     "dockTitle": "Plugins direkt in OpenCode installieren und verwalten",
-    "dockBody": "Das OpenDock-Plugin bringt dieses Verzeichnis als Panel in OpenCode: Plugins suchen, installieren, aktualisieren und entfernen, ohne Konfigurationsdateien zu bearbeiten.",
-    "dockPlanned": "Geplanter Befehl, noch nicht veröffentlicht",
+    "dockBody": "Das OpenDock-Plugin holt dieses Verzeichnis in OpenCode: /market eingeben, um Plugins zu suchen, zu installieren, zu aktualisieren und zu entfernen, ohne Konfigurationsdateien zu bearbeiten.",
+    "dockPlanned": "Danach in OpenCode /market eingeben",
     "mcpLabel": "MCP-Server · jetzt verfügbar",
     "mcpTitle": "Plugins direkt aus dem Agenten finden",
     "mcpBody": "OpenDock als MCP-Server hinzufügen: OpenCode, Claude Code oder jeder andere MCP-Client kann dann alle {count} Plugins durchsuchen und den passenden Installationsbefehl für die verwendete OpenCode-Version abrufen. Nur lesend, ohne Konto und ohne Schlüssel.",
@@ -99,7 +99,8 @@
       "opencode": "In opencode.json eintragen. OpenCode verbindet sich von selbst.",
       "claude": "Im Terminal ausführen.",
       "endpoint": "Für jeden anderen Client, der MCP über Streamable HTTP spricht."
-    }
+    },
+    "dockMore": "So funktioniert es"
   },
   "list": {
     "metaTitle": "Alle OpenCode-Plugins",
@@ -250,7 +251,9 @@
     "note": {
       "v1": "Für OpenCode V1 entwickelt. Unter OpenCode V2 wird es nicht geladen.",
       "unknown": "Das Paket gibt nicht an, welche OpenCode-Version es unterstützt."
-    }
+    },
+    "inOpenCode": "In OpenCode:",
+    "marketLink": "Über das OpenDock-Plugin"
   },
   "about": {
     "metaTitle": "So funktioniert das Ranking",
@@ -474,5 +477,34 @@
     "notListed": "Plugin noch nicht auf OpenDock?",
     "notListedLink": "Zur Aufnahme einreichen",
     "reportGithub": "Lieber über GitHub? Dort ein Issue öffnen:"
+  },
+  "market": {
+    "metaTitle": "Das OpenDock-Plugin für OpenCode",
+    "metaDescription": "Mit dem OpenDock-Plugin OpenCode-Plugins direkt in OpenCode durchsuchen, installieren, aktualisieren und entfernen – oder den Agenten eins finden lassen.",
+    "title": "OpenDock in OpenCode",
+    "lead": "Alle Plugins auf OpenDock durchsuchen, installieren, aktualisieren und entfernen, ohne OpenCode zu verlassen oder eine Konfigurationsdatei anzufassen.",
+    "installTitle": "Installation",
+    "installHint": "Im Terminal ausführen und OpenCode neu starten. Setzt OpenCode 2 voraus.",
+    "useTitle": "Benutzung",
+    "agentLabel": "Den Agenten fragen",
+    "use": {
+      "browse": "Alle Plugins durchsehen und durchsuchen. Wörter nach dem Befehl starten eine Suche; Enter öffnet ein Plugin, das Sie für alle Projekte oder nur für dieses installieren.",
+      "installed": "Was installiert ist, welche Plugins ein Update haben, und das Entfernen der nicht mehr gebrauchten.",
+      "agent": "Oder einfach fragen, etwa „Finde ein Plugin, das Commit-Nachrichten schreibt“. Der Agent sucht auf OpenDock und fragt nach, bevor er etwas installiert oder entfernt."
+    },
+    "notesTitle": "Gut zu wissen",
+    "notes": {
+      "scope": "„Nur dieses Projekt“ trägt das Plugin in .opencode/opencode.jsonc im Projekt ein. Plugins, die nur einen Terminal-Teil haben, kommen immer in die globale cli.json.",
+      "v1": "Plugins nur für OpenCode 1 laden in OpenCode 2 nicht. Der Marktplatz zeigt sie an, installiert sie aber nicht.",
+      "remote": "Installiert wird dort, wo der OpenCode-Server läuft. Das funktioniert also auch, wenn das Terminal mit einem entfernten Server verbunden ist."
+    },
+    "apiTitle": "Öffentliche API",
+    "apiIntro": "Das Plugin liest die öffentliche API von OpenDock. Sie ist schreibgeschützt, braucht keinen Schlüssel und erlaubt jede Herkunft – Sie können sie also auch nutzen:",
+    "api": {
+      "catalog": "Alle Plugins, kompakt, nach Rang sortiert",
+      "plugin": "Ein Plugin vollständig, mit Installationsweg",
+      "search": "Die gerankte Suche wie auf dieser Seite",
+      "categories": "Die Kategorien und wie viele Plugins jede hat"
+    }
   }
 }

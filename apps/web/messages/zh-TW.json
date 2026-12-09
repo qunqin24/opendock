@@ -79,10 +79,10 @@
     "trending": "熱門趨勢",
     "updated": "最近更新",
     "categories": "分類",
-    "dockStatus": "開發中",
+    "dockStatus": "新功能",
     "dockTitle": "在 OpenCode 裡安裝與管理外掛",
-    "dockBody": "OpenDock 外掛會以面板的形式把這份目錄帶進 OpenCode：不必編輯設定檔，就能搜尋、安裝、更新與移除外掛。",
-    "dockPlanned": "規劃中的指令，尚未發布",
+    "dockBody": "OpenDock 外掛把這個目錄搬進了 OpenCode：輸入 /market 就能搜尋、安裝、更新、移除外掛，不用再手動改設定檔。",
+    "dockPlanned": "然後在 OpenCode 裡輸入 /market",
     "mcpLabel": "MCP 伺服器 · 現已推出",
     "mcpTitle": "直接在你的 Agent 裡尋找外掛",
     "mcpBody": "把 OpenDock 加為 MCP 伺服器後，OpenCode、Claude Code 或任何其他 MCP 用戶端都能搜尋全部 {count} 個外掛，並取得符合你的 OpenCode 版本的安裝指令。唯讀，不需要帳號或金鑰。",
@@ -99,7 +99,8 @@
       "opencode": "把這段加進 opencode.json，OpenCode 會自動連線。",
       "claude": "在終端機中執行這行指令。",
       "endpoint": "適用於其他支援 Streamable HTTP 上 MCP 的用戶端。"
-    }
+    },
+    "dockMore": "了解詳情"
   },
   "list": {
     "metaTitle": "全部 OpenCode 外掛",
@@ -250,7 +251,9 @@
     "note": {
       "v1": "這是為 OpenCode V1 開發的外掛，無法在 OpenCode V2 中載入。",
       "unknown": "這個套件沒有說明支援哪個 OpenCode 版本。"
-    }
+    },
+    "inOpenCode": "在 OpenCode 裡：",
+    "marketLink": "關於 OpenDock 外掛"
   },
   "about": {
     "metaTitle": "排名如何運作",
@@ -474,5 +477,34 @@
     "notListed": "外掛還沒在 OpenDock 上嗎？",
     "notListedLink": "提交收錄",
     "reportGithub": "想用 GitHub？也可以在這裡開 issue："
+  },
+  "market": {
+    "metaTitle": "OpenCode 的 OpenDock 外掛",
+    "metaDescription": "裝上 OpenDock 外掛，就能在 OpenCode 裡瀏覽、搜尋、安裝、更新和移除外掛，也可以請代理幫你找。",
+    "title": "在 OpenCode 裡用 OpenDock",
+    "lead": "不離開 OpenCode、不改設定檔，就能瀏覽 OpenDock 上的所有外掛，安裝、更新或移除。",
+    "installTitle": "安裝",
+    "installHint": "在終端機執行這條指令，然後重新啟動 OpenCode。需要 OpenCode 2。",
+    "useTitle": "怎麼用",
+    "agentLabel": "直接問代理",
+    "use": {
+      "browse": "瀏覽和搜尋所有外掛。指令後面加關鍵字就直接搜尋；按 Enter 開啟外掛詳情，可以選擇裝到所有專案或只裝到目前專案。",
+      "installed": "查看已經裝了哪些外掛、哪些有更新，移除不再使用的。",
+      "agent": "也可以直接說，例如「幫我找個能寫提交訊息的外掛」。代理會到 OpenDock 搜尋，安裝或移除前都會先問你。"
+    },
+    "notesTitle": "說明",
+    "notes": {
+      "scope": "「只安裝到目前專案」會把外掛寫進專案裡的 .opencode/opencode.jsonc。只有終端介面部分的外掛一律寫進全域的 cli.json。",
+      "v1": "只支援 OpenCode 1 的外掛在 OpenCode 2 裡無法載入。市集裡看得到它們，但不會幫你安裝。",
+      "remote": "安裝在 OpenCode 伺服器所在的機器上進行，所以終端機連的是遠端伺服器時也能用。"
+    },
+    "apiTitle": "公開 API",
+    "apiIntro": "外掛讀的是 OpenDock 的公開 API：唯讀、不需要金鑰、允許跨來源，你也可以直接使用：",
+    "api": {
+      "catalog": "所有外掛的精簡清單，依排名排序",
+      "plugin": "單一外掛的完整資訊和安裝方式",
+      "search": "和網站一樣的排序搜尋",
+      "categories": "分類和每個分類的外掛數"
+    }
   }
 }

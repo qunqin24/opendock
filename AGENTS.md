@@ -12,8 +12,8 @@ on top of it.
 |---|---|
 | `pnpm dev` | Start the Next.js dev server (port 3000) |
 | `pnpm build` | Production build of the web app |
-| `pnpm check` | Type checking (web app and `packages/db`) |
-| `pnpm test` | Crawler and helper tests (`scripts/test/`) |
+| `pnpm check` | Type checking (web app, `packages/db`, `packages/opencode-plugin`) |
+| `pnpm test` | Crawler, helper, CLI and OpenCode plugin tests |
 | `pnpm db:migrate` | Apply database migrations (they also run on server start) |
 | `pnpm data` | Full data pipeline run (npm + GitHub + downloads) |
 | `pnpm data:dev` | Data pipeline with a ~120 package subset (fast) |
@@ -36,6 +36,8 @@ snapshot and admin/API routes return 503.
   in that package after changing the schema.
 - `packages/core` — plain JS shared by the crawler and the web app: Jev
   (`src/jev.mjs`) and the npm tarball README reader.
+- `packages/opencode-plugin` — the OpenCode plugin `opencode-opendock`
+  (`/market` inside OpenCode), TypeScript run as is by OpenCode.
 - `scripts/` — the data pipeline (`fetch-plugins.mjs`, `fetch-authors.mjs`,
   `lib/score.mjs`, `lib/categories.mjs`, …) and its tests.
 - `data/` — `curated.json` (featured, blocklist, include, overrides) and
@@ -106,6 +108,20 @@ snapshot and admin/API routes return 503.
   (`packages/cli/test/`, `packages/cli/docs/cli.md` + `.zh-CN.md`), so a
   change to the CLI alone does not release the site. When you add or change
   an admin route, add or update its command, test and guide.
+- **Public API and the OpenCode plugin** — `/api/v1/{catalog,plugin,search,categories}`
+  (`lib/public-api.ts`): read-only, no key, CORS open, weak ETags from the
+  snapshot and overrides. Treat its JSON as a contract (`api: 1`); add
+  fields, do not rename or drop them. `packages/opencode-plugin` reads it:
+  the server part (`src/index.ts`) registers the `opendock` RPC
+  (`src/rpc.ts`) and the agent tools, installs global plugins with
+  `opencode plugin add|remove` and project ones by editing
+  `.opencode/opencode.jsonc`; the TUI part (`src/tui.ts`) adds `/market` and
+  `/market-installed` and updates through OpenCode's own plugin API. Test it
+  against a real OpenCode only with throwaway `XDG_CONFIG_HOME`,
+  `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME` directories and
+  `opencode serve --port <free port>` or `opencode --standalone`: the
+  maintainer's OpenCode Desktop runs the managed service on port 49374 and
+  their real config must stay untouched.
 - **Styling** — Tailwind CSS v4 with shadcn/ui tokens. Public site styles in
   `app/[locale]/site.css`; the admin has its own entry.
 - **Production** — `pnpm build` runs `next build` and then
@@ -133,14 +149,17 @@ snapshot and admin/API routes return 503.
   Docker builds to pass.
 - **Releases** — release-please (`release.yml`, `release-please-config.json`,
   `.release-please-manifest.json`) keeps a release PR open per component
-  from Conventional Commit messages. The site (root, `packages/cli`
-  excluded): "chore: release x.y.z" bumps the root `package.json`, writes
+  from Conventional Commit messages. The site (root, `packages/cli` and
+  `packages/opencode-plugin` excluded): "chore: release x.y.z" bumps the root `package.json`, writes
   `CHANGELOG.md`, tags `vX.Y.Z` and publishes `:X.Y.Z`, `:X.Y` and `:latest`.
   The CLI (`packages/cli`): "chore(cli): release x.y.z" bumps its
   `package.json` and `CHANGELOG.md`, tags `cli-vX.Y.Z` and publishes
   `opendock-cli` to npm (`cli-publish.yml`, needs the `NPM_TOKEN` secret);
-  the release job keeps the newest `v*` release marked Latest. A commit
-  touching both lands in both.
+  the OpenCode plugin (`packages/opencode-plugin`): "chore(opencode-plugin):
+  release x.y.z", tag `opencode-plugin-vX.Y.Z`, published as
+  `opencode-opendock` (`plugin-publish.yml`, same secret). The release job
+  keeps the newest `v*` release marked Latest. A commit touching several
+  lands in each.
   So commit messages must follow `feat:` / `fix:` / `chore:` …; `feat!:` or a
   `BREAKING CHANGE:` footer marks a breaking change. Do not edit the version
   by hand. The version and commit are baked in at build time
@@ -187,7 +206,7 @@ an open PR.
    `pnpm dev` picks the change up. Tell the maintainer it is live there.
 
 Not this way: the release-please PRs (`chore: release x.y.z`,
-`chore(cli): release x.y.z`) are merged only when the maintainer asks, and nothing here skips `pnpm check` / `pnpm test`.
+`chore(cli): release x.y.z`, `chore(opencode-plugin): release x.y.z`) are merged only when the maintainer asks, and nothing here skips `pnpm check` / `pnpm test`.
 
 ## Documentation
 

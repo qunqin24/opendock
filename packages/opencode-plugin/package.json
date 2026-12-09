@@ -1,0 +1,47 @@
+{
+  "name": "opencode-opendock",
+  "version": "0.0.0",
+  "description": "The OpenDock plugin market inside OpenCode: browse, search, install, update and remove OpenCode plugins from the terminal or by asking the agent.",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "plugin-market",
+    "opendock"
+  ],
+  "homepage": "https://www.opendock.net/market",
+  "bugs": "https://github.com/qunqin24/opendock/issues",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tui": "./src/tui.ts",
+    "./rpc": "./src/rpc.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "opencode": ">=2.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qunqin24/opendock.git",
+    "directory": "packages/opencode-plugin"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.4.0",
+    "jsonc-parser": "^3.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "7.0.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

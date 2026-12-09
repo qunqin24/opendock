@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority,
     alternates: { languages: languageAlternates(path, SITE) },
   });
-  const pages = ['/', '/plugins', '/about', '/submit'].map((p) => entry(p, generated, p === '/' ? 1 : 0.8));
+  const pages = ['/', '/plugins', '/market', '/about', '/submit'].map((p) => entry(p, generated, p === '/' ? 1 : 0.8));
   // Category pages are the only filtered lists meant to be indexed (see plugins/page.tsx).
   const categories = getCategories().filter((c) => c.count > 0).map((c) => entry(`/plugins?category=${c.id}`, generated, 0.7));
   const plugins = getPlugins().map((p) => entry(`/plugins/${p.slug}`, p.pushedAt ? new Date(p.pushedAt) : generated, 0.6));

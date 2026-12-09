@@ -79,10 +79,10 @@
     "trending": "本周上升",
     "updated": "最近更新",
     "categories": "分类",
-    "dockStatus": "开发中",
+    "dockStatus": "新功能",
     "dockTitle": "在 OpenCode 里直接安装和管理插件",
-    "dockBody": "OpenDock 插件把这个目录做成 OpenCode 里的一个面板：搜索、安装、更新、卸载插件，不用再手动改配置文件。",
-    "dockPlanned": "计划中的命令，尚未发布",
+    "dockBody": "OpenDock 插件把这个目录搬进了 OpenCode：输入 /market 就能搜索、安装、更新、卸载插件，不用再手动改配置文件。",
+    "dockPlanned": "然后在 OpenCode 里输入 /market",
     "mcpLabel": "MCP 服务 · 已上线",
     "mcpTitle": "在智能体里直接找插件",
     "mcpBody": "把 OpenDock 加为 MCP 服务后，OpenCode、Claude Code 或其他 MCP 客户端就能直接搜索这 {count} 个插件，并拿到适合你 OpenCode 版本的安装命令。只读，不需要账号或 key。",
@@ -99,7 +99,8 @@
       "opencode": "加到 opencode.json，OpenCode 会自动连接。",
       "claude": "在终端里运行。",
       "endpoint": "其他支持 Streamable HTTP 的 MCP 客户端，填这个地址。"
-    }
+    },
+    "dockMore": "了解详情"
   },
   "list": {
     "metaTitle": "全部 OpenCode 插件",
@@ -250,7 +251,9 @@
     "note": {
       "v1": "这是为 OpenCode V1 做的插件，在 OpenCode V2 中无法加载。",
       "unknown": "这个包没有说明支持哪个 OpenCode 版本。"
-    }
+    },
+    "inOpenCode": "在 OpenCode 里：",
+    "marketLink": "关于 OpenDock 插件"
   },
   "about": {
     "metaTitle": "排名规则",
@@ -474,5 +477,34 @@
     "notListed": "插件还没被收录？",
     "notListedLink": "先提交收录",
     "reportGithub": "想用 GitHub？也可以在这里提 issue："
+  },
+  "market": {
+    "metaTitle": "OpenCode 的 OpenDock 插件",
+    "metaDescription": "装上 OpenDock 插件，就能在 OpenCode 里浏览、搜索、安装、更新和卸载插件，也可以让代理帮你找。",
+    "title": "在 OpenCode 里用 OpenDock",
+    "lead": "不离开 OpenCode、不改配置文件，就能浏览 OpenDock 上的所有插件，安装、更新或卸载。",
+    "installTitle": "安装",
+    "installHint": "在终端里运行这条命令，然后重启 OpenCode。需要 OpenCode 2。",
+    "useTitle": "怎么用",
+    "agentLabel": "直接问代理",
+    "use": {
+      "browse": "浏览和搜索所有插件。命令后面跟关键词就直接搜索；回车打开插件详情，可以选择装到所有项目或只装到当前项目。",
+      "installed": "查看已经装了哪些插件、哪些有更新，卸载不再用的。",
+      "agent": "也可以直接说，比如“帮我找个能写提交信息的插件”。代理会去 OpenDock 搜索，安装或卸载前都会先问你。"
+    },
+    "notesTitle": "说明",
+    "notes": {
+      "scope": "“只安装到当前项目”会把插件写进项目里的 .opencode/opencode.jsonc。只有终端界面部分的插件总是写进全局的 cli.json。",
+      "v1": "只支持 OpenCode 1 的插件在 OpenCode 2 里无法加载。市场里能看到它们，但不会帮你安装。",
+      "remote": "安装发生在 OpenCode 服务端所在的机器上，所以终端连的是远程服务器时也能用。"
+    },
+    "apiTitle": "公开接口",
+    "apiIntro": "插件读的是 OpenDock 的公开接口：只读、不需要密钥、允许跨域，你也可以直接用：",
+    "api": {
+      "catalog": "所有插件的精简列表，按排名排序",
+      "plugin": "单个插件的完整信息和安装方式",
+      "search": "和网站一样的排序搜索",
+      "categories": "分类和每个分类的插件数"
+    }
   }
 }

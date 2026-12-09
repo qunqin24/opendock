@@ -1,10 +1,11 @@
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { CatIcon } from '@/components/icons';
+import { CatIcon, STROKE } from '@/components/icons';
 import { InstallBox } from '@/components/install-box';
 import { categoryTone, PluginAvatar } from '@/components/plugin-avatar';
 import { Link } from '@/i18n/navigation';
+import { MARKET_INSTALL } from '@/lib/install';
 import { MCP_SNIPPETS } from '@/lib/mcp';
 import type { Locale } from '@/i18n/routing';
 import { getCategories, getCategory, getMeta, getPlugins, getTrending, type Plugin } from '@/lib/data';
@@ -248,11 +249,15 @@ export default async function HomePage({ params }: Props) {
             <h2 id="dock-title" className="mt-2 text-[24px] font-semibold tracking-[-0.03em]">{t('dockTitle')}</h2>
             <p className="mt-2 max-w-xl text-[15px] text-[var(--muted)]">{t('dockBody')}</p>
           </div>
-          <div className="font-[family-name:var(--font-site-mono)] text-[13px] md:text-right">
-            <p className="text-[var(--muted)]">
-              <span className="text-[var(--faint)] select-none">$ </span>opencode plugin add opendock
+          <div className="md:text-right">
+            <p className="font-[family-name:var(--font-site-mono)] text-[13px] text-[var(--fg)]">
+              <span className="text-[var(--faint)] select-none">$ </span>
+              {MARKET_INSTALL}
             </p>
-            <p className="mt-1 text-xs text-[var(--faint)]">{t('dockPlanned')}</p>
+            <p className="mt-1 font-[family-name:var(--font-site-mono)] text-xs text-[var(--faint)]">{t('dockPlanned')}</p>
+            <Link href="/market" className="mt-3 inline-flex items-center gap-1 text-sm font-medium hover:underline hover:underline-offset-4">
+              {t('dockMore')} <ArrowRight aria-hidden strokeWidth={STROKE} className="size-4" />
+            </Link>
           </div>
         </div>
       </section>
