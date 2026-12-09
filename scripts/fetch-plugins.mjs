@@ -39,8 +39,8 @@ import { BingTranslator } from './lib/translate.mjs';
 import { TRANSLATABLE_FILE, TranslationCache, translatableByLocale, translateDescriptions, formatStats } from './lib/descriptions.mjs';
 import { DESCRIPTION_LOCALES } from './lib/description-locales.mjs';
 import { findReadmeVariants, guessLang } from './lib/readme-langs.mjs';
-import { detectCompat, detectSurfaces, recentVersions } from './lib/compat.mjs';
-import { fetchNpmReadme } from './lib/npm-readme.mjs';
+import { CODE_CHECK_REVISION, detectCompat, detectCompatFromTarball, detectSurfaces, isCodeFile, recentVersions } from './lib/compat.mjs';
+import { fetchNpmTarball, readmeFromFiles, tarballFiles } from './lib/npm-readme.mjs';
 import { CACHE_DIR, SNAPSHOT_DIR, STATE_DIR } from './lib/paths.mjs';
 import { JEV_MODEL, jevApiKey, jevCategory, pluginVerdict, runJev } from './lib/jev.mjs';
 import { findRepublishes } from '@opendock/core/republish';
@@ -486,33 +486,57 @@ async function main() {
     return repo?.readme?.text ?? repo?.readmeLower?.text ?? null;
   };
 
-  // Packages without a usable README on GitHub (no repo field, private repo,
-  // README inside a monorepo folder) often still ship one in the tarball.
-  // A published version never changes, so cache by name@version for a month.
+  // One tarball download serves two needs:
+  // - a README for packages without a usable one on GitHub (no repo field,
+  //   private repo, README inside a monorepo folder);
+  // - the plugin API (V1/V2) read from the published code, for packages whose
+  //   manifest names none. The code is only read as text, never run.
+  // A published version never changes, so both are cached by name@version
+  // for a month; the code cache is renamed with each revision of the check.
   const npmReadmeCache = await cache('npm-readmes.json', 24 * 30);
-  const needNpmReadme = records.filter((r) => r.tarball && r.version && (githubReadme(r)?.length ?? 0) <= README_MIN);
-  log(`fetching ${needNpmReadme.length} READMEs from npm tarballs…`);
-  let npmReadmeFetched = 0;
-  let npmReadmeFailed = 0;
+  const codeCache = await cache(`npm-code-api-r${CODE_CHECK_REVISION}.json`, 24 * 30);
+  const wantsReadme = (r) => (githubReadme(r)?.length ?? 0) <= README_MIN;
+  const wantsCode = (r) => !r.compat.target || r.compat.inferred;
+  const needTarball = records.filter((r) => r.tarball && r.version && (wantsReadme(r) || wantsCode(r)));
+  log(`reading ${needTarball.length} npm tarballs (${needTarball.filter(wantsReadme).length} for a README, ${needTarball.filter(wantsCode).length} for the plugin API)…`);
+  let tarballsFetched = 0;
+  let tarballsFailed = 0;
   const npmReadmes = new Map();
-  await mapLimit(needNpmReadme, 8, async (r) => {
+  const codeCompat = new Map();
+  await mapLimit(needTarball, 8, async (r) => {
     const key = `${r.name}@${r.version}`;
-    let text = npmReadmeCache.get(key);
-    if (text === undefined) {
+    const readme = wantsReadme(r);
+    const code = wantsCode(r);
+    let text = readme ? npmReadmeCache.get(key) : null;
+    let api = code ? codeCache.get(key) : null;
+    if (text === undefined || api === undefined) {
       try {
-        text = await fetchNpmReadme(r.tarball);
-        npmReadmeCache.set(key, text);
-        if (++npmReadmeFetched % 100 === 0) await npmReadmeCache.save();
+        const buf = await fetchNpmTarball(r.tarball);
+        const files = buf
+          ? tarballFiles(buf, (name, size) => (!name.includes('/') && /^readme/i.test(name)) || (api === undefined && (name === 'package.json' || isCodeFile(name, size))))
+          : new Map();
+        if (text === undefined) {
+          text = readmeFromFiles(files);
+          npmReadmeCache.set(key, text);
+        }
+        if (api === undefined) {
+          api = buf ? detectCompatFromTarball(files) : null;
+          codeCache.set(key, api);
+        }
+        if (++tarballsFetched % 100 === 0) await Promise.all([npmReadmeCache.save(), codeCache.save()]);
       } catch {
         // Left uncached so the next run tries again.
-        npmReadmeFailed++;
-        text = null;
+        tarballsFailed++;
+        text ??= null;
+        api ??= null;
       }
     }
     if (text) npmReadmes.set(r.name, text);
+    if (api) codeCompat.set(r.name, api);
   });
-  await npmReadmeCache.save();
-  log(`  ${npmReadmes.size} found (${npmReadmeFetched} downloaded, ${npmReadmeFailed} failed)`);
+  await Promise.all([npmReadmeCache.save(), codeCache.save()]);
+  const apiCount = (t) => [...codeCompat.values()].filter((v) => v === t).length;
+  log(`  ${npmReadmes.size} READMEs found; plugin API from code: ${apiCount('v1')} v1, ${apiCount('v2')} v2, ${apiCount('both')} both (${tarballsFetched} downloaded, ${tarballsFailed} failed)`);
 
   log('fetching npm downloads…');
   const names = records.map((r) => r.name);
@@ -539,9 +563,11 @@ async function main() {
     const surfaces = override.surfaces ?? r.surfaces;
     // Only OpenCode Desktop (V2) loads a GUI part, so a GUI surface set in
     // curated.json implies V2 just like a detected one does.
-    let target = r.compat.target;
+    // The published code beats a guess from the release date.
+    const fromCode = (!r.compat.target || r.compat.inferred) && codeCompat.has(r.name);
+    let target = fromCode ? codeCompat.get(r.name) : r.compat.target;
     if (surfaces.includes('gui') && target !== 'v2' && target !== 'both') target = target === 'v1' ? 'both' : 'v2';
-    const inferred = target === r.compat.target && r.compat.inferred;
+    const inferred = !fromCode && target === r.compat.target && r.compat.inferred;
     const repo = repoOf(r);
     const topics = repo?.repositoryTopics?.nodes?.map((n) => n.topic.name) ?? [];
     const fromGitHub = githubReadme(r);
@@ -588,6 +614,8 @@ async function main() {
       featured: featured.has(r.name),
       opencode: target,
       opencodeInferred: inferred,
+      // Read from the published code because the manifest names no plugin API.
+      opencodeFromCode: fromCode,
       // Which hosts load it: server, terminal UI (tui), OpenCode Desktop (gui).
       surfaces,
       // Transient, written to details/<slug>.json and removed from the snapshot.
@@ -664,7 +692,7 @@ async function main() {
     // 'yes' | 'review' | 'no' | 'unknown'
     p.pluginCheck = pluginVerdict({
       pluginP: p.pluginP,
-      manifestSignal: Boolean(p.opencode) && !p.opencodeInferred,
+      manifestSignal: Boolean(p.opencode) && !p.opencodeInferred && !p.opencodeFromCode,
       curated: override.isPlugin,
     });
   }

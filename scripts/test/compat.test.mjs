@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { detectCompat, detectSurfaces, rangeMajors, recentVersions } from '../lib/compat.mjs';
+import { codeEntries, detectCompat, detectCompatFromCode, detectSurfaces, rangeMajors, recentVersions } from '../lib/compat.mjs';
 
 test('rangeMajors reads the engine ranges plugins actually declare', () => {
   assert.deepEqual(rangeMajors('^1.0.0'), { v1: true, v2: false });
@@ -91,4 +91,177 @@ test('recentVersions lists versions newest first without the created/modified st
     { v: '1.2.0', t: '2026-03-01T00:00:00Z' },
     { v: '1.1.0', t: '2026-02-01T00:00:00Z' },
   ]);
+});
+
+// ------------------------------------------------------ published code check
+
+const code = (files, manifest = {}) => detectCompatFromCode(new Map(Object.entries(files)), manifest);
+
+test('codeEntries resolves the files OpenCode 1.x and 2 each load', () => {
+  const e = (m) => codeEntries(m);
+  assert.deepEqual(e({ exports: { '.': { types: './a.d.ts', import: './dist/a.mjs', require: './dist/a.cjs' } } }), { v1: 'dist/a.mjs', v2: 'dist/a.mjs', v2Files: [], tui: null });
+  assert.deepEqual(e({ exports: './x.js', main: 'y.js' }), { v1: 'y.js', v2: 'x.js', v2Files: [], tui: null });
+  assert.deepEqual(e({ exports: { import: './esm.js', require: './cjs.js' } }).v2, 'esm.js');
+  assert.deepEqual(e({ main: './lib/main.js' }), { v1: 'lib/main.js', v2: 'lib/main.js', v2Files: ['server.js', 'server.mjs', 'server.cjs', 'server.ts'], tui: null });
+  assert.equal(e({}).v1, 'index.js');
+  // oc-relay@1.3.0: `.` is the library, `./server` the plugin, for both versions
+  assert.deepEqual(e({ main: './dist/index.js', exports: { '.': { import: './dist/index.js' }, './server': { import: './dist/plugin/server.js' }, './tui': './dist/plugin/tui.js' } }), {
+    v1: 'dist/plugin/server.js',
+    v2: 'dist/plugin/server.js',
+    v2Files: [],
+    tui: 'dist/plugin/tui.js',
+  });
+  // TUI only
+  assert.deepEqual(e({ exports: { './tui': './tui.js' } }), { v1: null, v2: null, v2Files: [], tui: 'tui.js' });
+});
+
+test('reads TUI entries: V2 is { id, setup }, 1.x is { id, tui }', () => {
+  // opencode-tab-move@0.1.0
+  const v2 = 'import { Plugin } from "@opencode/plugin/tui"\nexport default Plugin.define({\n  id: "tab-move",\n  setup(context) {},\n})';
+  assert.equal(code({ 'tui.ts': v2 }, { exports: { './tui': './tui.ts' } }), 'v2');
+  assert.equal(code({ 'tui.js': 'export default { id: "x", tui: async (api) => {} }' }, { exports: { './tui': './tui.js' } }), 'v1');
+  // @thiagos1lva/opencode-token-usage-chart: main is the 1.x TUI module too
+  assert.equal(code({ 'dist/index.js': 'export default { id: "x", tui: async (api) => {} }' }, { main: 'dist/index.js', exports: { '.': './dist/index.js', './tui': './dist/index.js' } }), 'v1');
+  // A V1 server next to a V2 terminal UI: neither version loads all of it
+  assert.equal(code({ 's.js': 'export const P = async () => ({})', 't.js': v2 }, { exports: { './server': './s.js', './tui': './t.js' } }), null);
+});
+
+// @openviking/opencode-plugin@2026.11.26-3, index.mjs (trimmed)
+test('reads OpenViking as both: a V2 object with server() and a named V1 function', () => {
+  const src = `
+import { dirname } from "path"
+import { startV2Plugin } from "./lib/v2-plugin.mjs"
+
+// OpenCode 1.x loads the plugin through \`server()\` or this named export.
+export async function OpenVikingPlugin({ directory } = {}) {
+  return {}
+}
+
+const OpenVikingV2Plugin = {
+  id: "openviking",
+  async setup(ctx) {
+    return startV2Plugin(ctx)
+  },
+  async server(input) {
+    return OpenVikingPlugin(input)
+  },
+}
+
+export default OpenVikingV2Plugin
+`;
+  assert.equal(code({ 'index.mjs': src, 'lib/v2-plugin.mjs': 'export function startV2Plugin() {}' }, { main: 'index.mjs', exports: { '.': './index.mjs' } }), 'both');
+});
+
+// @dietrichgebert/ponytail@5.3.3, .opencode/plugins/ponytail.mjs (trimmed)
+test('reads Ponytail as both: one default object with id, setup and server', () => {
+  const src = `
+// One default export serves both plugin APIs: V2 reads \`id\` + \`setup\`, V1 calls
+// \`server()\`.
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { getPonytailInstructions } = require('../../hooks/ponytail-instructions');
+
+function withArguments(template, input) {
+  const text = String(input == null ? '' : input);
+  if (template.includes('$ARGUMENTS')) return template.replaceAll('$ARGUMENTS', text);
+  return text.trim() ? template + '\\n\\n' + text.trim() : template;
+}
+
+export default {
+  id: 'ponytail',
+
+  async setup(ctx) {
+    await ctx.command.transform((editor) => { editor.add({ name: 'x', execute: async () => {} }) });
+  },
+
+  async server({ client } = {}) {
+    return { 'experimental.chat.system.transform': async (_, out) => { out.system.push(\`\${getPonytailInstructions()}\`) } };
+  },
+};
+`;
+  const manifest = { main: './.opencode/plugins/ponytail.mjs', exports: { '.': './.opencode/plugins/ponytail.mjs' } };
+  assert.equal(code({ '.opencode/plugins/ponytail.mjs': src }, manifest), 'both');
+  // Without server() it is V2 only.
+  assert.equal(code({ '.opencode/plugins/ponytail.mjs': src.replace(/async server[\s\S]*?\n {2}\},\n/, '') }, manifest), 'v2');
+});
+
+test('reads a V2 plugin defined through Plugin.define and bound to a name', () => {
+  const src = `import { Plugin } from "@opencode/plugin"
+const plugin = Plugin.define({ id: "x", setup: async (ctx) => {} })
+export { plugin as default }`;
+  assert.equal(code({ 'dist/index.js': src }, { exports: { '.': { import: './dist/index.js' } } }), 'v2');
+  // A helper next to a V2 object doesn't make it a V1 plugin.
+  assert.equal(code({ 'index.js': 'export function helper() {}\nexport default { id: "x", setup() {} }' }), 'v2');
+});
+
+test('reads a plain V1 function export, in source and in bundles', () => {
+  // magpie-chatbox-ai@0.1: 1.x calls every export, and `_internal` is no function
+  assert.equal(code({ 'index.mjs': 'export const ChatboxAiAuthPlugin = async () => ({})\nexport const _internal = { PROVIDER }' }, { main: 'index.mjs' }), null);
+  // 1.x calls every export, so a constant next to the plugin breaks it
+  assert.equal(code({ 'index.js': 'export const VERSION = "1"\nexport const P = async () => ({})' }), null);
+  // TypeScript as published (OpenCode runs .ts)
+  assert.equal(
+    code({ 'src/index.ts': `import type { Plugin } from "@opencode-ai/plugin"
+export const NotifyPlugin: Plugin = async ({ client, $ }) => {
+  return { "tool.execute.before": async (input, output) => {} }
+}` }, { main: 'src/index.ts' }),
+    'v1',
+  );
+  // esbuild / tsup ESM
+  assert.equal(
+    code({ 'dist/index.js': `var MyPlugin = async (ctx) => ({ event: async ({ event }) => {} });
+var src_default = MyPlugin;
+export { MyPlugin, src_default as default };` }, { main: 'dist/index.js' }),
+    'v1',
+  );
+  // re-exported from another file of the package
+  assert.equal(code({ 'index.js': "export * from './lib/plugin.js'", 'lib/plugin.js': 'export default async function plugin(input) { return {} }\nexport async function P() {}' }), 'v1');
+});
+
+test('reads CommonJS module.exports', () => {
+  assert.equal(code({ 'index.js': 'module.exports = async function plugin(ctx) { return {} }' }), 'v1');
+  assert.equal(code({ 'index.js': 'module.exports = { id: "x", setup: async (ctx) => {} };' }), 'v2');
+  // tsc output
+  assert.equal(
+    code({ 'dist/index.js': `"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = void 0;
+const MyPlugin = async ({ client }) => { return {}; };
+exports.default = MyPlugin;` }, { main: 'dist/index.js' }),
+    'v1',
+  );
+  // Bun's default for an object of functions is the object itself, which 1.x can't call: no answer
+  assert.equal(code({ 'index.js': 'const A = async (ctx) => ({});\nmodule.exports = { A };' }), null);
+  // esbuild CJS
+  assert.equal(
+    code({ 'index.cjs': `var src_exports = {};
+__export(src_exports, { default: () => src_default });
+module.exports = __toCommonJS(src_exports);
+var src_default = { id: "x", async setup(ctx) {} };` }, { main: 'index.cjs' }),
+    'v2',
+  );
+});
+
+test('gives no answer when the code cannot be followed', () => {
+  // the plugin comes from another package
+  assert.equal(code({ 'index.js': "export { default } from 'some-other-package'" }), null);
+  assert.equal(code({ 'index.js': "import p from 'some-other-package'\nexport default p" }), null);
+  // a file the tarball doesn't ship
+  assert.equal(code({ 'index.js': "export * from './missing.js'" }), null);
+  // a value computed at run time
+  assert.equal(code({ 'index.js': 'export default makePlugin(config)' }), null);
+  // no entry file, or nothing exported
+  assert.equal(code({ 'other.js': 'export default { id: "x", setup() {} }' }), null);
+  assert.equal(code({ 'index.js': 'console.log("hi")' }), null);
+  // an SDK named only inside a string is not an import
+  assert.equal(code({ 'index.js': 'export function write() { return `import { Plugin } from "@opencode/plugin"` }' }), 'v1');
+  // keys inside strings or comments don't count
+  assert.equal(code({ 'index.js': '// export default { id, setup() {} }\nconst s = "export default { id: 1, setup() {} }"' }), null);
+});
+
+test('follows a local factory to the object or function it returns', () => {
+  // @mebular/opencode-plugin@0.3.9, trimmed
+  assert.equal(code({ 'index.js': 'export function createPlugin(opts = {}) {\n  const x = () => { return 1 }\n  return {\n    id: "m",\n    async setup(ctx) {},\n  };\n}\nexport default createPlugin();' }), 'v2');
+  assert.equal(code({ 'index.js': 'const make = (id) => ({ id, setup: async () => {} })\nexport default make("x")' }), 'v2');
+  assert.equal(code({ 'index.js': 'function makePlugin(id) { return async (ctx) => ({}) }\nexport const APlugin = makePlugin("a")' }), 'v1');
 });

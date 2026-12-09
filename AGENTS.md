@@ -51,6 +51,14 @@ snapshot and admin/API routes return 503.
   `data/curated.json`; writes the snapshot. With `OPENCODE_API_KEY` (an
   OpenCode Go key) it asks Jev for each package's category and whether it
   is an OpenCode plugin at all.
+- **Plugin API (V1/V2)** — `scripts/lib/compat.mjs` reads it from the
+  manifest (SDK dependency, `engines.opencode`, a `./v2` or GUI export,
+  keywords). When that says nothing, the pipeline reads the published code
+  from the npm tarball it already downloads for READMEs (in memory, as text,
+  never run) and checks whether OpenCode 1.x and 2 would each load its
+  entries (`detectCompatFromCode`); such answers carry
+  `opencodeFromCode: true`. A release older than V2 with no answer either
+  way is guessed V1 (`opencodeInferred: true`).
 - **Translated descriptions** — Bing's web translator (unofficial, rate
   limited, never fails the run; `scripts/lib/translate.mjs`) fills
   `descriptionZh` and, for the other site languages

@@ -78,7 +78,7 @@ const rows = packages
   .filter((p) => run.answers.has(p.name))
   .map((p) => {
     const a = run.answers.get(p.name);
-    const manifestSignal = Boolean(p.opencode) && !p.opencodeInferred;
+    const manifestSignal = Boolean(p.opencode) && !p.opencodeInferred && !p.opencodeFromCode;
     return { p, a, jevCat: jevCategory(a), verdict: pluginVerdict({ pluginP: a.pluginP, manifestSignal }) };
   });
 
