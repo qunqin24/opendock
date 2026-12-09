@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { legacyRedirects } from './lib/legacy-redirects.mjs';
 
 const root = path.join(import.meta.dirname, '../..');
 
@@ -31,20 +32,9 @@ const config: NextConfig = {
   serverExternalPackages: ['postgres'],
   outputFileTracingRoot: root,
   turbopack: { root },
-  // The legacy Astro site published its sitemap under these names; search
-  // engines still ask for them.
+  // Old URLs search engines and bookmarks still ask for (lib/legacy-redirects.mjs).
   async redirects() {
-    return [
-      { source: '/sitemap-index.xml', destination: '/sitemap.xml', permanent: true },
-      { source: '/sitemap-0.xml', destination: '/sitemap.xml', permanent: true },
-      // The category request form is now a tab of /submit (query strings such as ?plugin= carry over).
-      { source: '/category-request', destination: '/submit?type=category', permanent: true },
-      ...['zh', 'zh-tw', 'ja', 'ko', 'es', 'fr', 'de', 'pt-br', 'ru'].map((l) => ({
-        source: `/${l}/category-request`,
-        destination: `/${l}/submit?type=category`,
-        permanent: true,
-      })),
-    ];
+    return legacyRedirects();
   },
   images: {
     remotePatterns: [{ protocol: 'https', hostname: 'avatars.githubusercontent.com' }],
