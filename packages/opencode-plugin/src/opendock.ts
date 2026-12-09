@@ -32,6 +32,8 @@ export interface CatalogEntry {
   desktop: boolean;
   health: 'ok' | 'warn' | 'danger';
   featured: boolean;
+  /** OpenDock's own plugin (added later: absent from older servers). */
+  official?: boolean;
   deprecated: boolean;
   archived: boolean;
   updatedAt: string | null;

@@ -221,6 +221,7 @@ function Tags(props: { plugin: CatalogEntry; mine?: InstalledPlugin; listed: boo
   const ctx = usePlugin<typeof definition>();
   const tags = () =>
     [
+      props.plugin.official ? ['subtle', ctx.t('tag.official')] : null,
       props.mine?.outdated ? ['accent', ctx.t('tag.update')] : null,
       props.mine?.status === 'failed' ? ['danger', ctx.t('tag.failed')] : null,
       props.mine?.status === 'configured' ? ['', ctx.t('tag.pending')] : null,

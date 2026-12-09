@@ -31,8 +31,13 @@ export function PluginCard({ p }: { p: Plugin }) {
             </span>
             <span className="mt-0.5 flex items-center justify-between gap-2 text-[12px] text-[var(--faint)]">
               <span className="min-w-0 truncate">{subtitle}</span>
-              {(p.opencode || isDesktop(p)) && (
+              {(p.opencode || isDesktop(p) || p.official) && (
                 <span className="flex shrink-0 items-center gap-1 font-[family-name:var(--font-site-mono)] text-[10px]">
+                  {p.official && (
+                    <span className="rounded bg-[var(--pill)] px-1.5 py-0.5 font-sans font-medium text-[var(--muted)]" title={t('officialTitle')}>
+                      {t('official')}
+                    </span>
+                  )}
                   {p.opencode && (
                     <span className="rounded bg-[var(--pill)] px-1.5 py-0.5 text-[var(--muted)]" title={t('compatTitle')}>
                       {COMPAT_LABEL[p.opencode]}

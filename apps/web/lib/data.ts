@@ -51,6 +51,8 @@ export interface Plugin {
   downloadsWeekUnknown?: boolean;
   hasReadme: boolean;
   featured: boolean;
+  /** OpenDock's own plugin: pinned first in the default ranking and labelled as ours. */
+  official?: boolean;
   opencode: Compat;
   /** True when `opencode` was guessed from the release date rather than read from the manifest. */
   opencodeInferred?: boolean;
@@ -137,6 +139,9 @@ function creditRepublishes(plugins: Plugin[]) {
     p.score = totalScore(p);
   }
 }
+
+/** Plugins OpenDock itself publishes. */
+export const HOUSE_PLUGINS = new Set(['opencode-opendock']);
 
 function load() {
   if (cache && loadedGen === snapshotGeneration()) return cache;
@@ -275,7 +280,10 @@ function build() {
       jevError,
     };
   });
-  const plugins = all.filter((p) => !p.blocked && !p.excluded);
+  // OpenDock's own plugins lead the default ranking, labelled as ours (`official`), so nobody mistakes the
+  // position for a score. Other sorts and search relevance treat them like any plugin.
+  const shown = all.filter((p) => !p.blocked && !p.excluded).map((p) => (HOUSE_PLUGINS.has(p.name) ? { ...p, official: true } : p));
+  const plugins = [...shown.filter((p) => p.official), ...shown.filter((p) => !p.official)];
   const counts = new Map<string, number>();
   for (const p of plugins) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
   view = {

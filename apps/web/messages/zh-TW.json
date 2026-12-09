@@ -48,7 +48,9 @@
     "opencode": "OpenCode {versions}",
     "desktop": "Desktop",
     "desktopTitle": "在 OpenCode Desktop 中加入自己的介面（附有 ./gui-experimental 入口）",
-    "downloadsUnknown": "尚無 npm 下載次數資料"
+    "downloadsUnknown": "尚無 npm 下載次數資料",
+    "official": "官方",
+    "officialTitle": "OpenDock 官方外掛，排在最前"
   },
   "health": {
     "ok": "持續維護",

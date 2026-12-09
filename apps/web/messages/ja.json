@@ -48,7 +48,9 @@
     "opencode": "OpenCode {versions}",
     "desktop": "デスクトップ",
     "desktopTitle": "OpenCode Desktop に独自の UI を追加します（./gui-experimental エントリを含みます）",
-    "downloadsUnknown": "npm のダウンロード数はまだ取得できていません"
+    "downloadsUnknown": "npm のダウンロード数はまだ取得できていません",
+    "official": "公式",
+    "officialTitle": "OpenDock 公式プラグイン（先頭に表示）"
   },
   "health": {
     "ok": "メンテナンス中",

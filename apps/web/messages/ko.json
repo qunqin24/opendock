@@ -48,7 +48,9 @@
     "opencode": "OpenCode {versions}",
     "desktop": "데스크톱",
     "desktopTitle": "OpenCode Desktop에 자체 UI를 추가합니다(./gui-experimental 엔트리 포함)",
-    "downloadsUnknown": "npm 다운로드 수를 아직 가져오지 못했습니다"
+    "downloadsUnknown": "npm 다운로드 수를 아직 가져오지 못했습니다",
+    "official": "공식",
+    "officialTitle": "OpenDock 공식 플러그인, 맨 앞에 표시"
   },
   "health": {
     "ok": "유지보수 중",

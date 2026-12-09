@@ -48,7 +48,9 @@
     "opencode": "OpenCode {versions}",
     "desktop": "Desktop",
     "desktopTitle": "Bringt eine eigene Oberfläche in OpenCode Desktop mit (enthält einen ./gui-experimental-Einstiegspunkt)",
-    "downloadsUnknown": "npm-Downloadzahl noch nicht verfügbar"
+    "downloadsUnknown": "npm-Downloadzahl noch nicht verfügbar",
+    "official": "Offiziell",
+    "officialTitle": "Offizielles OpenDock-Plugin, steht an erster Stelle"
   },
   "health": {
     "ok": "Gepflegt",
