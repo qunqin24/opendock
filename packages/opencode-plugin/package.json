@@ -1,6 +1,6 @@
 {
   "name": "opencode-opendock",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The OpenDock plugin market inside OpenCode: browse, search, install, update and remove OpenCode plugins from the terminal or by asking the agent.",
   "keywords": [
     "opencode",
