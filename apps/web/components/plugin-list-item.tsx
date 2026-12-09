@@ -27,7 +27,7 @@ export function PluginListItem({ p }: { p: Plugin }) {
           <span className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-[15px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">{p.title || p.name}</span>
             {p.official && (
-              <span className="rounded bg-[var(--pill)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--muted)]" title={t('officialTitle')}>
+              <span className="rounded bg-[var(--official-bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--official-fg)]" title={t('officialTitle')}>
                 {t('official')}
               </span>
             )}
