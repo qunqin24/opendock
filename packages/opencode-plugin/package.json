@@ -15,10 +15,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./tui": "./src/tui.ts",
-    "./rpc": "./src/rpc.ts"
+    "./rpc": "./src/rpc.ts",
+    "./gui-experimental": "./dist/gui-experimental.cjs"
   },
   "files": [
     "src",
+    "dist",
     "README.md"
   ],
   "engines": {
@@ -35,9 +37,14 @@
   },
   "devDependencies": {
     "@types/node": "^24",
-    "typescript": "7.0.2"
+    "effect": "4.1.0",
+    "solid-js": "^1.9.20",
+    "typescript": "7.0.2",
+    "vite": "^7.3.8",
+    "vite-plugin-solid": "^2.11.17"
   },
   "scripts": {
+    "build": "vite build",
     "typecheck": "tsc --noEmit"
   },
   "publishConfig": {

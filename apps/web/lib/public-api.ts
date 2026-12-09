@@ -25,10 +25,13 @@ import ptBR from '@/messages/pt-BR.json';
 import ru from '@/messages/ru.json';
 import zhTW from '@/messages/zh-TW.json';
 import zh from '@/messages/zh.json';
+import { renderReadme } from '@/lib/readme';
+import { getAuthor } from '@/lib/authors';
 import {
   dataVersion,
   getCategories,
   getCategory,
+  getLocalizedReadme,
   getPlugin,
   getPlugins,
   getVersions,
@@ -112,6 +115,8 @@ export function catalogEntry(p: Plugin, locale: Locale) {
     keywords: p.keywords.filter((k) => !/^opencode(-plugin)?$/i.test(k)).slice(0, 6),
     category: p.category,
     owner: p.owner,
+    // The owner's GitHub avatar, as the site shows it; null when the package links no GitHub repository.
+    avatar: p.ownerAvatar ?? null,
     version: p.version,
     stars: p.starsCredited,
     // null when npm's count could not be fetched, rather than a misleading 0.
@@ -152,7 +157,18 @@ export function findPlugin(name: string): Plugin | undefined {
   return getPlugin(slug) ?? getPlugins().find((p) => p.name.toLowerCase() === n);
 }
 
-export function pluginDetail(p: Plugin, locale: Locale) {
+/** The README as the plugin page shows it: translated when there is a translation, rendered and sanitized. */
+function readmeOf(p: Plugin, locale: Locale) {
+  const readme = p.hasReadme ? getLocalizedReadme(p.slug, locale) : null;
+  if (!readme) return null;
+  return {
+    html: renderReadme(readme.markdown, p.repoSlug, readme.dir),
+    // The translation's language ("简体中文"), or null for the original README.
+    language: readme.translated ? readme.language : null,
+  };
+}
+
+export function pluginDetail(p: Plugin, locale: Locale, opts: { readme?: boolean } = {}) {
   const c = getCategory(p.category);
   return {
     api: API_VERSION,
@@ -174,6 +190,35 @@ export function pluginDetail(p: Plugin, locale: Locale) {
     recentVersions: getVersions(p.slug)
       .slice(0, 5)
       .map((v) => ({ version: v.v, published: v.t })),
+    // Only with ?readme=1: it can be large, and most callers only want the facts.
+    ...(opts.readme ? { readme: readmeOf(p, locale) } : {}),
+  };
+}
+
+/**
+ * One author as their page on the site shows them: GitHub profile, totals (each repository's stars counted once)
+ * and every plugin they publish, in ranking order. `login` is case-insensitive.
+ */
+export function authorDetail(login: string, locale: Locale) {
+  const a = getAuthor(login);
+  if (!a) return null;
+  return {
+    api: API_VERSION,
+    login: a.login,
+    avatar: a.avatar,
+    github: a.github,
+    profileUrl: a.profileUrl,
+    url: pageUrl(locale, `/authors/${a.key}`),
+    name: a.profile?.name ?? null,
+    bio: a.profile?.bio ?? null,
+    company: a.profile?.company ?? null,
+    location: a.profile?.location ?? null,
+    website: a.profile?.website ?? null,
+    twitter: a.profile?.twitter ?? null,
+    type: a.profile?.type ?? null,
+    stars: a.stars,
+    downloadsMonth: a.downloadsMonth,
+    plugins: [...a.plugins].sort((x, y) => y.score - x.score).map((p) => ({ ...catalogEntry(p, locale), url: pageUrl(locale, `/plugins/${p.slug}`) })),
   };
 }
 
@@ -216,9 +261,15 @@ const CORS = {
   'access-control-expose-headers': 'etag',
 };
 
-/** ETag for an answer: changes with the release, the snapshot, overrides and the request's own parameters. */
+/**
+ * Bump when an answer gains fields, so clients holding a copy fetch the new shape even where the release
+ * version does not change (development, or a hotfix built under the same version). 2: catalog `avatar`.
+ */
+const ANSWER_SHAPE = 3; // 3: /api/v1/author
+
+/** ETag for an answer: changes with the release, the answer's shape, the snapshot, overrides and the request's own parameters. */
 export function etagFor(req: Request) {
-  const key = `${APP_VERSION}|${snapshotGeneration()}|${dataVersion()}|${new URL(req.url).search}`;
+  const key = `${APP_VERSION}|${ANSWER_SHAPE}|${snapshotGeneration()}|${dataVersion()}|${new URL(req.url).search}`;
   return `W/"${createHash('sha1').update(key).digest('base64url').slice(0, 20)}"`;
 }
 

@@ -23,3 +23,20 @@ test('absolute URLs and anchors are left alone', () => {
   assert.match(html, /src="https:\/\/img\.shields\.io\/x\.svg"/);
   assert.match(html, /href="#top"/);
 });
+
+test('<picture> sources resolve like images', () => {
+  const html = renderReadme(
+    '<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/dark.png 2x, https://x.io/a.png"><img src="../assets/light.png"></picture>',
+    'owner/repo',
+    'docs',
+  );
+  assert.match(html, /srcset="https:\/\/raw\.githubusercontent\.com\/owner\/repo\/HEAD\/assets\/dark\.png 2x, https:\/\/x\.io\/a\.png"/);
+});
+
+test('a srcset URL may contain commas', () => {
+  const html = renderReadme(
+    '<picture><source srcset="https://img.shields.io/badge/x-a,b-blue 1x,https://img.shields.io/badge/y-c,d-red 2x"><img src="a.png"></picture>',
+    'owner/repo',
+  );
+  assert.match(html, /srcset="https:\/\/img\.shields\.io\/badge\/x-a,b-blue 1x, https:\/\/img\.shields\.io\/badge\/y-c,d-red 2x"/);
+});

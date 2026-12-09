@@ -39,6 +39,31 @@ export function repoRelative(url: string, baseDir = ''): string {
  * README Markdown → safe HTML, with repo-relative links resolved on GitHub.
  * `baseDir` is the README's folder in the repository ('' for the root).
  */
+/**
+ * Splits a srcset into candidates as browsers do: a URL runs to the next whitespace (so it may contain commas,
+ * as shields.io badges do), and a comma only ends a candidate after its URL or descriptor.
+ */
+export function parseSrcset(srcset: string): { url: string; descriptor: string }[] {
+  const out: { url: string; descriptor: string }[] = [];
+  let i = 0;
+  while (i < srcset.length) {
+    while (i < srcset.length && /[\s,]/.test(srcset[i])) i++;
+    if (i >= srcset.length) break;
+    let start = i;
+    while (i < srcset.length && !/\s/.test(srcset[i])) i++;
+    let url = srcset.slice(start, i);
+    let descriptor = '';
+    if (url.endsWith(',')) url = url.replace(/,+$/, '');
+    else {
+      start = i;
+      while (i < srcset.length && srcset[i] !== ',') i++;
+      descriptor = srcset.slice(start, i).trim();
+    }
+    if (url) out.push({ url, descriptor });
+  }
+  return out;
+}
+
 export function renderReadme(markdown: string, repoSlug: string | null, baseDir = ''): string {
   const html = marked.parse(markdown, { async: false, gfm: true });
   const raw = repoSlug ? `https://raw.githubusercontent.com/${repoSlug}/HEAD/` : null;
@@ -63,6 +88,17 @@ export function renderReadme(markdown: string, repoSlug: string | null, baseDir 
       a: (tag, attribs) => ({
         tagName: tag,
         attribs: { ...attribs, href: resolve(attribs.href, blob) ?? '', rel: 'nofollow noopener' },
+      }),
+      // <picture> light/dark variants: each candidate's URL resolves like an image's.
+      source: (tag, attribs) => ({
+        tagName: tag,
+        attribs: {
+          ...attribs,
+          srcset: parseSrcset(attribs.srcset ?? '')
+            .map(({ url, descriptor }) => [resolve(url, raw), descriptor].filter(Boolean).join(' '))
+            .filter(Boolean)
+            .join(', '),
+        },
       }),
       img: (tag, attribs) => ({
         tagName: tag,

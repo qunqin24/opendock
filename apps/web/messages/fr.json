@@ -490,7 +490,8 @@
     "use": {
       "browse": "Parcourez et cherchez parmi tous les plugins. Les mots après la commande lancent une recherche ; Entrée ouvre un plugin, que vous installez pour tous les projets ou pour celui-ci seulement.",
       "installed": "Ce que vous avez installé, les plugins qui ont une mise à jour, et la suppression de ceux dont vous ne vous servez plus.",
-      "agent": "Ou demandez simplement, par exemple « trouve-moi un plugin qui écrit les messages de commit ». L’agent cherche dans OpenDock et demande avant d’installer ou de supprimer quoi que ce soit."
+      "agent": "Ou demandez simplement, par exemple « trouve-moi un plugin qui écrit les messages de commit ». L’agent cherche dans OpenDock et demande avant d’installer ou de supprimer quoi que ce soit.",
+      "desktop": "Réglages › OpenDock : le même catalogue avec recherche, catégories, tri, vue en liste ou en cartes, et des boutons pour installer, mettre à jour et supprimer. La palette de commandes et /market l’ouvrent aussi."
     },
     "notesTitle": "À savoir",
     "notes": {
@@ -504,7 +505,9 @@
       "catalog": "Tous les plugins, en version courte, par classement",
       "plugin": "Un plugin en détail, avec la façon de l’installer",
       "search": "La recherche classée, comme sur ce site",
+      "author": "Un auteur et tous les plugins qu’il publie",
       "categories": "Les catégories et leur nombre de plugins"
-    }
+    },
+    "desktopLabel": "OpenCode Desktop"
   }
 }
