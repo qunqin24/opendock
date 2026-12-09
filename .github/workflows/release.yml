@@ -129,4 +129,6 @@ jobs:
   deploy:
     needs: image
     uses: ./.github/workflows/deploy.yml
+    with:
+      expect_commit: ${{ github.sha }}
     secrets: inherit

@@ -4,7 +4,9 @@ name: Deploy
 # has been published (called from release.yml) or by hand. Off until the
 # repository variable DEPLOY_HOST is set. The server's .env picks the image:
 # :latest follows releases, :main follows every push to main. Needs on the server: Docker, and
-# docker-compose.yml + .env in DEPLOY_PATH. Settings:
+# docker-compose.yml + .env in DEPLOY_PATH. The key in DEPLOY_SSH_KEY should be a forced-command key
+# (command="<DEPLOY_PATH>/deploy.sh",no-pty,... in authorized_keys) whose script runs the same
+# commands as below, so the key can deploy and nothing else. Settings:
 #   vars.DEPLOY_HOST     server address
 #   vars.DEPLOY_USER     SSH user (in the docker group)
 #   vars.DEPLOY_PATH     folder with docker-compose.yml (default ~/opendock)
@@ -14,6 +16,11 @@ name: Deploy
 
 on:
   workflow_call:
+    inputs:
+      expect_commit:
+        description: Commit the site must report from /api/health afterwards (empty skips the check)
+        type: string
+        default: ''
   workflow_dispatch:
 
 permissions:
@@ -43,14 +50,19 @@ jobs:
           TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
           DIR: ${{ vars.DEPLOY_PATH || '~/opendock' }}
         run: |
-          ssh -i ~/.ssh/id_deploy "$TARGET" "cd $DIR && docker compose pull web && docker compose up -d --remove-orphans && docker image prune -f"
+          ssh -i ~/.ssh/id_deploy "$TARGET" "cd $DIR && docker compose pull web && docker compose up -d --remove-orphans && docker image prune -f --filter label=org.opencontainers.image.source=https://github.com/${{ github.repository }}"
       - name: Check the site answers
         if: vars.DEPLOY_URL != ''
         env:
           URL: ${{ vars.DEPLOY_URL }}
+          EXPECT: ${{ inputs.expect_commit }}
         run: |
-          for i in $(seq 1 30); do
-            curl -fsS "${URL%/}/api/health" && exit 0
+          # Healthy, and (after a release) serving the released commit.
+          for i in $(seq 1 36); do
+            body=$(curl -fsS "${URL%/}/api/health" || true)
+            if [ -n "$body" ] && { [ -z "$EXPECT" ] || echo "$body" | grep -q "\"commit\":\"$EXPECT\""; }; then
+              echo "$body"; exit 0
+            fi
             sleep 5
           done
-          echo "health check failed" && exit 1
+          echo "health check failed: ${body:-no answer}" && exit 1
