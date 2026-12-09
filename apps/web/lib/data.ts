@@ -54,6 +54,8 @@ export interface Plugin {
   opencode: Compat;
   /** True when `opencode` was guessed from the release date rather than read from the manifest. */
   opencodeInferred?: boolean;
+  /** True when `opencode` was read from the published code because the manifest names no plugin API. */
+  opencodeFromCode?: boolean;
   starsDelta30d: number;
   starsDelta7d: number;
   category: string;
@@ -252,7 +254,7 @@ function build() {
     const jevCat = j ? jevCategory(j, jevThresholds) : null;
     const pluginP = j?.pluginP ?? p.pluginP ?? null;
     const verdict = pluginVerdict(
-      { pluginP, manifestSignal: Boolean(p.opencode) && !p.opencodeInferred, curated: o?.isPlugin },
+      { pluginP, manifestSignal: Boolean(p.opencode) && !p.opencodeInferred && !p.opencodeFromCode, curated: o?.isPlugin },
       jevThresholds,
     );
     // Jev could not answer twice: unless the package says it is a plugin or a

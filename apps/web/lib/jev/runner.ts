@@ -263,7 +263,7 @@ function classifyOutcome(name: string, answer: JevAnswer, thresholds: JevThresho
       ? { value: jevCat, source: 'jev' }
       : { value: base?.category ?? null, source: 'rules' };
   const verdict = pluginVerdict(
-    { pluginP: answer.pluginP, manifestSignal: Boolean(base?.opencode) && !base?.opencodeInferred, curated: override?.isPlugin },
+    { pluginP: answer.pluginP, manifestSignal: Boolean(base?.opencode) && !base?.opencodeInferred && !base?.opencodeFromCode, curated: override?.isPlugin },
     thresholds,
   );
   return {
@@ -280,7 +280,7 @@ function classifyOutcome(name: string, answer: JevAnswer, thresholds: JevThresho
       before: now?.pluginCheck ?? 'unknown',
       after: verdict,
       p: answer.pluginP,
-      manifestSignal: Boolean(base?.opencode) && !base?.opencodeInferred,
+      manifestSignal: Boolean(base?.opencode) && !base?.opencodeInferred && !base?.opencodeFromCode,
       changed: (now?.pluginCheck ?? 'unknown') !== verdict,
     },
   };

@@ -46,14 +46,15 @@ function paxPath(data) {
 }
 
 /**
- * Finds the top-level README in an npm tarball (gzip or plain tar).
- * npm puts everything under one folder, usually `package/`, so "top level"
- * means one folder deep; READMEs in docs/ or node_modules/ are ignored.
- * Returns the text, or null when the package ships none.
+ * Regular files in an npm tarball (gzip or plain tar), read into memory and
+ * never written to disk. npm puts everything under one folder, usually
+ * `package/`; names are given relative to it (`README.md`, `dist/index.js`).
+ * `keep(name, size)` picks which files to return.
+ * @returns {Map<string, Buffer>}
  */
-export function readmeFromTarball(input, { maxUnpacked = 64 * 1024 * 1024 } = {}) {
+export function tarballFiles(input, keep, { maxUnpacked = 64 * 1024 * 1024 } = {}) {
   const tar = input[0] === 0x1f && input[1] === 0x8b ? gunzipSync(input, { maxOutputLength: maxUnpacked }) : input;
-  const found = [];
+  const files = new Map();
   let longName = null;
   for (let at = 0; at + BLOCK <= tar.length; ) {
     const header = tar.subarray(at, at + BLOCK);
@@ -83,8 +84,28 @@ export function readmeFromTarball(input, { maxUnpacked = 64 * 1024 * 1024 } = {}
     if (type !== '0' && type !== '\0') continue;
 
     const parts = name.replace(/^\.\//, '').split('/');
-    if (parts.length !== 2) continue;
-    const rank = README_NAMES.findIndex((re) => re.test(parts[1]));
+    if (parts.length < 2 || parts.some((p) => p === '..' || p === '')) continue;
+    const rel = parts.slice(1).join('/');
+    if (!files.has(rel) && keep(rel, length)) files.set(rel, data);
+  }
+  return files;
+}
+
+/**
+ * Finds the top-level README in an npm tarball (gzip or plain tar).
+ * "Top level" means one folder deep; READMEs in docs/ or node_modules/ are ignored.
+ * Returns the text, or null when the package ships none.
+ */
+export function readmeFromTarball(input, options) {
+  return readmeFromFiles(tarballFiles(input, (name) => !name.includes('/') && README_NAMES.some((re) => re.test(name)), options));
+}
+
+/** The preferred README among files read by `tarballFiles`, or null. */
+export function readmeFromFiles(files) {
+  const found = [];
+  for (const [name, data] of files) {
+    if (name.includes('/')) continue;
+    const rank = README_NAMES.findIndex((re) => re.test(name));
     if (rank !== -1) found.push({ rank, body: data.toString('utf8') });
   }
   found.sort((a, b) => a.rank - b.rank);
@@ -92,11 +113,12 @@ export function readmeFromTarball(input, { maxUnpacked = 64 * 1024 * 1024 } = {}
 }
 
 /**
- * Downloads a tarball and returns its README. Tarballs bigger than `maxBytes`
- * are skipped (null) rather than read; network and parse failures throw so
- * the caller can leave them uncached and try again next run.
+ * Downloads a tarball into memory. Tarballs bigger than `maxBytes` are
+ * skipped (null), as is a 404; network failures throw so the caller can
+ * leave them uncached and try again next run.
+ * @returns {Promise<Buffer | null>}
  */
-export async function fetchNpmReadme(url, { timeoutMs = 30_000, maxBytes = 20 * 1024 * 1024 } = {}) {
+export async function fetchNpmTarball(url, { timeoutMs = 30_000, maxBytes = 20 * 1024 * 1024 } = {}) {
   const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(timeoutMs) });
   if (res.status === 404) {
     await res.body?.cancel();
@@ -111,6 +133,11 @@ export async function fetchNpmReadme(url, { timeoutMs = 30_000, maxBytes = 20 * 
     return null;
   }
   const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length > maxBytes) return null;
-  return readmeFromTarball(buf);
+  return buf.length > maxBytes ? null : buf;
+}
+
+/** Downloads a tarball and returns its README (see `fetchNpmTarball` for the failure modes). */
+export async function fetchNpmReadme(url, options) {
+  const buf = await fetchNpmTarball(url, options);
+  return buf ? readmeFromTarball(buf) : null;
 }
