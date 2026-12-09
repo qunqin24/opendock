@@ -1,13 +1,15 @@
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
+import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { notFound } from 'next/navigation';
 import { CatIcon, STROKE } from '@/components/icons';
 import { InstallBox } from '@/components/install-box';
 import { categoryTone, PluginAvatar } from '@/components/plugin-avatar';
 import { Link } from '@/i18n/navigation';
 import { MARKET_INSTALL } from '@/lib/install';
 import { MCP_SNIPPETS } from '@/lib/mcp';
-import type { Locale } from '@/i18n/routing';
+import { routing, type Locale } from '@/i18n/routing';
 import { getCategories, getCategory, getMeta, getPlugins, getTrending, type Plugin } from '@/lib/data';
 import { formatCount, formatNumber, formatRelative } from '@/lib/format';
 import { categoryDescription, categoryLabel } from '@/lib/localize';
@@ -20,6 +22,10 @@ type ColumnKey = 'mostUsed' | 'trending' | 'updated';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
+  // `/foo.json`, `/rss.xml` and other one-segment file paths skip the proxy
+  // (proxy.ts) and land here with the file name as the locale: answer 404
+  // before anything looks the locale up.
+  if (!hasLocale(routing.locales, locale)) notFound();
   const t = await getTranslations({ locale, namespace: 'meta' });
   return pageMetadata({ locale, path: '/', title: t('title'), description: t('description') });
 }
@@ -113,6 +119,7 @@ function PluginItem({
 
 export default async function HomePage({ params }: Props) {
   const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   await syncOverrides();
   const t = await getTranslations('home');
