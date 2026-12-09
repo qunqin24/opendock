@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/qunqin24/opendock/compare/v0.4.4...v0.5.0) (2026-12-09)
+
+
+### Features
+
+* **data:** detect the plugin API from the published code ([#66](https://github.com/qunqin24/opendock/issues/66)) ([2424d27](https://github.com/qunqin24/opendock/commit/2424d2757c6126aa078b844998f4e88a5ffbac37))
+* OpenCode plugin market (opencode-opendock) and a public read-only API ([#62](https://github.com/qunqin24/opendock/issues/62)) ([80e3975](https://github.com/qunqin24/opendock/commit/80e397540eb4a2e7df1a1b3ce98c4d8c2429dc18))
+* **opencode-plugin:** OpenDock page in OpenCode Desktop settings ([#70](https://github.com/qunqin24/opendock/issues/70)) ([f189047](https://github.com/qunqin24/opendock/commit/f189047e834267c0952403318e672f1311abe7b3))
+
+
+### Bug Fixes
+
+* **data:** follow spread Plugin.define and root entry files in the code check ([#67](https://github.com/qunqin24/opendock/issues/67)) ([f98047e](https://github.com/qunqin24/opendock/commit/f98047e585d66620a1c6edd107ce9aec57c4aeaf))
+* **web:** redirect pre-rewrite URLs and 404 unknown file paths ([#69](https://github.com/qunqin24/opendock/issues/69)) ([0f2fda0](https://github.com/qunqin24/opendock/commit/0f2fda05a093a3f3ea14130dfa05579c1e5ddf2c))
+
 ## [0.4.4](https://github.com/qunqin24/opendock/compare/v0.4.3...v0.4.4) (2026-12-02)
 
 
