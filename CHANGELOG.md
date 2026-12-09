@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/qunqin24/opendock/compare/v0.5.0...v0.6.0) (2026-12-09)
+
+
+### Features
+
+* **web:** list OpenDock's own plugin first, labelled Official ([#71](https://github.com/qunqin24/opendock/issues/71)) ([58cc7c7](https://github.com/qunqin24/opendock/commit/58cc7c7223db711a28ab1c4a4624d5a8fc5e08be))
+
+
+### Build and Deployment
+
+* **deps:** bump the minor-and-patch group across 1 directory with 27 updates ([#74](https://github.com/qunqin24/opendock/issues/74)) ([c5c297c](https://github.com/qunqin24/opendock/commit/c5c297c64140158147ac6333ef4c7ade5d9afe8b))
+
 ## [0.5.0](https://github.com/qunqin24/opendock/compare/v0.4.4...v0.5.0) (2026-12-09)
 
 
