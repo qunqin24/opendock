@@ -2,12 +2,13 @@
   "$comment": "人工精选层。自动抓取负责广度，这个文件负责质量：首页精选、垃圾包过滤、分类纠错。overrides 里的 surfaces 用于标注没有 exports、在包根目录放 gui-experimental.cjs 的桌面版插件（清单里看不出来）。",
 
   "featured": [
+    "opencode-opendock",
     "oh-my-opencode-slim",
     "opencode-poe-auth",
     "opencode-gitlab-auth"
   ],
 
-  "include": [],
+  "include": ["opencode-opendock"],
 
   "blocklist": [
     "opencode-plugin-test",

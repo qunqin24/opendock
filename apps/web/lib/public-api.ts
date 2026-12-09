@@ -127,6 +127,8 @@ export function catalogEntry(p: Plugin, locale: Locale) {
     desktop: isDesktop(p),
     health: p.healthLevel,
     featured: p.featured,
+    // OpenDock's own plugin, listed first in the default ranking.
+    official: Boolean(p.official),
     deprecated: p.deprecated,
     archived: p.archived,
     updatedAt: p.pushedAt,
@@ -265,7 +267,7 @@ const CORS = {
  * Bump when an answer gains fields, so clients holding a copy fetch the new shape even where the release
  * version does not change (development, or a hotfix built under the same version). 2: catalog `avatar`.
  */
-const ANSWER_SHAPE = 3; // 3: /api/v1/author
+const ANSWER_SHAPE = 4; // 3: /api/v1/author, 4: catalog `official`
 
 /** ETag for an answer: changes with the release, the answer's shape, the snapshot, overrides and the request's own parameters. */
 export function etagFor(req: Request) {

@@ -218,6 +218,11 @@ export default async function PluginPage({ params, searchParams }: Props) {
             />
             <div className="min-w-0">
               <h1 className="text-[clamp(1.8rem,3.6vw,2.6rem)] leading-tight font-semibold tracking-[-0.04em] break-words">{title}</h1>
+              {p.official && (
+                <p className="mt-1 text-[13px] text-[var(--muted)]">
+                  <span className="rounded bg-[var(--pill)] px-1.5 py-0.5 text-[12px] font-medium">{common('official')}</span> {common('officialTitle')}
+                </p>
+              )}
               <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px]">
                 {p.owner && (
                   <Link href={owner ?? '/plugins'} className="inline-flex items-center gap-2 font-medium hover:underline hover:underline-offset-4">

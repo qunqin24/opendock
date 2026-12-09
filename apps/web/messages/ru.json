@@ -48,7 +48,9 @@
     "opencode": "OpenCode {versions}",
     "desktop": "Desktop",
     "desktopTitle": "Добавляет собственный интерфейс в OpenCode Desktop (содержит точку входа ./gui-experimental)",
-    "downloadsUnknown": "Число загрузок из npm пока недоступно"
+    "downloadsUnknown": "Число загрузок из npm пока недоступно",
+    "official": "Официальный",
+    "officialTitle": "Официальный плагин OpenDock, показан первым"
   },
   "health": {
     "ok": "Поддерживается",

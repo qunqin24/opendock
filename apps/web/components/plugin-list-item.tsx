@@ -26,6 +26,11 @@ export function PluginListItem({ p }: { p: Plugin }) {
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-[15px] font-semibold tracking-[-0.01em] group-hover:underline group-hover:underline-offset-4">{p.title || p.name}</span>
+            {p.official && (
+              <span className="rounded bg-[var(--pill)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--muted)]" title={t('officialTitle')}>
+                {t('official')}
+              </span>
+            )}
             {p.owner && <span className="text-[13px] text-[var(--faint)]">{t('by', { owner: p.owner })}</span>}
           </span>
           <span className="mt-1 line-clamp-2 text-[14px] leading-snug text-[var(--muted)]">{pluginDescription(p, locale) ?? t('noDescription')}</span>
