@@ -13,6 +13,9 @@
   --tile-icon: #262626;
   --pill: #f2f2f2;
   --ring: #0a0a0a;
+  /* The one colour on the site: the badge on OpenDock's own plugins. */
+  --official-bg: #2563eb;
+  --official-fg: #ffffff;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-site-sans), 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
@@ -33,6 +36,8 @@
     --tile-icon: #f0f0f0;
     --pill: #1c1c1c;
     --ring: #ededed;
+    --official-bg: #3b82f6;
+    --official-fg: #ffffff;
   }
   html:has(.site) { background: #0f0f0f; color-scheme: dark; }
 }

@@ -140,8 +140,12 @@ function creditRepublishes(plugins: Plugin[]) {
   }
 }
 
-/** Plugins OpenDock itself publishes. */
-export const HOUSE_PLUGINS = new Set(['opencode-opendock']);
+/**
+ * Plugins OpenDock itself publishes, with the name they are listed under
+ * ("Opendock" from the package name says nothing about what it is). A
+ * reviewer's title override still wins.
+ */
+export const HOUSE_PLUGINS = new Map([['opencode-opendock', { title: 'OpenDock Plugin Market' }]]);
 
 function load() {
   if (cache && loadedGen === snapshotGeneration()) return cache;
@@ -282,7 +286,10 @@ function build() {
   });
   // OpenDock's own plugins lead the default ranking, labelled as ours (`official`), so nobody mistakes the
   // position for a score. Other sorts and search relevance treat them like any plugin.
-  const shown = all.filter((p) => !p.blocked && !p.excluded).map((p) => (HOUSE_PLUGINS.has(p.name) ? { ...p, official: true } : p));
+  const shown = all.filter((p) => !p.blocked && !p.excluded).map((p) => {
+    const house = HOUSE_PLUGINS.get(p.name);
+    return house ? { ...p, official: true, title: overrides.get(p.name)?.title || house.title } : p;
+  });
   const plugins = [...shown.filter((p) => p.official), ...shown.filter((p) => !p.official)];
   const counts = new Map<string, number>();
   for (const p of plugins) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
