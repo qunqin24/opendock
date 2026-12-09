@@ -8,11 +8,16 @@ const json = (file) => JSON.parse(readFileSync(new URL(`../../${file}`, import.m
 
 test('release-please manifest and package.json carry the same version', () => {
   assert.equal(json('.release-please-manifest.json')['.'], json('package.json').version);
-  // The CLI is its own release-please component with its own version.
+  // The CLI and the OpenCode plugin are release-please components of their own, with their own versions.
   assert.equal(json('.release-please-manifest.json')['packages/cli'], json('packages/cli/package.json').version);
+  assert.equal(
+    json('.release-please-manifest.json')['packages/opencode-plugin'],
+    json('packages/opencode-plugin/package.json').version,
+  );
   const config = json('release-please-config.json');
-  assert.deepEqual(config.packages['.']['exclude-paths'], ['packages/cli']);
+  assert.deepEqual(config.packages['.']['exclude-paths'], ['packages/cli', 'packages/opencode-plugin']);
   assert.equal(config.packages['packages/cli'].component, 'cli');
+  assert.equal(config.packages['packages/opencode-plugin'].component, 'opencode-plugin');
 });
 
 test('parses release tags', () => {
