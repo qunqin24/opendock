@@ -79,10 +79,10 @@
     "trending": "Em alta",
     "updated": "Atualizados recentemente",
     "categories": "Categorias",
-    "dockStatus": "Em desenvolvimento",
+    "dockStatus": "Novo",
     "dockTitle": "Instale e gerencie plugins sem sair do OpenCode",
-    "dockBody": "O plugin OpenDock traz este diretório para dentro do OpenCode, em um painel: busque, instale, atualize e remova plugins sem editar arquivos de configuração.",
-    "dockPlanned": "Comando planejado, ainda não publicado",
+    "dockBody": "O plugin do OpenDock leva este diretório para dentro do OpenCode: digite /market para pesquisar, instalar, atualizar e remover plugins sem editar arquivos de configuração.",
+    "dockPlanned": "Depois digite /market no OpenCode",
     "mcpLabel": "Servidor MCP · disponível agora",
     "mcpTitle": "Encontre plugins sem sair do seu agente",
     "mcpBody": "Adicione o OpenDock como servidor MCP e o OpenCode, o Claude Code ou qualquer outro cliente MCP poderá buscar entre todos os {count} plugins e obter o comando de instalação certo para a sua versão do OpenCode. Somente leitura, sem conta nem chave.",
@@ -99,7 +99,8 @@
       "opencode": "Adicione isto ao opencode.json. O OpenCode se conecta sozinho.",
       "claude": "Execute isto no terminal.",
       "endpoint": "Para qualquer outro cliente que use MCP via Streamable HTTP."
-    }
+    },
+    "dockMore": "Como funciona"
   },
   "list": {
     "metaTitle": "Todos os plugins do OpenCode",
@@ -250,7 +251,9 @@
     "note": {
       "v1": "Feito para o OpenCode V1. Não carrega no OpenCode V2.",
       "unknown": "O pacote não informa qual versão do OpenCode ele suporta."
-    }
+    },
+    "inOpenCode": "No OpenCode:",
+    "marketLink": "Sobre o plugin do OpenDock"
   },
   "about": {
     "metaTitle": "Como funciona o ranking",
@@ -474,5 +477,34 @@
     "notListed": "O plugin ainda não está no OpenDock?",
     "notListedLink": "Envie-o para listagem",
     "reportGithub": "Prefere o GitHub? Abra uma issue em"
+  },
+  "market": {
+    "metaTitle": "Plugin do OpenDock para o OpenCode",
+    "metaDescription": "Navegue, pesquise, instale, atualize e remova plugins do OpenCode sem sair dele com o plugin do OpenDock, ou peça ao agente para encontrar um.",
+    "title": "OpenDock dentro do OpenCode",
+    "lead": "Veja todos os plugins do OpenDock, instale, atualize e remova sem sair do OpenCode nem editar arquivos de configuração.",
+    "installTitle": "Instalação",
+    "installHint": "Execute isto no terminal e reinicie o OpenCode. Requer o OpenCode 2.",
+    "useTitle": "Como usar",
+    "agentLabel": "Peça ao agente",
+    "use": {
+      "browse": "Navegue e pesquise entre todos os plugins. Palavras depois do comando já iniciam uma busca; Enter abre um plugin, onde você o instala para todos os projetos ou só para este.",
+      "installed": "O que você tem instalado, quais plugins têm atualização e a remoção dos que você não usa mais.",
+      "agent": "Ou simplesmente peça, por exemplo, “encontre um plugin que escreva mensagens de commit”. O agente pesquisa no OpenDock e pergunta antes de instalar ou remover qualquer coisa."
+    },
+    "notesTitle": "Bom saber",
+    "notes": {
+      "scope": "“Só neste projeto” adiciona o plugin ao .opencode/opencode.jsonc do projeto. Plugins que só têm a parte de terminal vão sempre para o cli.json global.",
+      "v1": "Plugins feitos só para o OpenCode 1 não carregam no OpenCode 2. O mercado mostra esses plugins, mas não os instala.",
+      "remote": "A instalação acontece onde o servidor do OpenCode roda, então também funciona quando o terminal está conectado a um servidor remoto."
+    },
+    "apiTitle": "API pública",
+    "apiIntro": "O plugin lê a API pública do OpenDock. Ela é somente leitura, não precisa de chave e aceita qualquer origem, então você também pode usá-la:",
+    "api": {
+      "catalog": "Todos os plugins, em formato resumido, por ranking",
+      "plugin": "Um plugin completo, com como instalá-lo",
+      "search": "A busca ordenada, como neste site",
+      "categories": "As categorias e quantos plugins cada uma tem"
+    }
   }
 }

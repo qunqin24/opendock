@@ -10,6 +10,10 @@
  */
 import type { Plugin } from './data';
 
+/** The OpenDock plugin for OpenCode (packages/opencode-plugin): `/market` inside OpenCode. */
+export const MARKET_PACKAGE = 'opencode-opendock';
+export const MARKET_INSTALL = `opencode plugin add ${MARKET_PACKAGE}`;
+
 /** `getTranslations('install')` or `useTranslations('install')`. */
 type T = (key: string, values?: Record<string, string>) => string;
 
@@ -30,6 +34,8 @@ const json = (schema: string, key: string, spec: string) =>
 export function installOptions(p: Pick<Plugin, 'name' | 'opencode' | 'surfaces'>, t: T): {
   options: InstallOption[];
   note: string | null;
+  /** What to type in OpenCode with the OpenDock plugin; null when OpenCode 2 does not load the plugin. */
+  market: string | null;
 } {
   const tuiOnly = p.surfaces?.length === 1 && p.surfaces[0] === 'tui';
   if (p.opencode === 'v1') {
@@ -53,6 +59,7 @@ export function installOptions(p: Pick<Plugin, 'name' | 'opencode' | 'surfaces'>
         },
       ],
       note: t('note.v1'),
+      market: null,
     };
   }
   const options: InstallOption[] = [
@@ -82,5 +89,6 @@ export function installOptions(p: Pick<Plugin, 'name' | 'opencode' | 'surfaces'>
   return {
     options,
     note: p.opencode === null ? t('note.unknown') : null,
+    market: `/market ${p.name}`,
   };
 }

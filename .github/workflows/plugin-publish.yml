@@ -1,0 +1,80 @@
+name: Publish the OpenCode plugin
+
+# Publishes packages/opencode-plugin to npm as `opencode-opendock`. release.yml
+# calls it when a plugin release (tag opencode-plugin-vX.Y.Z, its own version)
+# is created; run it by hand to publish the current version from main.
+# Needs the repository secret NPM_TOKEN: an npm token that can publish
+# opencode-opendock (the first release creates the package, so a token
+# limited to opendock-cli is not enough). Without it the job is skipped. A
+# version already on npm is skipped too, so re-running is safe.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to publish from (the release tag)
+        required: true
+        type: string
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opencode-plugin-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # npm provenance: links the published package to this workflow run.
+      id-token: write
+    steps:
+      - name: Check for the npm token
+        id: token
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "NPM_TOKEN is not set; skipping." && echo "present=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Skip a version that is already published
+        if: steps.token.outputs.present == 'true'
+        id: version
+        working-directory: packages/opencode-plugin
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "opencode-opendock@$version" version >/dev/null 2>&1; then
+            echo "opencode-opendock@$version is already on npm."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install the plugin's dependencies
+        if: steps.version.outputs.publish == 'true'
+        working-directory: packages/opencode-plugin
+        run: npm install --omit=dev --ignore-scripts --no-package-lock
+      - name: Test the plugin
+        if: steps.version.outputs.publish == 'true'
+        run: node --experimental-strip-types --no-warnings --test packages/opencode-plugin/test/*.test.ts
+      - name: Publish
+        if: steps.version.outputs.publish == 'true'
+        working-directory: packages/opencode-plugin
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public
+      - name: Summary
+        if: steps.version.outputs.publish == 'true'
+        run: echo "Published [opencode-opendock@${{ steps.version.outputs.version }}](https://www.npmjs.com/package/opencode-opendock/v/${{ steps.version.outputs.version }})" >> "$GITHUB_STEP_SUMMARY"

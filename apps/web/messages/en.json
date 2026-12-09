@@ -79,10 +79,10 @@
     "trending": "Trending",
     "updated": "Recently updated",
     "categories": "Categories",
-    "dockStatus": "In development",
+    "dockStatus": "New",
     "dockTitle": "Install and manage plugins from inside OpenCode",
-    "dockBody": "The OpenDock plugin brings this directory into OpenCode as a panel: search, install, update and remove plugins without editing config files.",
-    "dockPlanned": "Planned command, not published yet",
+    "dockBody": "The OpenDock plugin brings this directory into OpenCode: type /market to search, install, update and remove plugins without editing config files.",
+    "dockPlanned": "Then type /market in OpenCode",
     "mcpLabel": "MCP server · available now",
     "mcpTitle": "Find plugins from inside your agent",
     "mcpBody": "Add OpenDock as an MCP server and OpenCode, Claude Code or any other MCP client can search all {count} plugins and get the right install command for your OpenCode version. Read-only, no account or key.",
@@ -99,7 +99,8 @@
       "opencode": "Add this to opencode.json. OpenCode connects on its own.",
       "claude": "Run this in your terminal.",
       "endpoint": "For any other client that speaks MCP over Streamable HTTP."
-    }
+    },
+    "dockMore": "How it works"
   },
   "list": {
     "metaTitle": "All OpenCode plugins",
@@ -250,7 +251,9 @@
     "note": {
       "v1": "Built for OpenCode V1. It does not load in OpenCode V2.",
       "unknown": "The package does not say which OpenCode version it supports."
-    }
+    },
+    "inOpenCode": "In OpenCode:",
+    "marketLink": "About the OpenDock plugin"
   },
   "about": {
     "metaTitle": "How ranking works",
@@ -474,5 +477,34 @@
     "notListed": "Plugin not on OpenDock yet?",
     "notListedLink": "Submit it for listing",
     "reportGithub": "Prefer GitHub? Open an issue on"
+  },
+  "market": {
+    "metaTitle": "OpenDock plugin for OpenCode",
+    "metaDescription": "Browse, search, install, update and remove OpenCode plugins from inside OpenCode with the OpenDock plugin, or ask the agent to find one.",
+    "title": "OpenDock in OpenCode",
+    "lead": "Browse every plugin on OpenDock, install it, update it and remove it without leaving OpenCode or editing a config file.",
+    "installTitle": "Install",
+    "installHint": "Run this in your terminal, then restart OpenCode. It needs OpenCode 2.",
+    "useTitle": "Use it",
+    "agentLabel": "Ask the agent",
+    "use": {
+      "browse": "Browse and search every plugin. Words after the command start a search; Enter opens a plugin, where you install it for all projects or only this one.",
+      "installed": "What you have installed, which plugins have an update, and removing the ones you no longer use.",
+      "agent": "Or just ask, for example “find me a plugin that writes commit messages”. The agent searches OpenDock and asks before it installs or removes anything."
+    },
+    "notesTitle": "Good to know",
+    "notes": {
+      "scope": "“Only this project” adds the plugin to .opencode/opencode.jsonc in the project. Plugins that only have a terminal part always go to the global cli.json.",
+      "v1": "Plugins built only for OpenCode 1 do not load in OpenCode 2. The market lists them but does not install them.",
+      "remote": "Installs run where the OpenCode server runs, so they also work when the terminal is attached to a remote server."
+    },
+    "apiTitle": "Public API",
+    "apiIntro": "The plugin reads OpenDock’s public API. It is read-only, needs no key and allows any origin, so you can use it too:",
+    "api": {
+      "catalog": "Every plugin, compact, in ranking order",
+      "plugin": "One plugin in full, with how to install it",
+      "search": "Ranked search, as on this site",
+      "categories": "Categories and how many plugins each has"
+    }
   }
 }

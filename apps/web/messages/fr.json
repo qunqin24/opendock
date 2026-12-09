@@ -79,10 +79,10 @@
     "trending": "Tendances",
     "updated": "Mis à jour récemment",
     "categories": "Catégories",
-    "dockStatus": "En développement",
+    "dockStatus": "Nouveau",
     "dockTitle": "Installez et gérez vos plugins depuis OpenCode",
-    "dockBody": "Le plugin OpenDock intègre cet annuaire à OpenCode sous forme de panneau : recherchez, installez, mettez à jour et supprimez des plugins sans modifier de fichiers de configuration.",
-    "dockPlanned": "Commande prévue, pas encore publiée",
+    "dockBody": "Le plugin OpenDock amène cet annuaire dans OpenCode : tapez /market pour chercher, installer, mettre à jour et supprimer des plugins sans toucher aux fichiers de configuration.",
+    "dockPlanned": "Puis tapez /market dans OpenCode",
     "mcpLabel": "Serveur MCP · disponible dès maintenant",
     "mcpTitle": "Trouvez des plugins depuis votre agent",
     "mcpBody": "Ajoutez OpenDock comme serveur MCP, et OpenCode, Claude Code ou tout autre client MCP pourra chercher parmi les {count} plugins et obtenir la bonne commande d’installation pour votre version d’OpenCode. Lecture seule, sans compte ni clé.",
@@ -99,7 +99,8 @@
       "opencode": "Ajoutez ceci à opencode.json. OpenCode se connecte tout seul.",
       "claude": "Exécutez ceci dans votre terminal.",
       "endpoint": "Pour tout autre client qui parle MCP via Streamable HTTP."
-    }
+    },
+    "dockMore": "Comment ça marche"
   },
   "list": {
     "metaTitle": "Tous les plugins OpenCode",
@@ -250,7 +251,9 @@
     "note": {
       "v1": "Conçu pour OpenCode V1. Il ne se charge pas dans OpenCode V2.",
       "unknown": "Le paquet n’indique pas quelle version d’OpenCode il prend en charge."
-    }
+    },
+    "inOpenCode": "Dans OpenCode :",
+    "marketLink": "À propos du plugin OpenDock"
   },
   "about": {
     "metaTitle": "Comment fonctionne le classement",
@@ -474,5 +477,34 @@
     "notListed": "Votre plugin n’est pas encore sur OpenDock ?",
     "notListedLink": "Soumettez-le pour référencement",
     "reportGithub": "Vous préférez GitHub ? Ouvrez un ticket sur"
+  },
+  "market": {
+    "metaTitle": "Le plugin OpenDock pour OpenCode",
+    "metaDescription": "Parcourez, cherchez, installez, mettez à jour et supprimez des plugins OpenCode depuis OpenCode avec le plugin OpenDock, ou demandez à l’agent d’en trouver un.",
+    "title": "OpenDock dans OpenCode",
+    "lead": "Parcourez tous les plugins d’OpenDock, installez-les, mettez-les à jour et supprimez-les sans quitter OpenCode ni modifier de fichier de configuration.",
+    "installTitle": "Installation",
+    "installHint": "Exécutez ceci dans votre terminal, puis redémarrez OpenCode. OpenCode 2 est requis.",
+    "useTitle": "Utilisation",
+    "agentLabel": "Demander à l’agent",
+    "use": {
+      "browse": "Parcourez et cherchez parmi tous les plugins. Les mots après la commande lancent une recherche ; Entrée ouvre un plugin, que vous installez pour tous les projets ou pour celui-ci seulement.",
+      "installed": "Ce que vous avez installé, les plugins qui ont une mise à jour, et la suppression de ceux dont vous ne vous servez plus.",
+      "agent": "Ou demandez simplement, par exemple « trouve-moi un plugin qui écrit les messages de commit ». L’agent cherche dans OpenDock et demande avant d’installer ou de supprimer quoi que ce soit."
+    },
+    "notesTitle": "À savoir",
+    "notes": {
+      "scope": "« Ce projet seulement » ajoute le plugin à .opencode/opencode.jsonc dans le projet. Les plugins qui n’ont qu’une partie terminal vont toujours dans le cli.json global.",
+      "v1": "Les plugins conçus uniquement pour OpenCode 1 ne se chargent pas dans OpenCode 2. Le marché les affiche, mais ne les installe pas.",
+      "remote": "L’installation se fait là où tourne le serveur OpenCode, ce qui fonctionne aussi quand le terminal est connecté à un serveur distant."
+    },
+    "apiTitle": "API publique",
+    "apiIntro": "Le plugin lit l’API publique d’OpenDock. Elle est en lecture seule, sans clé et ouverte à toutes les origines : vous pouvez l’utiliser aussi.",
+    "api": {
+      "catalog": "Tous les plugins, en version courte, par classement",
+      "plugin": "Un plugin en détail, avec la façon de l’installer",
+      "search": "La recherche classée, comme sur ce site",
+      "categories": "Les catégories et leur nombre de plugins"
+    }
   }
 }

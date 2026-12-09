@@ -273,7 +273,7 @@ export default async function PluginPage({ params, searchParams }: Props) {
               </Link>
             </div>
 
-            <InstallBox options={install.options} note={install.note} />
+            <InstallBox options={install.options} note={install.note} market={install.market} />
 
             {category && (
               <div>

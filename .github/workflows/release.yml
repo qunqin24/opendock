@@ -1,8 +1,9 @@
 name: Release
 
 # Versioning runs on Conventional Commits (feat:, fix:, …) via release-please,
-# with two components released separately:
-#   - the site (repository root, packages/cli excluded): release PR
+# with three components released separately:
+#   - the site (repository root, packages/cli and packages/opencode-plugin
+#     excluded): release PR
 #     "chore: release x.y.z" bumps package.json and CHANGELOG.md; merging it
 #     tags vX.Y.Z, publishes the Docker image :X.Y.Z, :X.Y and :latest and
 #     deploys (when deploy.yml is configured).
@@ -10,7 +11,11 @@ name: Release
 #     packages/cli/package.json and packages/cli/CHANGELOG.md; merging it
 #     tags cli-vX.Y.Z and publishes opendock-cli@X.Y.Z to npm
 #     (cli-publish.yml, needs NPM_TOKEN).
-# A commit that touches both (an admin route and its CLI command) shows up in both.
+#   - the OpenCode plugin (packages/opencode-plugin): release PR
+#     "chore(opencode-plugin): release x.y.z"; merging it tags
+#     opencode-plugin-vX.Y.Z and publishes opencode-opendock@X.Y.Z to npm
+#     (plugin-publish.yml, needs NPM_TOKEN).
+# A commit that touches several (an admin route and its CLI command) shows up in each.
 #
 # Tags and PRs created with the default GITHUB_TOKEN do not trigger other
 # workflows, which is why the image build and the deploy are called from
@@ -42,6 +47,8 @@ jobs:
       version: ${{ steps.rp.outputs.version }}
       cli-created: ${{ steps.rp.outputs['packages/cli--release_created'] }}
       cli-tag: ${{ steps.rp.outputs['packages/cli--tag_name'] }}
+      plugin-created: ${{ steps.rp.outputs['packages/opencode-plugin--release_created'] }}
+      plugin-tag: ${{ steps.rp.outputs['packages/opencode-plugin--tag_name'] }}
     steps:
       - id: rp
         uses: googleapis/release-please-action@v5
@@ -91,15 +98,27 @@ jobs:
       ref: ${{ needs.release-please.outputs.cli-tag }}
     secrets: inherit
 
+  plugin:
+    name: Publish the OpenCode plugin to npm
+    needs: release-please
+    if: needs.release-please.outputs.plugin-created == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/plugin-publish.yml
+    with:
+      ref: ${{ needs.release-please.outputs.plugin-tag }}
+    secrets: inherit
+
   keep-site-latest:
     name: Keep the site release marked latest
     needs: release-please
-    if: needs.release-please.outputs.cli-created == 'true'
+    if: needs.release-please.outputs.cli-created == 'true' || needs.release-please.outputs.plugin-created == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      # A CLI release is newer, so GitHub would show it as "Latest" on the
+      # A CLI or plugin release is newer, so GitHub would show it as "Latest" on the
       # releases page; that spot is for the site (Docker image, upgrade notes).
       - env:
           GH_TOKEN: ${{ github.token }}

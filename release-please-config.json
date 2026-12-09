@@ -58,7 +58,8 @@
         }
       ],
       "exclude-paths": [
-        "packages/cli"
+        "packages/cli",
+        "packages/opencode-plugin"
       ]
     },
     "packages/cli": {
@@ -67,6 +68,62 @@
       "component": "cli",
       "include-component-in-tag": true,
       "pull-request-title-pattern": "chore(cli): release ${version}",
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "changelog-sections": [
+        {
+          "type": "feat",
+          "section": "Features"
+        },
+        {
+          "type": "fix",
+          "section": "Bug Fixes"
+        },
+        {
+          "type": "perf",
+          "section": "Performance"
+        },
+        {
+          "type": "revert",
+          "section": "Reverts"
+        },
+        {
+          "type": "build",
+          "section": "Build and Deployment"
+        },
+        {
+          "type": "docs",
+          "section": "Documentation",
+          "hidden": true
+        },
+        {
+          "type": "ci",
+          "section": "CI",
+          "hidden": true
+        },
+        {
+          "type": "refactor",
+          "section": "Refactoring",
+          "hidden": true
+        },
+        {
+          "type": "test",
+          "section": "Tests",
+          "hidden": true
+        },
+        {
+          "type": "chore",
+          "section": "Chores",
+          "hidden": true
+        }
+      ]
+    },
+    "packages/opencode-plugin": {
+      "release-type": "node",
+      "package-name": "opencode-opendock",
+      "component": "opencode-plugin",
+      "include-component-in-tag": true,
+      "pull-request-title-pattern": "chore(opencode-plugin): release ${version}",
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": true,
       "changelog-sections": [

@@ -86,7 +86,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     {
       title: t('project'),
       links: [
-        { href: '/#dock', label: t('dock') },
+        { href: '/market', label: t('dock') },
         { href: '/about#mcp', label: t('mcp') },
         { href: REPO, label: 'GitHub', external: true },
       ],
