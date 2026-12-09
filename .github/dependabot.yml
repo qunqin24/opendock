@@ -9,6 +9,9 @@ updates:
       # Types follow the Node version we run on (22, see engines and the Dockerfile).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # The OpenCode plugin's GUI is built against the effect version @opencode/plugin pins
+      # (OpenCode provides it at run time); bump it together with that SDK, by hand.
+      - dependency-name: 'effect'
     groups:
       minor-and-patch:
         update-types: [minor, patch]
