@@ -169,7 +169,7 @@ export function recentVersions(time, max = 12) {
  */
 
 /** Bumped when the code check changes, so cached answers are read again. */
-export const CODE_CHECK_REVISION = 1;
+export const CODE_CHECK_REVISION = 2;
 
 /** Files worth reading from a tarball for the code check. */
 export const CODE_FILE = /\.(?:[cm]?js|[cm]?ts|jsx|tsx)$/;
@@ -188,30 +188,39 @@ const strip = (p) => (p ?? '').replace(/^\.\//, '');
  * resolve them (1.x: `packages/opencode/src/plugin/shared.ts` at v1.19.6;
  * 2.x: `packages/plugin/src/host.ts`):
  *
- * - server, 1.x: `exports["./server"]`, else `main`; `exports["."]` or
- *   `index.js` for packages with neither (older 1.x imported the package).
+ * - server, 1.x: `exports["./server"]`, else `main`, else `exports["."]`;
+ *   without `exports`, `main` or the root index file.
  * - server, 2.x: the package's `/server` subpath, else the package itself:
  *   `exports["./server"]`, else `exports["."]`; without `exports`, a root
- *   `server.*` file, else `main`, else `index.js`.
- * - terminal UI, both: `exports["./tui"]`.
+ *   `server.*` file, else `main`, else the root index file.
+ * - terminal UI: `exports["./tui"]`; without `exports`, 2.x also takes a
+ *   root `tui.*` file.
  *
- * Paths are relative to the package root; `v2Files` lists the root files
- * that stand in for `/server` when there is no `exports`.
- * @returns {{ v1: string | null, v2: string | null, v2Files: string[], tui: string | null }}
+ * Each entry is `{ try, fallback }`: the first of `try` the package ships,
+ * else `fallback` (null: no such entry). Paths are relative to the package root.
+ * @returns {{ v1: Entry, v2: Entry, tuiV1: Entry, tuiV2: Entry }}
  */
 export function codeEntries(manifest) {
   const at = (target) => strip(importTarget(target, BUN_CONDITIONS)) || null;
   const main = typeof manifest?.main === 'string' && manifest.main.trim() ? strip(manifest.main.trim()) : null;
+  const only = (path) => ({ try: [], fallback: path });
   let ex = manifest?.exports;
   if (typeof ex === 'string' || Array.isArray(ex)) ex = { '.': ex };
   else if (ex && typeof ex === 'object' && !Object.keys(ex).some((k) => k.startsWith('.'))) ex = { '.': ex };
   if (ex && typeof ex === 'object') {
     const server = ex['./server'] !== undefined ? at(ex['./server']) : null;
     const dot = ex['.'] !== undefined ? at(ex['.']) : null;
-    return { v1: server ?? main ?? dot, v2: server ?? dot, v2Files: [], tui: ex['./tui'] !== undefined ? at(ex['./tui']) : null };
+    const tui = only(ex['./tui'] !== undefined ? at(ex['./tui']) : null);
+    return { v1: only(server ?? main ?? dot), v2: only(server ?? dot), tuiV1: tui, tuiV2: tui };
   }
-  const index = main ?? 'index.js';
-  return { v1: index, v2: index, v2Files: ['server.js', 'server.mjs', 'server.cjs', 'server.ts'], tui: null };
+  const root = (name) => ['ts', 'tsx', 'js', 'mjs', 'cjs'].map((ext) => `${name}.${ext}`);
+  const index = { try: main ? [] : root('index'), fallback: main ?? 'index.js' };
+  return {
+    v1: index,
+    v2: { try: [...root('server'), ...index.try], fallback: index.fallback },
+    tuiV1: only(null),
+    tuiV2: { try: root('tui'), fallback: null },
+  };
 }
 
 const EXTENSIONS = ['', '.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.tsx', '/index.js', '/index.mjs', '/index.ts'];
@@ -359,8 +368,13 @@ function depthAt(m, at) {
 const IDENT = '[A-Za-z_$][\\w$]*';
 const esc = (s) => s.replace(/[$]/g, '\\$');
 
-/** Top-level keys of the object literal whose `{` is at `at`. */
-function objectKeys(m, src, at) {
+/**
+ * Top-level keys of the object literal whose `{` is at `at`. A spread
+ * (`...Plugin.define({ … })`, `...base`) adds the keys `spread(at)` finds
+ * for it; when it finds none, the set is marked `opaque`: keys may be
+ * missing from it.
+ */
+function objectKeys(m, src, at, spread = () => null) {
   const end = closing(m, at);
   if (end === -1) return null;
   const keys = new Set();
@@ -375,9 +389,15 @@ function objectKeys(m, src, at) {
     if (member) {
       member = false;
       const rest = m.slice(i, Math.min(end, i + 200));
+      const dots = rest.match(/^\.\.\.\s*/);
+      if (dots) {
+        const more = spread(i + dots[0].length);
+        if (more) for (const k of more) keys.add(k);
+        if (!more || more.opaque) keys.opaque = true;
+      }
       const mod = rest.match(/^(?:(?:async|get|set|static)\s+)*\*?\s*/)[0];
       const k = i + mod.length;
-      const id = m.slice(k, k + 100).match(new RegExp(`^${IDENT}`));
+      const id = dots ? null : m.slice(k, k + 100).match(new RegExp(`^${IDENT}`));
       if (id) keys.add(id[0]);
       else if (m[k] === '"' || m[k] === "'") {
         const close = m.indexOf(m[k], k + 1);
@@ -488,7 +508,10 @@ function moduleExports(ctx, path) {
     const rest = m.slice(at, at + 300);
     if (isFunctionAt(m, at)) return { kind: 'fn' };
     if (rest[0] === '{') {
-      const keys = objectKeys(m, src, at);
+      const keys = objectKeys(m, src, at, (p) => {
+        const v = value(p, seen);
+        return v.kind === 'obj' ? v.keys : null;
+      });
       return keys ? { kind: 'obj', keys } : unknown;
     }
     if (/^class\b/.test(rest)) return { kind: 'other' };
@@ -604,7 +627,8 @@ function loadsOnV2(table) {
   const def = table.exports.get('default');
   if (!def || def.kind === 'unknown' || def.kind === 'module') return def ? 'unknown' : 'no';
   if (def.kind !== 'obj') return 'no';
-  return def.keys.has('id') && (def.keys.has('setup') || def.keys.has('effect')) ? 'yes' : 'no';
+  if (def.keys.has('id') && (def.keys.has('setup') || def.keys.has('effect'))) return 'yes';
+  return def.keys.opaque ? 'unknown' : 'no';
 }
 
 /**
@@ -619,11 +643,15 @@ function loadsOnV1(table, host) {
   const def = table.exports.get('default');
   if (def?.kind === 'unknown' || def?.kind === 'module') return 'unknown';
   if (def?.kind === 'obj' && ['id', 'server', 'tui'].some((k) => def.keys.has(k))) {
+    if (def.keys.has(host)) return 'yes';
+    // A spread we couldn't follow may hold the missing function.
+    if (def.keys.opaque) return 'unknown';
     // A `{ id, tui }` module as the main file of a TUI plugin: 1.x reads it
     // from tui.json, not as a server plugin.
-    if (host === 'server' && def.keys.has('tui') && !def.keys.has('server')) return 'skip';
-    return def.keys.has(host) ? 'yes' : 'no';
+    if (host === 'server' && def.keys.has('tui')) return 'skip';
+    return 'no';
   }
+  if (def?.kind === 'obj' && def.keys.opaque) return 'unknown';
   if (host === 'tui') return 'no';
   // Bun hands a CommonJS module over with `module.exports` as its default:
   // unless that is a function, what 1.x makes of it is guesswork.
@@ -631,8 +659,9 @@ function loadsOnV1(table, host) {
   const all = [...table.exports.values()];
   if (!all.length) return table.unknownNamed ? 'unknown' : 'no';
   const plugin = (v) => v.kind === 'fn' || (v.kind === 'obj' && v.keys.has('server'));
-  if (all.some((v) => v.kind !== 'unknown' && !plugin(v))) return 'no';
-  return all.some((v) => v.kind === 'unknown') || table.unknownNamed ? 'unknown' : 'yes';
+  const unsure = (v) => v.kind === 'unknown' || (v.kind === 'obj' && v.keys.opaque && !plugin(v));
+  if (all.some((v) => !unsure(v) && !plugin(v))) return 'no';
+  return all.some(unsure) || table.unknownNamed ? 'unknown' : 'yes';
 }
 
 /**
@@ -661,9 +690,10 @@ export function detectCompatFromCode(files, manifest) {
   let v1;
   let v2;
   try {
-    const v2Server = entries.v2Files.find((f) => files.has(f)) ?? entries.v2;
-    v1 = host([entries.v1 && [entries.v1, (t) => loadsOnV1(t, 'server')], entries.tui && [entries.tui, (t) => loadsOnV1(t, 'tui')]]);
-    v2 = host([v2Server && [v2Server, loadsOnV2], entries.tui && [entries.tui, loadsOnV2]]);
+    const pick = (entry) => entry.try.find((f) => files.has(f)) ?? entry.fallback;
+    const [v1Server, v1Tui, v2Server, v2Tui] = [entries.v1, entries.tuiV1, entries.v2, entries.tuiV2].map(pick);
+    v1 = host([v1Server && [v1Server, (t) => loadsOnV1(t, 'server')], v1Tui && [v1Tui, (t) => loadsOnV1(t, 'tui')]]);
+    v2 = host([v2Server && [v2Server, loadsOnV2], v2Tui && [v2Tui, loadsOnV2]]);
   } catch {
     return null;
   }

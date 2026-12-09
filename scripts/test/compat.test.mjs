@@ -98,21 +98,27 @@ test('recentVersions lists versions newest first without the created/modified st
 const code = (files, manifest = {}) => detectCompatFromCode(new Map(Object.entries(files)), manifest);
 
 test('codeEntries resolves the files OpenCode 1.x and 2 each load', () => {
-  const e = (m) => codeEntries(m);
-  assert.deepEqual(e({ exports: { '.': { types: './a.d.ts', import: './dist/a.mjs', require: './dist/a.cjs' } } }), { v1: 'dist/a.mjs', v2: 'dist/a.mjs', v2Files: [], tui: null });
-  assert.deepEqual(e({ exports: './x.js', main: 'y.js' }), { v1: 'y.js', v2: 'x.js', v2Files: [], tui: null });
-  assert.deepEqual(e({ exports: { import: './esm.js', require: './cjs.js' } }).v2, 'esm.js');
-  assert.deepEqual(e({ main: './lib/main.js' }), { v1: 'lib/main.js', v2: 'lib/main.js', v2Files: ['server.js', 'server.mjs', 'server.cjs', 'server.ts'], tui: null });
-  assert.equal(e({}).v1, 'index.js');
+  const pick = (entry, files = []) => entry.try.find((f) => files.includes(f)) ?? entry.fallback;
+  const e = (m, files) => {
+    const x = codeEntries(m);
+    return { v1: pick(x.v1, files), v2: pick(x.v2, files), tuiV1: pick(x.tuiV1, files), tuiV2: pick(x.tuiV2, files) };
+  };
+  assert.deepEqual(e({ exports: { '.': { types: './a.d.ts', import: './dist/a.mjs', require: './dist/a.cjs' } } }), { v1: 'dist/a.mjs', v2: 'dist/a.mjs', tuiV1: null, tuiV2: null });
+  assert.deepEqual(e({ exports: './x.js', main: 'y.js' }), { v1: 'y.js', v2: 'x.js', tuiV1: null, tuiV2: null });
+  assert.equal(e({ exports: { import: './esm.js', require: './cjs.js' } }).v2, 'esm.js');
   // oc-relay@1.3.0: `.` is the library, `./server` the plugin, for both versions
   assert.deepEqual(e({ main: './dist/index.js', exports: { '.': { import: './dist/index.js' }, './server': { import: './dist/plugin/server.js' }, './tui': './dist/plugin/tui.js' } }), {
     v1: 'dist/plugin/server.js',
     v2: 'dist/plugin/server.js',
-    v2Files: [],
-    tui: 'dist/plugin/tui.js',
+    tuiV1: 'dist/plugin/tui.js',
+    tuiV2: 'dist/plugin/tui.js',
   });
-  // TUI only
-  assert.deepEqual(e({ exports: { './tui': './tui.js' } }), { v1: null, v2: null, v2Files: [], tui: 'tui.js' });
+  assert.deepEqual(e({ exports: { './tui': './tui.js' } }), { v1: null, v2: null, tuiV1: 'tui.js', tuiV2: 'tui.js' });
+  // Without `exports`: `main`, else the root index; 2.x first looks for root server and tui files
+  assert.deepEqual(e({ main: './lib/main.js' }), { v1: 'lib/main.js', v2: 'lib/main.js', tuiV1: null, tuiV2: null });
+  assert.deepEqual(e({}, ['index.ts']), { v1: 'index.ts', v2: 'index.ts', tuiV1: null, tuiV2: null });
+  assert.deepEqual(e({}, ['index.js', 'server.ts', 'tui.tsx']), { v1: 'index.js', v2: 'server.ts', tuiV1: null, tuiV2: 'tui.tsx' });
+  assert.equal(e({}).v1, 'index.js');
 });
 
 test('reads TUI entries: V2 is { id, setup }, 1.x is { id, tui }', () => {
@@ -183,6 +189,26 @@ export default {
   assert.equal(code({ '.opencode/plugins/ponytail.mjs': src }, manifest), 'both');
   // Without server() it is V2 only.
   assert.equal(code({ '.opencode/plugins/ponytail.mjs': src.replace(/async server[\s\S]*?\n {2}\},\n/, '') }, manifest), 'v2');
+});
+
+// OpenCode's docs (build/plugins/migrate-v1): one package for both versions
+test('reads a spread Plugin.define next to server() as both', () => {
+  const src = `import { Plugin } from "@opencode/plugin"
+
+export default {
+  ...Plugin.define({
+    id: "example",
+    async setup(ctx) {},
+  }),
+  async server() {
+    return { "tool.execute.before": async () => {} }
+  },
+}`;
+  assert.equal(code({ 'index.ts': src }, { exports: { '.': './index.ts' } }), 'both');
+  // spread from a binding, and V2 only
+  assert.equal(code({ 'index.js': 'const v2 = Plugin.define({ id: "x", setup() {} })\nexport default { ...v2 }' }), 'v2');
+  // a spread that can't be followed may hold anything: no answer
+  assert.equal(code({ 'index.js': 'import base from "other"\nexport default { ...base, id: "x" }' }), null);
 });
 
 test('reads a V2 plugin defined through Plugin.define and bound to a name', () => {
