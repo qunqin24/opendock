@@ -56,7 +56,8 @@ snapshot and admin/API routes return 503.
   keywords). When that says nothing, the pipeline reads the published code
   from the npm tarball it already downloads for READMEs (in memory, as text,
   never run) and checks whether OpenCode 1.x and 2 would each load its
-  entries (`detectCompatFromCode`); such answers carry
+  entries (`detectCompatFromCode`; a spread `...Plugin.define({ id, setup })`
+  next to `server()` is OpenCode's documented dual shape); such answers carry
   `opencodeFromCode: true`. A release older than V2 with no answer either
   way is guessed V1 (`opencodeInferred: true`).
 - **Translated descriptions** — Bing's web translator (unofficial, rate
