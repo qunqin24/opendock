@@ -65,7 +65,11 @@ jobs:
       - name: Install the plugin's dependencies
         if: steps.version.outputs.publish == 'true'
         working-directory: packages/opencode-plugin
-        run: npm install --omit=dev --ignore-scripts --no-package-lock
+        run: npm install --ignore-scripts --no-package-lock
+      - name: Build the desktop GUI bundle
+        if: steps.version.outputs.publish == 'true'
+        working-directory: packages/opencode-plugin
+        run: npx vite build && test -s dist/gui-experimental.cjs
       - name: Test the plugin
         if: steps.version.outputs.publish == 'true'
         run: node --experimental-strip-types --no-warnings --test packages/opencode-plugin/test/*.test.ts

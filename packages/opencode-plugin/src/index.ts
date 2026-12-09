@@ -60,9 +60,17 @@ export default Plugin.define({
         }
       },
       plugin: async (input, call) => {
-        const { name, locale: wanted } = input as { name: string; locale?: string };
+        const { name, locale: wanted, readme } = input as { name: string; locale?: string; readme?: boolean };
         try {
-          return (await opendock.plugin(name, detectLocale(wanted ?? locale), call.signal)) as never;
+          return (await opendock.plugin(name, detectLocale(wanted ?? locale), call.signal, { readme })) as never;
+        } catch (err) {
+          return call.error('unavailable', message(err), { message: message(err) });
+        }
+      },
+      author: async (input, call) => {
+        const { login, locale: wanted } = input as { login: string; locale?: string };
+        try {
+          return (await opendock.author(login, detectLocale(wanted ?? locale), call.signal)) as never;
         } catch (err) {
           return call.error('unavailable', message(err), { message: message(err) });
         }

@@ -490,7 +490,8 @@
     "use": {
       "browse": "Alle Plugins durchsehen und durchsuchen. Wörter nach dem Befehl starten eine Suche; Enter öffnet ein Plugin, das Sie für alle Projekte oder nur für dieses installieren.",
       "installed": "Was installiert ist, welche Plugins ein Update haben, und das Entfernen der nicht mehr gebrauchten.",
-      "agent": "Oder einfach fragen, etwa „Finde ein Plugin, das Commit-Nachrichten schreibt“. Der Agent sucht auf OpenDock und fragt nach, bevor er etwas installiert oder entfernt."
+      "agent": "Oder einfach fragen, etwa „Finde ein Plugin, das Commit-Nachrichten schreibt“. Der Agent sucht auf OpenDock und fragt nach, bevor er etwas installiert oder entfernt.",
+      "desktop": "Einstellungen › OpenDock: derselbe Katalog mit Suche, Kategorien, Sortierung, Listen- oder Kartenansicht und Knöpfen zum Installieren, Aktualisieren und Entfernen. Die Befehlspalette und /market öffnen ihn ebenfalls."
     },
     "notesTitle": "Gut zu wissen",
     "notes": {
@@ -504,7 +505,9 @@
       "catalog": "Alle Plugins, kompakt, nach Rang sortiert",
       "plugin": "Ein Plugin vollständig, mit Installationsweg",
       "search": "Die gerankte Suche wie auf dieser Seite",
+      "author": "Ein Autor und alle Plugins, die er veröffentlicht",
       "categories": "Die Kategorien und wie viele Plugins jede hat"
-    }
+    },
+    "desktopLabel": "OpenCode Desktop"
   }
 }

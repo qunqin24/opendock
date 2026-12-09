@@ -1,4 +1,4 @@
-import { Bot, ListChecks, Search } from 'lucide-react';
+import { Bot, ListChecks, Monitor, Search } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { STROKE } from '@/components/icons';
@@ -28,6 +28,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 const USES = [
   { id: 'browse', icon: Search, command: '/market git' },
   { id: 'installed', icon: ListChecks, command: '/market-installed' },
+  { id: 'desktop', icon: Monitor, command: null },
   { id: 'agent', icon: Bot, command: null },
 ] as const;
 
@@ -35,6 +36,7 @@ const ENDPOINTS = [
   { id: 'catalog', path: '/api/v1/catalog?locale=en' },
   { id: 'plugin', path: '/api/v1/plugin?name=opencode-opendock' },
   { id: 'search', path: '/api/v1/search?q=git&compat=v2' },
+  { id: 'author', path: '/api/v1/author?login=dietrichgebert' },
   { id: 'categories', path: '/api/v1/categories' },
 ] as const;
 
@@ -64,7 +66,7 @@ export default async function MarketPage({ params }: Props) {
             <li key={id} className="flex gap-3">
               <Icon aria-hidden strokeWidth={STROKE} className="mt-1 size-5 shrink-0" />
               <div>
-                <h3 className={command ? `${mono} text-[15px] font-medium` : 'font-medium'}>{command ?? t('agentLabel')}</h3>
+                <h3 className={command ? `${mono} text-[15px] font-medium` : 'font-medium'}>{command ?? (id === 'desktop' ? t('desktopLabel') : t('agentLabel'))}</h3>
                 <p className="mt-1 text-[var(--muted)]">{t(`use.${id}`)}</p>
               </div>
             </li>

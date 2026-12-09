@@ -21,6 +21,8 @@ export interface CatalogEntry {
   keywords: string[];
   category: string;
   owner: string | null;
+  /** The owner's GitHub avatar URL (OpenDock API 1, added later: absent from older servers). */
+  avatar?: string | null;
   version: string | null;
   stars: number;
   downloadsMonth: number | null;
@@ -34,6 +36,25 @@ export interface CatalogEntry {
   archived: boolean;
   updatedAt: string | null;
   installable: Installability;
+}
+
+/** An author as `/api/v1/author` returns them. */
+export interface AuthorDetail {
+  login: string;
+  avatar: string | null;
+  github: boolean;
+  profileUrl: string;
+  url: string;
+  name: string | null;
+  bio: string | null;
+  company: string | null;
+  location: string | null;
+  website: string | null;
+  twitter: string | null;
+  type: 'user' | 'org' | null;
+  stars: number;
+  downloadsMonth: number;
+  plugins: (CatalogEntry & { url: string })[];
 }
 
 export interface Category {
@@ -63,6 +84,11 @@ export interface PluginDetail extends Omit<CatalogEntry, 'category'> {
   healthReasons: string[];
   install: { spec: string; command: string; compatibility: Installability } | null;
   recentVersions: { version: string; published: string }[];
+  forks?: number;
+  openIssues?: number;
+  createdAt?: string | null;
+  /** Only when asked for: the README as sanitized HTML, and the translation's language (null for the original). */
+  readme?: { html: string; language: string | null } | null;
 }
 
 /**
@@ -151,9 +177,15 @@ export class OpenDock {
     return cached.catalog;
   }
 
-  async plugin(name: string, locale: Locale, signal?: AbortSignal): Promise<PluginDetail> {
-    const res = await this.getJson(`/api/v1/plugin?name=${encodeURIComponent(name)}&locale=${encodeURIComponent(locale)}`, { signal });
+  async plugin(name: string, locale: Locale, signal?: AbortSignal, opts: { readme?: boolean } = {}): Promise<PluginDetail> {
+    const readme = opts.readme ? '&readme=1' : '';
+    const res = await this.getJson(`/api/v1/plugin?name=${encodeURIComponent(name)}&locale=${encodeURIComponent(locale)}${readme}`, { signal });
     return res.body as unknown as PluginDetail;
+  }
+
+  async author(login: string, locale: Locale, signal?: AbortSignal): Promise<AuthorDetail> {
+    const res = await this.getJson(`/api/v1/author?login=${encodeURIComponent(login)}&locale=${encodeURIComponent(locale)}`, { signal });
+    return res.body as unknown as AuthorDetail;
   }
 
   async search(

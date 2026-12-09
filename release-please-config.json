@@ -122,6 +122,7 @@
       "release-type": "node",
       "package-name": "opencode-opendock",
       "component": "opencode-plugin",
+      "initial-version": "0.1.0",
       "include-component-in-tag": true,
       "pull-request-title-pattern": "chore(opencode-plugin): release ${version}",
       "changelog-path": "CHANGELOG.md",

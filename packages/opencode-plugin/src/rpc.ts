@@ -26,7 +26,18 @@ export const Market = Rpc.define({
     },
     /** One plugin in full, with how to install it. */
     plugin: {
-      input: { type: 'object', properties: { name: { type: 'string' }, locale: { type: 'string' } }, required: ['name'], additionalProperties: false },
+      input: {
+        type: 'object',
+        properties: { name: { type: 'string' }, locale: { type: 'string' }, readme: { type: 'boolean' } },
+        required: ['name'],
+        additionalProperties: false,
+      },
+      output: anyObject,
+      errors: { unavailable: failed },
+    },
+    /** One author and every plugin they publish. */
+    author: {
+      input: { type: 'object', properties: { login: { type: 'string' }, locale: { type: 'string' } }, required: ['login'], additionalProperties: false },
       output: anyObject,
       errors: { unavailable: failed },
     },
