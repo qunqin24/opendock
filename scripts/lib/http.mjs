@@ -18,8 +18,6 @@ export function githubToken() {
   return cachedToken;
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 /** JSON fetch with bounded attempts (including body reads) and abortable backoff. */
 export async function getJSON(url, {
   headers = {}, retries = 4, allow404 = true, timeoutMs = 20_000,
@@ -65,6 +63,15 @@ export async function getJSON(url, {
 
 /** Not worth retrying: the token is wrong or GitHub refused the query outright. */
 class GitHubFatal extends Error {}
+class GitHubExecutionError extends Error {}
+
+// GitHub can report a temporary execution failure inside an HTTP 200 response,
+// sometimes alongside incomplete data. Never cache that response as a success.
+function executionFailure(error) {
+  return [error.type, error.extensions?.code].some((code) =>
+    ['INTERNAL', 'INTERNAL_SERVER_ERROR', 'SERVICE_UNAVAILABLE', 'TIMEOUT'].includes(code)
+  ) || /something went wrong while executing your query|query timed out/i.test(error.message);
+}
 
 /**
  * One GraphQL query. Returns `{ data, errors }`: per-alias errors are normal
@@ -72,7 +79,7 @@ class GitHubFatal extends Error {}
  * token or an answer without data throws, so a refresh fails instead of
  * publishing a snapshot where every repo looks deleted.
  */
-export async function graphqlResult(query, variables = {}) {
+export async function graphqlResult(query, variables = {}, { sleep = delay, splitAfterRetry = false } = {}) {
   const token = githubToken();
   if (!token) throw new Error('No GitHub token. Paste one under GitHub token in /admin/data or set GITHUB_TOKEN on the server (locally, `gh auth login` also works).');
 
@@ -93,28 +100,51 @@ export async function graphqlResult(query, variables = {}) {
       const limited =
         res.status === 429 ||
         (res.status === 403 && (res.headers.get('retry-after') || res.headers.get('x-ratelimit-remaining') === '0'));
-      if (limited || res.status >= 500) {
-        await sleep(Math.max(2000 * 2 ** attempt, Number(res.headers.get('retry-after') ?? 0) * 1000));
+      if (!res.ok) {
+        await res.body?.cancel();
+        if (res.status === 401) throw new GitHubFatal('GitHub rejected the token (401). Check the GitHub token in /admin/data.');
+        if (!limited && res.status < 500) throw new GitHubFatal(`GitHub GraphQL: HTTP ${res.status}`);
+        lastErr = new Error(`HTTP ${res.status}`);
+        if (attempt < 5) await sleep(Math.max(2000 * 2 ** attempt, Number(res.headers.get('retry-after') ?? 0) * 1000));
         continue;
       }
-      if (res.status === 401) throw new GitHubFatal('GitHub rejected the token (401). Check the GitHub token in /admin/data.');
-      if (!res.ok) throw new GitHubFatal(`GitHub GraphQL: HTTP ${res.status}`);
       const body = await res.json();
       if (body.errors?.some((e) => e.type === 'RATE_LIMITED')) {
-        await sleep(30_000);
+        lastErr = new Error('RATE_LIMITED');
+        if (attempt < 5) await sleep(30_000);
         continue;
       }
+      const failure = body.errors?.find(executionFailure);
+      if (failure) throw new GitHubExecutionError(failure.message ?? failure.type ?? failure.extensions.code);
       if (!body.data) throw new GitHubFatal(`GitHub GraphQL: ${body.errors?.[0]?.message ?? 'answer without data'}`);
       return { data: body.data, errors: body.errors ?? [] };
     } catch (err) {
       if (err instanceof GitHubFatal) throw err;
-      // Long batched queries hit transient connect/read timeouts; retry them
-      // rather than losing the whole crawl.
+      if (err instanceof GitHubExecutionError && splitAfterRetry && attempt >= 1) throw err;
       lastErr = err;
-      await sleep(2000 * 2 ** attempt);
+      if (attempt < 5) {
+        const wait = 2000 * 2 ** attempt;
+        console.warn(`GitHub GraphQL: retrying in ${wait / 1000}s (attempt ${attempt + 2}/6): ${err.message}`);
+        await sleep(wait);
+      }
     }
   }
   throw new Error(`GitHub GraphQL: exhausted retries (${lastErr?.message ?? 'unknown'})`);
+}
+
+/** Split a repeatedly failing batch once, keeping original aliases and error paths. */
+export async function graphqlBatch(fields, { sleep = delay } = {}) {
+  const query = (items) => `query {\n${items.join('\n')}\n}`;
+  try {
+    return await graphqlResult(query(fields), {}, { sleep, splitAfterRetry: fields.length > 1 });
+  } catch (err) {
+    if (!(err instanceof GitHubExecutionError)) throw err;
+    const mid = Math.ceil(fields.length / 2);
+    console.warn(`GitHub GraphQL: splitting ${fields.length} fields into ${mid} + ${fields.length - mid}: ${err.message}`);
+    const left = await graphqlResult(query(fields.slice(0, mid)), {}, { sleep });
+    const right = await graphqlResult(query(fields.slice(mid)), {}, { sleep });
+    return { data: { ...left.data, ...right.data }, errors: [...left.errors, ...right.errors] };
+  }
 }
 
 export async function graphql(query, variables = {}) {

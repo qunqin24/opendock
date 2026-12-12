@@ -74,3 +74,56 @@ test('graphql: a refused token or an answer without data stops the crawl', async
   assert.equal(data.r2.name, 'x');
   assert.deepEqual([...notFoundAliases(errors)], ['r0']);
 });
+
+const executionError = {
+  message: 'Something went wrong while executing your query on 2026-12-12T03:07:39Z. Please include `request-id` when reporting this issue.',
+};
+
+test('graphql: retries GitHub execution errors even on HTTP 200 and discards partial data', async (t) => {
+  process.env.GITHUB_TOKEN ??= 'test-token';
+  const { graphqlBatch } = await import('../lib/http.mjs');
+  const waits = [];
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ data: { r0: { name: 'ok' } } }));
+  fetch.mock.mockImplementationOnce(async () => Response.json({ errors: [executionError] }));
+  fetch.mock.mockImplementationOnce(async () => Response.json({
+    data: { r0: null }, errors: [{ type: 'INTERNAL', path: ['r0'] }],
+  }), 1);
+  const result = await graphqlBatch(['r0: viewer { name }'], { sleep: (ms) => waits.push(ms) });
+  assert.deepEqual(waits, [2000, 4000]);
+  assert.equal(result.data.r0.name, 'ok');
+});
+
+test('graphql: repeated execution errors split a batch without renumbering aliases', async (t) => {
+  process.env.GITHUB_TOKEN ??= 'test-token';
+  const { graphqlBatch, notFoundAliases } = await import('../lib/http.mjs');
+  const queries = [];
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    const { query } = JSON.parse(options.body);
+    const aliases = query.match(/r\d+/g);
+    queries.push(aliases);
+    if (aliases.length === 3) return Response.json({ errors: [executionError] });
+    if (aliases.length === 2) return Response.json({ data: { r0: {}, r1: {} } });
+    return Response.json({ data: { r2: null }, errors: [{ type: 'NOT_FOUND', path: ['r2'] }] });
+  });
+  const fields = ['r0', 'r1', 'r2'].map((alias) => `${alias}: viewer { login }`);
+  const result = await graphqlBatch(fields, { sleep: async () => {} });
+  assert.deepEqual(queries, [['r0', 'r1', 'r2'], ['r0', 'r1', 'r2'], ['r0', 'r1'], ['r2']]);
+  assert.deepEqual(result.data, { r0: {}, r1: {}, r2: null });
+  assert.deepEqual([...notFoundAliases(result.errors)], ['r2']);
+});
+
+test('graphql: persistent failure stops before publishing, permanent errors never split', async (t) => {
+  process.env.GITHUB_TOKEN ??= 'test-token';
+  const { graphqlBatch } = await import('../lib/http.mjs');
+  const fields = ['r0: viewer { login }', 'r1: viewer { login }'];
+  const waits = [];
+  const options = { sleep: (ms) => waits.push(ms) };
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ errors: [executionError] }));
+  await assert.rejects(graphqlBatch(fields, options), /exhausted retries.*request-id/);
+  assert.equal(fetch.mock.callCount(), 8);
+  assert.deepEqual(waits, [2000, 2000, 4000, 8000, 16000, 32000]);
+  fetch.mock.mockImplementation(async () => Response.json({ errors: [{ message: 'Unknown field' }] }));
+  await assert.rejects(graphqlBatch(fields, options), /Unknown field/);
+  assert.equal(fetch.mock.callCount(), 9);
+});
