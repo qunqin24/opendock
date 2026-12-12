@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.1](https://github.com/qunqin24/opendock/compare/v0.7.0...v0.7.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **crawler:** retry transient GitHub GraphQL errors and split failing batches ([#85](https://github.com/qunqin24/opendock/issues/85)) ([eab837a](https://github.com/qunqin24/opendock/commit/eab837aec1c5813d82f90a23a497830e6e06c507))
+
+
+### Build and Deployment
+
+* **deps-dev:** bump @types/node from 24.19.2 to 24.19.4 ([#78](https://github.com/qunqin24/opendock/issues/78)) ([e7f012a](https://github.com/qunqin24/opendock/commit/e7f012a27fd74775431a00a0f2f9ab9476df3da0))
+* **deps-dev:** bump vite from 7.3.8 to 8.4.1 ([#80](https://github.com/qunqin24/opendock/issues/80)) ([a28c82e](https://github.com/qunqin24/opendock/commit/a28c82ecf6f99866ce1b9ae76485c42c93df6da1))
+* **deps:** bump motion from 14.14.0 to 15.0.1 ([#79](https://github.com/qunqin24/opendock/issues/79)) ([ac9e991](https://github.com/qunqin24/opendock/commit/ac9e991c467c29c12bd846d23ec198ccfa16373f))
+
 ## [0.7.0](https://github.com/qunqin24/opendock/compare/v0.6.0...v0.7.0) (2026-12-09)
 
 
