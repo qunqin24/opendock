@@ -30,7 +30,7 @@ import { writeFile, readFile, mkdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-import { getJSON, graphql, graphqlResult, mapLimit, notFoundAliases } from './lib/http.mjs';
+import { getJSON, graphqlBatch, mapLimit, notFoundAliases } from './lib/http.mjs';
 import { JSONCache } from './lib/cache.mjs';
 import { fetchDownloads } from './lib/downloads.mjs';
 import { classify, ALL_CATEGORIES } from './lib/categories.mjs';
@@ -198,14 +198,12 @@ async function fetchRepos(slugs, cache) {
 
   for (let i = 0; i < slugs.length; i += BATCH) {
     const batch = slugs.slice(i, i + BATCH);
-    const query = `query {\n${batch
-      .map((s, n) => {
-        const [owner, repo] = s.split('/');
-        return `  r${n}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(repo)}) { ${REPO_FRAGMENT} }`;
-      })
-      .join('\n')}\n}`;
+    const fields = batch.map((s, n) => {
+      const [owner, repo] = s.split('/');
+      return `  r${n}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(repo)}) { ${REPO_FRAGMENT} }`;
+    });
 
-    const { data, errors } = await graphqlResult(query);
+    const { data, errors } = await graphqlBatch(fields);
     const missing = notFoundAliases(errors);
     batch.forEach((slug, n) => {
       const found = data[`r${n}`] ?? null;
@@ -245,17 +243,15 @@ async function fetchReadmeVariants(plugins, cache) {
 
   for (let i = 0; i < pending.length; i += BATCH) {
     const batch = pending.slice(i, i + BATCH);
-    const query = `query {\n${batch
-      .map(({ p, variants }, n) => {
-        const [owner, repo] = p.repoSlug.split('/');
-        const blobs = variants
-          .map((v, j) => `v${j}: object(expression: ${JSON.stringify(`HEAD:${v.path}`)}) { ... on Blob { text } }`)
-          .join(' ');
-        return `  r${n}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(repo)}) { ${blobs} }`;
-      })
-      .join('\n')}\n}`;
+    const fields = batch.map(({ p, variants }, n) => {
+      const [owner, repo] = p.repoSlug.split('/');
+      const blobs = variants
+        .map((v, j) => `v${j}: object(expression: ${JSON.stringify(`HEAD:${v.path}`)}) { ... on Blob { text } }`)
+        .join(' ');
+      return `  r${n}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(repo)}) { ${blobs} }`;
+    });
 
-    const data = await graphql(query);
+    const { data } = await graphqlBatch(fields);
     batch.forEach(({ p, variants }, n) => {
       if (!data[`r${n}`]) return; // the repo failed this time; ask again next run
       variants.forEach((v, j) => cache.set(key(p, v), data?.[`r${n}`]?.[`v${j}`]?.text ?? null));
