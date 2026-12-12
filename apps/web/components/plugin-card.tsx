@@ -34,7 +34,7 @@ export function PluginCard({ p }: { p: Plugin }) {
               {(p.opencode || isDesktop(p) || p.official) && (
                 <span className="flex shrink-0 items-center gap-1 font-[family-name:var(--font-site-mono)] text-[10px]">
                   {p.official && (
-                    <span className="rounded bg-[var(--pill)] px-1.5 py-0.5 font-sans font-medium text-[var(--muted)]" title={t('officialTitle')}>
+                    <span className="rounded bg-[var(--official-bg)] px-1.5 py-0.5 font-sans font-medium text-[var(--official-fg)]" title={t('officialTitle')}>
                       {t('official')}
                     </span>
                   )}

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/qunqin24/opendock/compare/v0.6.0...v0.7.0) (2026-12-09)
+
+
+### Features
+
+* **web:** blue Official badge, list OpenDock's plugin as "OpenDock Plugin Market" ([#82](https://github.com/qunqin24/opendock/issues/82)) ([07454c0](https://github.com/qunqin24/opendock/commit/07454c03ea94f6a3139972e6d8c9e377a8f1ecf8))
+
 ## [0.6.0](https://github.com/qunqin24/opendock/compare/v0.5.0...v0.6.0) (2026-12-09)
 
 
