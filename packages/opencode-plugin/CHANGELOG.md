@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/qunqin24/opendock/compare/opencode-plugin-v0.1.0...opencode-plugin-v0.1.1) (2026-12-12)
+
+
+### Build and Deployment
+
+* **deps-dev:** bump vite from 7.3.8 to 8.4.1 ([#80](https://github.com/qunqin24/opendock/issues/80)) ([a28c82e](https://github.com/qunqin24/opendock/commit/a28c82ecf6f99866ce1b9ae76485c42c93df6da1))
+
 ## 0.1.0 (2026-12-09)
 
 
