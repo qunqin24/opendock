@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.8.0](https://github.com/qunqin24/opendock/compare/v0.7.1...v0.8.0) (2026-12-19)
+
+
+### Features
+
+* **web:** explain the current sort order under the sort control ([#91](https://github.com/qunqin24/opendock/issues/91)) ([47551de](https://github.com/qunqin24/opendock/commit/47551ded04759d98c9f2d85c8442f7a85413520b))
+
+
+### Bug Fixes
+
+* **web:** use canonical site URL in MCP tool responses ([#92](https://github.com/qunqin24/opendock/issues/92)) ([ca8cef9](https://github.com/qunqin24/opendock/commit/ca8cef9a982e8f8d74c657992a0cc4c1e6387d34))
+
+
+### Build and Deployment
+
+* **deps:** bump the minor-and-patch group with 11 updates ([#88](https://github.com/qunqin24/opendock/issues/88)) ([dd5a21a](https://github.com/qunqin24/opendock/commit/dd5a21aae1aa09c651dfffd173f44d2abf23170e))
+
 ## [0.7.1](https://github.com/qunqin24/opendock/compare/v0.7.0...v0.7.1) (2026-12-12)
 
 
