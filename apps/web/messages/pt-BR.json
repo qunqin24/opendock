@@ -128,6 +128,13 @@
       "trending": "Em alta",
       "updated": "Atualizados recentemente"
     },
+    "sortHint": {
+      "relevance": "Ordenados pela proximidade de cada plugin com a sua busca e, em caso de empate, pela pontuação.",
+      "score": "Ordenados por uma pontuação combinada de estrelas do GitHub, downloads mensais do npm, atividade recente e crescimento de estrelas.",
+      "downloads": "Ordenados por downloads do npm no último mês, do mais baixado para o menos baixado.",
+      "trending": "Ordenados por estrelas do GitHub ganhas nos últimos 7 dias, maior crescimento primeiro.",
+      "updated": "Ordenados pelo push mais recente no repositório, do mais novo para o mais antigo."
+    },
     "filters": "Filtros",
     "activeFilters": "Filtros ativos",
     "remove": "Remover {label}",

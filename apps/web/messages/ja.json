@@ -128,6 +128,13 @@
       "trending": "トレンド順",
       "updated": "更新が新しい順"
     },
+    "sortHint": {
+      "relevance": "検索語との一致度が高い順に並べ、一致度が同じ場合はスコア順です。",
+      "score": "GitHub スター数、npm の月間ダウンロード数、最近の活動、スターの伸びを合わせたスコア順です。",
+      "downloads": "直近 1 か月の npm ダウンロード数が多い順です。",
+      "trending": "直近 7 日間に増えた GitHub スター数が多い順です。",
+      "updated": "リポジトリへの最終プッシュが新しい順です。"
+    },
     "filters": "絞り込み",
     "activeFilters": "適用中の絞り込み",
     "remove": "{label} を外す",

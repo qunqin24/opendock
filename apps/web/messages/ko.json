@@ -128,6 +128,13 @@
       "trending": "급상승",
       "updated": "최근 업데이트"
     },
+    "sortHint": {
+      "relevance": "검색어와 일치하는 정도가 높은 순으로 정렬하며, 일치도가 같으면 점수순입니다.",
+      "score": "GitHub 스타, 월간 npm 다운로드, 최근 활동, 스타 증가를 합친 점수순입니다.",
+      "downloads": "최근 한 달간 npm 다운로드가 많은 순입니다.",
+      "trending": "최근 7일 동안 늘어난 GitHub 스타가 많은 순입니다.",
+      "updated": "저장소에 마지막으로 푸시한 시간이 최근인 순입니다."
+    },
     "filters": "필터",
     "activeFilters": "적용된 필터",
     "remove": "{label} 제거",

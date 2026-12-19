@@ -128,6 +128,13 @@
       "trending": "本周上升",
       "updated": "最近更新"
     },
+    "sortHint": {
+      "relevance": "按与搜索词的匹配程度排序，匹配度相同时按综合评分排序。",
+      "score": "按 GitHub 星标、npm 月下载量、近期活跃度和星标增长综合评分排序。",
+      "downloads": "按最近一个月的 npm 下载量从高到低排序。",
+      "trending": "按最近 7 天新增的 GitHub 星标数从多到少排序。",
+      "updated": "按仓库最近一次推送时间从新到旧排序。"
+    },
     "filters": "筛选",
     "activeFilters": "已选筛选",
     "remove": "移除 {label}",

@@ -210,6 +210,12 @@ export default async function PluginsPage({ params, searchParams }: Props) {
           </div>
         </div>
 
+        {/* One sentence on how the current order is decided (issue #87). A search without a
+            chosen sort is ordered by relevance, although the dropdown still shows "Best". */}
+        <p className="mt-2 text-[13px] text-[var(--muted)] sm:text-right" aria-live="polite">
+          {t(`sortHint.${q && !sort ? 'relevance' : (sort ?? 'score')}` as Parameters<typeof t>[0])}
+        </p>
+
         {/* Filters on small screens. */}
         <details className="mt-5 rounded-xl border border-[var(--line)] lg:hidden">
           <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[14px] font-medium">
