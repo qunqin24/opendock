@@ -3,6 +3,7 @@ import { clientKey } from '@/lib/api';
 import { handleMcpMessage, type JsonRpcMessage } from '@/lib/mcp';
 import { syncOverrides } from '@/lib/overrides';
 import { rateLimit } from '@/lib/rate-limit';
+import { SITE } from '@/lib/seo';
 
 /**
  * Remote MCP endpoint (Streamable HTTP, stateless, JSON responses only).
@@ -28,7 +29,9 @@ export async function POST(req: NextRequest) {
     return rpcError(-32700, 'Parse error', 400);
   }
   await syncOverrides();
-  const origin = req.nextUrl.origin;
+  // Use the canonical public site origin rather than req.nextUrl.origin, which
+  // reflects the internal bind address (e.g. https://0.0.0.0:3000) behind a proxy.
+  const origin = SITE;
   const messages = Array.isArray(body) ? body : [body];
   if (!messages.length || messages.length > 50) return rpcError(-32600, 'Invalid request', 400);
   const responses = messages.map((m) => handleMcpMessage(m as JsonRpcMessage, origin)).filter((r) => r !== null);
