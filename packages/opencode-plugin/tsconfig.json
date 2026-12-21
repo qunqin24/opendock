@@ -11,14 +11,10 @@
       "node"
     ],
     "lib": [
-      "ES2023",
-      "DOM"
-    ],
-    "jsx": "preserve",
-    "jsxImportSource": "solid-js"
+      "ES2023"
+    ]
   },
   "include": [
-    "src",
-    "vite.config.ts"
+    "src"
   ]
 }

@@ -4,7 +4,7 @@ The [OpenDock](https://www.opendock.net) plugin market inside OpenCode: browse
 every OpenCode plugin on OpenDock, install it, update it and remove it without
 leaving OpenCode or editing a config file. Or ask the agent to find one.
 
-Needs OpenCode 2.
+Needs OpenCode 2 (tested with 2.6).
 
 ## Install
 
@@ -20,7 +20,6 @@ Then restart OpenCode.
 |---|---|
 | `/market` | Browse and search every plugin. Words after the command start a search (`/market git commit`). Enter opens a plugin: install it for all projects or only this one, update it, remove it. `ctrl+o` shows what is installed, `ctrl+r` reloads the catalog. |
 | `/market-installed` | What is installed, which plugins have an update (`ctrl+u` updates all), and removing the ones you no longer use. |
-| OpenCode Desktop | **Settings › OpenDock**: search, categories, sorting, a list or card view, details, and install / update / remove buttons. The command palette entry "Browse OpenDock plugins" and `/market` in the composer open it. |
 | Ask the agent | "Find me a plugin that writes commit messages." The agent has `opendock_search`, `opendock_plugin`, `opendock_install` and `opendock_remove`; installing and removing ask for your permission first. |
 
 Both commands are also in the command palette (`ctrl+p`), under OpenDock.
@@ -65,14 +64,17 @@ The catalog comes from OpenDock's public, read-only API (no key):
 | `GET /api/v1/author?login=&locale=` | One author: GitHub profile, totals and every plugin they publish |
 | `GET /api/v1/categories?locale=` | Categories and how many plugins each has |
 
-The package has four parts: `src/index.ts` (server: RPC and agent tools),
-`src/tui.ts` (the `/market` dialogs), `src/gui.tsx` with `src/gui/` (the
-desktop Settings page, built into `dist/gui-experimental.cjs` by
-`pnpm --filter opencode-opendock build`; run `vite build --watch` in the
-package while working on it) and `src/rpc.ts` (the contract between them).
-The desktop page uses the app's own components and `--v2-*` theme tokens.
+The package has three parts: `src/index.ts` (server: RPC and agent tools),
+`src/tui.ts` (the `/market` dialogs) and `src/rpc.ts` (the contract between
+them). OpenCode provides `@opencode/plugin` at run time; the dependency is
+there for its types.
 Tests: `node --test packages/opencode-plugin/test/*.test.ts` from the
 repository root.
+
+OpenCode Desktop 2.6 runs GUI plugins on Psychoscript (`plugin.toml`) and no
+longer loads the Electron bundle that 0.1.x shipped, so this version has no
+Desktop Settings page. `/market` in the terminal and the agent tools (also in
+Desktop sessions) work as before.
 
 ## License
 

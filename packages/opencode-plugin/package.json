@@ -15,12 +15,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./tui": "./src/tui.ts",
-    "./rpc": "./src/rpc.ts",
-    "./gui-experimental": "./dist/gui-experimental.cjs"
+    "./rpc": "./src/rpc.ts"
   },
   "files": [
     "src",
-    "dist",
     "README.md"
   ],
   "engines": {
@@ -32,19 +30,14 @@
     "directory": "packages/opencode-plugin"
   },
   "dependencies": {
-    "@opencode/plugin": "^2.5.1",
+    "@opencode/plugin": "^2.6.6",
     "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
     "@types/node": "^24",
-    "effect": "4.1.0",
-    "solid-js": "^1.9.20",
-    "typescript": "7.0.2",
-    "vite": "^8.4.2",
-    "vite-plugin-solid": "^2.11.17"
+    "typescript": "7.0.2"
   },
   "scripts": {
-    "build": "vite build",
     "typecheck": "tsc --noEmit"
   },
   "publishConfig": {

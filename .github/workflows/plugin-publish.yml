@@ -65,15 +65,14 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
       # Install from the workspace root with pnpm so versions come from
-      # pnpm-lock.yaml (the same as CI). A plain `npm install` ignores the
-      # lockfile and can pull newer releases, e.g. @opencode/plugin >=2.6.0,
-      # which no longer exports ./gui/vite and breaks the build.
+      # pnpm-lock.yaml (the same as CI), then type-check the plugin against
+      # the @opencode/plugin version it declares.
       - name: Install the plugin's dependencies
         if: steps.version.outputs.publish == 'true'
         run: pnpm install --frozen-lockfile
-      - name: Build the desktop GUI bundle
+      - name: Type-check the plugin
         if: steps.version.outputs.publish == 'true'
-        run: pnpm --filter opencode-opendock build && test -s packages/opencode-plugin/dist/gui-experimental.cjs
+        run: pnpm --filter opencode-opendock typecheck
       - name: Test the plugin
         if: steps.version.outputs.publish == 'true'
         run: node --experimental-strip-types --no-warnings --test packages/opencode-plugin/test/*.test.ts
