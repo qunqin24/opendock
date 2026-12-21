@@ -126,6 +126,13 @@
       "include-component-in-tag": true,
       "pull-request-title-pattern": "chore(opencode-plugin): release ${version}",
       "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "gui/plugin.toml",
+          "jsonpath": "$.version"
+        }
+      ],
       "bump-minor-pre-major": true,
       "changelog-sections": [
         {

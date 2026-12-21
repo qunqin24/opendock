@@ -1,0 +1,11 @@
+# The OpenDock page in OpenCode Desktop's Settings (Psychoscript, OpenCode 2.6+).
+id = "opendock"
+name = "OpenDock"
+version = "0.1.1"
+contract = "1.20"
+description = "Browse, install, update and remove OpenCode plugins from OpenDock"
+homepage = "https://www.opendock.net/market"
+license = "MIT"
+entry = "init.js"
+# Server.RpcAsync (the opendock RPC of the server part) and the plugin update request.
+capabilities = ["server-write"]

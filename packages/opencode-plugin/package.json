@@ -1,7 +1,7 @@
 {
   "name": "opencode-opendock",
   "version": "0.1.1",
-  "description": "The OpenDock plugin market inside OpenCode: browse, search, install, update and remove OpenCode plugins from the terminal or by asking the agent.",
+  "description": "The OpenDock plugin market inside OpenCode: browse, search, install, update and remove OpenCode plugins from the terminal, OpenCode Desktop's Settings or by asking the agent.",
   "keywords": [
     "opencode",
     "opencode-plugin",
@@ -15,10 +15,13 @@
   "exports": {
     ".": "./src/index.ts",
     "./tui": "./src/tui.ts",
-    "./rpc": "./src/rpc.ts"
+    "./rpc": "./src/rpc.ts",
+    "./gui-experimental": "./gui/plugin.toml"
   },
   "files": [
     "src",
+    "gui/plugin.toml",
+    "gui/init.js",
     "README.md"
   ],
   "engines": {
@@ -38,7 +41,7 @@
     "typescript": "7.0.2"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p gui"
   },
   "publishConfig": {
     "access": "public",
