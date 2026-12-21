@@ -26,7 +26,7 @@ test('gui manifest: exported, published, and versioned with the package', async 
   assert.equal(manifest.version, pkg.version, 'release-please bumps both (extra-files)');
   assert.match(String(manifest.contract), /^\d+\.\d+$/);
   assert.deepEqual(manifest.capabilities, ['server-write']);
-  for (const file of ['gui/plugin.toml', `gui/${manifest.entry}`]) assert.ok(pkg.files.includes(file), `${file} is published`);
+  for (const file of ['gui/plugin.toml', `gui/${manifest.entry}`, 'gui/icons/cards.svg']) assert.ok(pkg.files.includes(file), `${file} is published`);
 });
 
 type Node = { type: string; args: unknown[] };
@@ -40,6 +40,21 @@ const texts = (node: unknown): string[] => {
   return [];
 };
 
+/** Every node of one kind (`markdown`, `select`, …) in a drawn tree. */
+const nodesOf = (node: unknown, type: string): Node[] => {
+  if (Array.isArray(node)) return node.flatMap((n) => nodesOf(n, type));
+  if (node && typeof node === 'object') {
+    const n = node as Node & Record<string, unknown>;
+    return [...(n.type === type ? [n] : []), ...Object.values(n).flatMap((v) => nodesOf(v, type))];
+  }
+  return [];
+};
+/** The props of the first node of a kind with this key. */
+const propsOf = (tree: unknown, type: string, key: string): any =>
+  nodesOf(tree, type)
+    .flatMap((n) => n.args)
+    .find((a) => a && typeof a === 'object' && (a as { key?: string }).key === key);
+
 async function loadPage(rpc: (method: string, input: unknown) => unknown, locale = 'zh-CN') {
   const source = await readFile(path.join(root, 'gui/init.js'), 'utf8');
   const signal = () => ({ Connect() {} });
@@ -47,8 +62,9 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     { each: (items: unknown[], _k: unknown, _v: unknown, build: (i: unknown, n: number) => unknown) => items.map(build) },
     { get: (target, name: string) => (target as Record<string, unknown>)[name] ?? ((...args: unknown[]) => ({ type: name, args })) },
   );
-  const added: { page?: any; command?: any; opened?: string } = {};
+  const added: { page?: any; commands: any[]; opened?: string; command?: any } = { commands: [] };
   const calls: string[] = [];
+  const stored = new Map<string, unknown>();
   const services: Record<string, unknown> = {
     Server: {
       IsLive: () => true,
@@ -68,6 +84,16 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     Composer: { Active: () => false, Directory: () => '' },
     Servers: { Current: () => 'local' },
     App: {},
+    Menu: { OpenAsync: async () => null },
+    Images: { Load: (src: string) => src, State: () => ({ status: 'loaded', width: 80, height: 20 }) },
+    Store: {
+      Value: (name: string, initial: unknown) => ({
+        Get: () => (stored.has(name) ? stored.get(name) : initial),
+        Set: (v: unknown) => stored.set(name, v),
+        Version: () => stored.size,
+        Changed: signal(),
+      }),
+    },
   };
   let version = 0;
   let text = '';
@@ -78,7 +104,10 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     CreateEditor: () => ({ Text: () => text, SetText: (t: string) => (text = t), Version: () => text }),
     FocusChanged: signal(),
     AddSettingsPage: (spec: unknown) => (added.page = spec),
-    AddCommand: (spec: unknown) => (added.command = spec),
+    AddCommand: (spec: any) => {
+      added.commands.push(spec);
+      added.command ??= spec;
+    },
   };
   const module = { exports: undefined as unknown };
   const require = (id: string) => (id === '@opencode/plugin' ? { defineWindow: (setup: unknown) => setup } : ui);
@@ -86,8 +115,10 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   (module.exports as (c: typeof ctx) => void)(ctx);
   const view = { Memo: (_k: string, _v: unknown, build: () => unknown) => build() };
   const render = () => added.page.render(view, {}) as Node;
-  return { added, calls, render };
+  return { added, calls, render, stored };
 }
+
+const tick = () => new Promise((r) => setTimeout(r, 10));
 
 const catalog = {
   categories: [{ id: 'git', name: 'Git 与版本控制', count: 1 }],
@@ -101,6 +132,7 @@ test('gui page: adds the page and /market, loads the catalog over the RPC and dr
   const { added, calls, render } = await loadPage((method) => (method === 'catalog' ? catalog : { plugins: [{ name: 'old-plugin', target: 'old-plugin', outdated: true, project: false }] }));
   assert.equal(added.page.id, 'opendock');
   assert.equal(added.command.slash.name, 'market');
+  assert.deepEqual(added.commands.map((c) => c.slash.name), ['market', 'market-installed']);
 
   assert.ok(texts(render()).some((t) => t.includes('正在加载')), 'loading first');
   await new Promise((r) => setTimeout(r, 10));
@@ -125,4 +157,123 @@ test('gui page: English outside Chinese, and an unreachable server says why', as
   const drawn = texts(render()).join('\n');
   assert.match(drawn, /Cannot load OpenDock/);
   assert.match(drawn, /boom/);
+});
+
+const three = {
+  categories: [
+    { id: 'git', name: 'Git', count: 2 },
+    { id: 'ui', name: 'UI', count: 1 },
+  ],
+  plugins: [
+    { name: 'a-top', title: 'A', description: 'first by score', keywords: [], category: 'git', owner: 'me', avatar: 'https://avatars.githubusercontent.com/u/1?v=4', version: '1.0.0', stars: 10, downloadsMonth: 900, score: 90, opencode: 'v2', desktop: false, health: 'ok', installable: 'yes', updatedAt: '2026-01-01' },
+    { name: 'b-starry', title: 'B', description: 'many stars', keywords: [], category: 'git', owner: 'you', version: '1.0.0', stars: 5000, downloadsMonth: 10, score: 50, opencode: 'v1', desktop: false, health: 'ok', installable: 'no', updatedAt: '2026-06-01' },
+    { name: 'c-desk', title: 'C', description: 'has a desktop page', keywords: [], category: 'ui', owner: 'me', version: '1.0.0', stars: 100, downloadsMonth: 100, score: 10, opencode: 'both', desktop: true, health: 'ok', installable: 'yes', updatedAt: '2026-12-01' },
+  ],
+};
+const names = (tree: unknown) => nodesOf(tree, 'text').map((n) => n.args[0]).filter((t) => typeof t === 'string' && /^[a-c]-/.test(t));
+
+test('gui list: sorts, filters by OpenCode version and category, switches to cards and remembers it', async () => {
+  const { render, stored } = await loadPage((method) => (method === 'catalog' ? three : { plugins: [] }));
+  render();
+  await tick();
+  assert.deepEqual(names(render()), ['a-top', 'b-starry', 'c-desk'], 'ranking keeps OpenDock order');
+
+  propsOf(render(), 'select', 'sort').onChange({ value: 'stars' });
+  assert.deepEqual(names(render()), ['b-starry', 'c-desk', 'a-top']);
+  assert.deepEqual({ ...(stored.get('prefs') as object) }, { sort: 'stars', layout: 'list' }, 'the order is kept');
+  propsOf(render(), 'select', 'sort').onChange({ value: 'updated' });
+  assert.deepEqual(names(render()), ['c-desk', 'b-starry', 'a-top']);
+
+  propsOf(render(), 'select', 'compat').onChange({ value: 'v2' });
+  assert.deepEqual(names(render()), ['c-desk', 'a-top'], 'v2 includes plugins for both');
+  propsOf(render(), 'select', 'compat').onChange({ value: 'desktop' });
+  assert.deepEqual(names(render()), ['c-desk']);
+  propsOf(render(), 'select', 'compat').onChange({ value: 'all' });
+  propsOf(render(), 'select', 'category').onChange({ value: 'git' });
+  assert.deepEqual(names(render()), ['b-starry', 'a-top']);
+
+  propsOf(render(), 'segmented', 'layout').onChange({ value: 'grid' });
+  assert.equal(propsOf(render(), 'box', 'results-grid')?.cols, 2, 'cards in two columns');
+  assert.deepEqual({ ...(stored.get('prefs') as object) }, { sort: 'updated', layout: 'grid' });
+  const avatar = nodesOf(render(), 'image').map((n) => n.args[0] as { image: string })[0];
+  assert.equal(avatar?.image, 'https://avatars.githubusercontent.com/u/1?v=4&s=72', 'GitHub avatars are asked at twice the size');
+});
+
+const readmeHtml = `<h1>Git Thing</h1>
+<p>Writes <strong>commit</strong> messages with <code>git</code>. See <a href="https://example.com/docs">the docs</a> or <a href="#usage">usage</a>.</p>
+<p><img src="https://img.shields.io/badge/a-b.svg" alt="badge" loading="lazy" /></p>
+<ul>
+<li>one</li>
+<li>two <em>items</em></li>
+</ul>
+<pre><code class="language-sh">npm i git-thing
+</code></pre>
+<blockquote>
+<p>Note &amp; warning</p>
+</blockquote>
+<table>
+<thead><tr><th>Option</th><th align="right">Default</th></tr></thead>
+<tbody><tr><td>size</td><td align="right">1</td></tr></tbody>
+</table>`;
+
+test('gui plugin page: README as Markdown, facts, versions and links; the owner opens the author page', async () => {
+  const detail = {
+    ...catalog.plugins[0], avatar: null, category: { id: 'git', name: 'Git 与版本控制' }, url: 'https://www.opendock.net/zh/plugins/x',
+    npm: 'https://www.npmjs.com/package/opencode-git-thing', repository: 'https://github.com/me/git-thing', homepage: 'https://github.com/me/git-thing',
+    license: 'MIT', forks: 3, openIssues: 0, createdAt: '2025-03-04T00:00:00Z', healthLabel: '健康', healthReasons: [],
+    install: { spec: 'opencode-git-thing', compatibility: 'v2' }, recentVersions: [{ version: '1.0.0', published: '2026-01-02T00:00:00Z' }],
+    readme: { html: readmeHtml, language: null },
+  };
+  const author = { login: 'me', avatar: null, github: true, profileUrl: 'https://github.com/me', url: 'https://www.opendock.net/zh/authors/me', name: 'Me Myself', bio: 'I write plugins', company: null, location: 'Earth', website: null, stars: 1200, downloadsMonth: 50, plugins: [catalog.plugins[0]] };
+  const { render, calls } = await loadPage((method) => (method === 'catalog' ? catalog : method === 'plugin' ? detail : method === 'author' ? author : { plugins: [] }));
+  render();
+  await tick();
+  propsOf(render(), 'row', 'p:opencode-git-thing').onPress();
+  await tick();
+  const page = render();
+  const md = nodesOf(page, 'markdown').map((n) => (n.args[0] as { source: string }).source).join('\n\n');
+  assert.match(md, /^# Git Thing/);
+  assert.match(md, /Writes \*\*commit\*\* messages with `git`\. See \[the docs\]\(https:\/\/example\.com\/docs\) or usage\./);
+  assert.doesNotMatch(md, /shields/, 'a paragraph of images is not Markdown');
+  assert.ok(
+    nodesOf(page, 'image').some((n) => (n.args[0] as { image?: string }).image === 'https://img.shields.io/badge/a-b.svg'),
+    'it is drawn as an image',
+  );
+  assert.match(md, /- one\n- two \*items\*/);
+  assert.match(md, /```sh\nnpm i git-thing\n```/);
+  assert.match(md, /> Note & warning/);
+  assert.match(md, /\| Option \| Default \|\n\| --- \| ---: \|\n\| size \| 1 \|/);
+  const drawn = texts(page).join('\n');
+  for (const s of ['MIT', '2025-03-04', '1.0.0', '2026-01-02', '源码', 'npm', '全部插件']) assert.ok(drawn.includes(s), `shows ${s}`);
+  assert.ok(calls.includes('opendock.plugin'));
+
+  propsOf(page, 'row', 'owner').onPress();
+  await tick();
+  const authorPage = texts(render()).join('\n');
+  assert.match(authorPage, /Me Myself/);
+  assert.match(authorPage, /I write plugins/);
+  assert.match(authorPage, /opencode-git-thing/);
+  assert.match(authorPage, /Earth/);
+  assert.match(authorPage, /opencode-git-thing/, 'back goes to the plugin underneath');
+});
+
+test('gui installed filter: lists installed plugins, ones OpenDock does not list too, and updates all', async () => {
+  const mine = [
+    { name: 'opencode-git-thing', target: 'opencode-git-thing', version: '0.9.0', outdated: true, status: 'active', error: null, project: false },
+    { name: 'private-pkg', target: 'private-pkg', version: '1.0.0', outdated: true, status: 'active', error: null, project: true },
+  ];
+  const { render, added } = await loadPage((method) => (method === 'catalog' ? catalog : { plugins: mine }));
+  render();
+  await tick();
+  added.commands[1].run();
+  await tick();
+  const drawn = texts(render()).join('\n');
+  assert.match(drawn, /opencode-git-thing/);
+  assert.match(drawn, /private-pkg/);
+  assert.match(drawn, /不在 OpenDock 上/);
+  assert.match(drawn, /当前项目/);
+  assert.doesNotMatch(drawn, /old-plugin/);
+  propsOf(render(), 'select', 'filter').onChange({ value: 'updates' });
+  await tick();
+  assert.ok(propsOf(render(), 'button', 'update-all'), 'two updates: one button for both');
 });

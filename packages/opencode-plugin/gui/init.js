@@ -1,154 +1,392 @@
-// OpenDock market, OpenCode Desktop part (Psychoscript, OpenCode 2.6+): a Settings page that searches the
-// OpenDock catalog, shows a plugin and installs, updates or removes it, and a palette command (also
-// `/market` in the composer) that opens it.
+// OpenDock market, OpenCode Desktop part (Psychoscript, OpenCode 2.6+): a Settings page with the whole
+// OpenDock catalog, a plugin's own page (README, facts, versions, links) and an author's page, and palette
+// commands (also `/market` in the composer) that open it.
 //
 // The work happens in the server part (src/rpc.ts, rpc id `opendock`) and in OpenCode's own plugin API,
 // on the server of the last session on screen. A Psychoscript folder imports nothing outside itself, so
 // the few helpers it shares with src/ (locale, counts, search) are copied here.
-//
-// Slim on purpose while Psychoscript is experimental: one list, one detail view, no README, no author
-// pages, no remembered sort or layout.
 const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
 
 /**
  * @typedef {{ name: string; title: string; description: string | null; keywords: string[]; category: string;
- *   owner: string | null; version: string | null; stars: number; downloadsMonth: number | null; score: number;
- *   opencode: "v1" | "v2" | "both" | null; surfaces?: string[]; health: "ok" | "warn" | "danger";
- *   installable: "yes" | "unknown" | "no" }} CatalogEntry
+ *   owner: string | null; avatar?: string | null; version: string | null; stars: number; downloadsMonth: number | null;
+ *   score: number; opencode: "v1" | "v2" | "both" | null; surfaces?: string[]; desktop?: boolean;
+ *   health: "ok" | "warn" | "danger"; official?: boolean; deprecated?: boolean; archived?: boolean;
+ *   updatedAt?: string | null; installable: "yes" | "unknown" | "no" }} CatalogEntry
  * @typedef {{ id: string; name: string; count: number }} Category
  * @typedef {{ categories: Category[]; plugins: CatalogEntry[] }} Catalog
  * @typedef {Omit<CatalogEntry, "category"> & { category: { id: string; name: string }; url: string;
- *   license: string | null; healthLabel: string; healthReasons: string[];
- *   install: { spec: string; compatibility: string } | null }} PluginDetail
+ *   npm?: string | null; repository?: string | null; homepage?: string | null; license: string | null;
+ *   forks?: number | null; openIssues?: number | null; createdAt?: string | null;
+ *   healthLabel: string; healthReasons: string[]; install: { spec: string; compatibility: string } | null;
+ *   recentVersions?: { version: string; published: string }[];
+ *   readme?: { html: string; language: string | null } | null }} PluginDetail
+ * @typedef {{ login: string; avatar: string | null; github: boolean; profileUrl: string; url: string;
+ *   name: string | null; bio: string | null; company: string | null; location: string | null; website: string | null;
+ *   stars: number; downloadsMonth: number; plugins: CatalogEntry[] }} AuthorDetail
  * @typedef {{ name: string; target: string; version: string | null; outdated: boolean;
  *   status: "active" | "failed" | "configured"; error: string | null; project: boolean }} InstalledPlugin
+ * @typedef {"all" | "installed" | "updates"} Filter
+ * @typedef {"all" | "v2" | "v1" | "desktop"} Compat
+ * @typedef {"score" | "downloads" | "stars" | "updated" | "name"} Sort
+ * @typedef {"list" | "grid"} Layout
+ * @typedef {{ kind: "plugin"; name: string } | { kind: "author"; login: string }} View
  */
 
 const PAGE_ID = "opendock";
-/** Rows a list shows before "Show more"; the catalog has thousands. */
+/** Plugins on one page of the list; the catalog has thousands. */
 const PAGE = 50;
 const RPC_TIMEOUT_S = 30;
 /** npm installs can take a while. */
 const WRITE_TIMEOUT_S = 180;
+/** @type {Sort[]} */
+const SORTS = ["score", "downloads", "stars", "updated", "name"];
+/** @type {Compat[]} */
+const COMPATS = ["all", "v2", "v1", "desktop"];
+/** @type {Filter[]} */
+const FILTERS = ["all", "installed", "updates"];
+const CARDS_ICON = "cards";
 
-// --- Words. Chinese for zh and zh-TW (as src/i18n.ts), English for every other language. ---------------
+// --- Words. English for every language OpenDock has no copy of; Chinese (simplified and traditional). ----
 
 const EN = {
-  pageTitle: "OpenDock",
-  pageDescription: "Browse, install, update and remove OpenCode plugins listed on OpenDock",
+  pageDescription: "Browse every OpenCode plugin on OpenDock, install it, update it or remove it",
   commandTitle: "Browse OpenDock plugins",
   commandDescription: "Search the OpenDock plugin market",
-  search: "Search plugins",
+  commandInstalled: "Installed plugins (OpenDock)",
+  commandInstalledDescription: "Update or remove the plugins OpenCode loads",
+  search: "Search by name or what it does",
+  searchLabel: "Search plugins",
+  filterLabel: "Show",
+  filterAll: "All plugins",
+  filterInstalled: "Installed",
+  filterUpdates: "Updates",
+  categoryLabel: "Category",
   allCategories: "All categories",
-  installedOnly: "Installed",
+  compatLabel: "OpenCode version",
+  compatAll: "Any version",
+  compatV2: "OpenCode 2",
+  compatV1: "OpenCode 1",
+  compatDesktop: "Desktop app",
+  sortLabel: "Sort by",
+  sortScore: "Ranking",
+  sortDownloads: "Monthly downloads",
+  sortStars: "Stars",
+  sortUpdated: "Recently updated",
+  sortName: "Name",
+  layoutLabel: "Layout",
+  layoutList: "List",
+  layoutGrid: "Cards",
   count: "{n} plugins",
-  showMore: "Show more",
+  countOne: "1 plugin",
+  prev: "Previous",
+  next: "Next",
+  pageOf: "Page {page} of {pages}",
   refresh: "Reload the catalog",
   loading: "Loading the OpenDock catalog…",
   unreachable: "Cannot load OpenDock",
   retry: "Try again",
-  noMatch: "No plugin matches.",
-  installedTag: "installed",
-  updateTag: "update available",
+  noneSearch: "No plugin matches “{query}”.",
+  noneFilter: "No plugin matches these filters.",
+  noneInstalled: "No package plugins are installed yet.",
+  noneUpdates: "Every installed plugin is up to date.",
+  updateAll: "Update all",
+  fromOpenDock: "Data from opendock.net, refreshed daily.",
+  tagOfficial: "Official",
+  tagInstalled: "Installed",
+  tagUpdate: "Update available",
+  tagFailed: "Failed to load",
+  tagPending: "Waiting to install",
+  tagProject: "This project",
+  tagNotListed: "Not on OpenDock",
+  tagDeprecated: "Deprecated",
+  tagArchived: "Archived",
   v1Only: "OpenCode 1 only",
   perMonth: "/mo",
-  back: "Back",
-  openPage: "OpenDock page",
+  back: "All plugins",
+  install: "Install",
   installGlobal: "Install for all projects",
-  installProject: "Install in this project only",
-  noProject: "Open a session first: its project is where “this project only” installs.",
-  tuiOnly: "Only has a terminal part, which loads from the global cli.json: install it for all projects.",
+  installProject: "Install only in {project}",
+  installed: "Installed",
+  details: "Details",
   update: "Update",
   remove: "Remove",
   removeProject: "Remove from this project",
+  tuiOnly: "Only has a terminal part, which loads from the global cli.json: install it for all projects.",
+  author: "Author",
+  about: "About",
+  status: "Status",
+  versions: "Recent versions",
+  links: "Links",
+  readmeLanguage: "README in {language}",
+  noReadme: "This package has no README. Its source repository or npm page shows how to use it.",
+  readmeOlderSite: "This OpenDock site sends no README here. Open the plugin page to read it.",
+  notListed: "OpenDock does not list this plugin, so there are no details to show. You can still remove it here.",
   stars: "Stars",
-  downloads: "Downloads per month",
+  downloads: "Downloads / month",
+  score: "Score",
   category: "Category",
   version: "Version",
   license: "License",
-  health: "Health",
-  compatibility: "Compatibility",
+  forks: "Forks",
+  issues: "Open issues",
+  created: "Created",
+  updated: "Updated",
   installedAs: "Installed",
   scopeProject: "this project",
   scopeGlobal: "all projects",
   failedToLoad: "failed to load",
   pending: "waiting to install",
-  compatYes: "Works with OpenCode 2",
-  compatUnknown: "Does not say it supports OpenCode 2: it may not load",
-  compatNo: "Written for OpenCode 1 only: OpenCode 2 does not load it",
+  linkPage: "OpenDock page",
+  linkNpm: "npm",
+  linkSource: "Source",
+  linkHomepage: "Homepage",
+  authorPlugins: "Plugins",
+  authorCompany: "Company",
+  authorLocation: "Location",
+  authorGithub: "GitHub profile",
+  authorNpm: "npm profile",
+  authorOlderSite: "This OpenDock site has no author pages yet.",
+  compatYes: "Works with OpenCode 2.",
+  compatUnknown: "Does not say it supports OpenCode 2, so it may not load.",
+  compatNo: "Written for OpenCode 1 only: OpenCode 2 does not load it.",
   unknownTitle: "Install {name} anyway?",
   unknownBody: "It does not declare OpenCode 2 support, so it may fail to load.",
-  install: "Install",
   confirmRemoveTitle: "Remove {name}?",
-  confirmRemoveBody: "OpenCode stops loading it after the next config reload.",
+  confirmRemoveBody: "OpenCode stops loading it once its config reloads.",
   installing: "Installing {name}…",
-  installed: "Installed {name}",
+  installedToast: "Installed {name}",
   removing: "Removing {name}…",
   removed: "Removed {name}",
   updating: "Updating {name}…",
-  updated: "Updated {name}",
+  updated_: "Updated {name}",
+  updatingAll: "Updating plugins…",
+  updatedAll: "Plugins updated",
   failed: "Failed",
   noServer: "No OpenCode server is available",
 };
 
 /** @type {typeof EN} */
 const ZH = {
-  pageTitle: "OpenDock",
-  pageDescription: "浏览、安装、更新和卸载 OpenDock 上的 OpenCode 插件",
+  pageDescription: "浏览 OpenDock 上的所有 OpenCode 插件，安装、更新或卸载",
   commandTitle: "浏览 OpenDock 插件",
   commandDescription: "搜索 OpenDock 插件市场",
-  search: "搜索插件",
+  commandInstalled: "已安装的插件（OpenDock）",
+  commandInstalledDescription: "更新或卸载 OpenCode 加载的插件",
+  search: "按名称或功能搜索",
+  searchLabel: "搜索插件",
+  filterLabel: "显示",
+  filterAll: "全部插件",
+  filterInstalled: "已安装",
+  filterUpdates: "可更新",
+  categoryLabel: "分类",
   allCategories: "全部分类",
-  installedOnly: "已安装",
+  compatLabel: "OpenCode 版本",
+  compatAll: "全部版本",
+  compatV2: "支持 OpenCode 2",
+  compatV1: "支持 OpenCode 1",
+  compatDesktop: "有桌面界面",
+  sortLabel: "排序",
+  sortScore: "综合排名",
+  sortDownloads: "月下载量",
+  sortStars: "星标数",
+  sortUpdated: "最近更新",
+  sortName: "名称",
+  layoutLabel: "布局",
+  layoutList: "列表",
+  layoutGrid: "卡片",
   count: "{n} 个插件",
-  showMore: "显示更多",
+  countOne: "1 个插件",
+  prev: "上一页",
+  next: "下一页",
+  pageOf: "第 {page} / {pages} 页",
   refresh: "重新加载插件目录",
   loading: "正在加载 OpenDock 插件目录…",
   unreachable: "无法加载 OpenDock",
   retry: "重试",
-  noMatch: "没有匹配的插件。",
-  installedTag: "已安装",
-  updateTag: "有更新",
+  noneSearch: "没有插件匹配“{query}”。",
+  noneFilter: "没有符合这些筛选条件的插件。",
+  noneInstalled: "还没有安装任何插件包。",
+  noneUpdates: "已安装的插件都是最新版。",
+  updateAll: "全部更新",
+  fromOpenDock: "数据来自 opendock.net，每天更新。",
+  tagOfficial: "官方",
+  tagInstalled: "已安装",
+  tagUpdate: "有更新",
+  tagFailed: "加载失败",
+  tagPending: "等待安装",
+  tagProject: "当前项目",
+  tagNotListed: "不在 OpenDock 上",
+  tagDeprecated: "已弃用",
+  tagArchived: "已归档",
   v1Only: "只支持 OpenCode 1",
   perMonth: "/月",
-  back: "返回",
-  openPage: "OpenDock 页面",
+  back: "全部插件",
+  install: "安装",
   installGlobal: "安装到所有项目",
-  installProject: "只安装到当前项目",
-  noProject: "先打开一个会话：“只安装到当前项目”装在它的项目里。",
-  tuiOnly: "只有终端部分，从全局 cli.json 加载：请安装到所有项目。",
+  installProject: "只安装到 {project}",
+  installed: "已安装",
+  details: "详情",
   update: "更新",
   remove: "卸载",
   removeProject: "从当前项目卸载",
-  stars: "Star",
-  downloads: "月下载量",
+  tuiOnly: "只有终端部分，从全局 cli.json 加载：请安装到所有项目。",
+  author: "作者",
+  about: "概况",
+  status: "状态",
+  versions: "最近版本",
+  links: "链接",
+  readmeLanguage: "README（{language}）",
+  noReadme: "这个包没有 README，用法请看它的源码仓库或 npm 页面。",
+  readmeOlderSite: "这个 OpenDock 网站没有发来 README，可以打开插件页面阅读。",
+  notListed: "OpenDock 没有收录这个插件，所以没有详情可看。仍然可以在这里卸载。",
+  stars: "星标",
+  downloads: "每月下载",
+  score: "评分",
   category: "分类",
   version: "版本",
   license: "许可证",
-  health: "健康度",
-  compatibility: "兼容性",
+  forks: "Fork",
+  issues: "未关闭 issue",
+  created: "创建于",
+  updated: "更新于",
   installedAs: "已安装",
   scopeProject: "当前项目",
   scopeGlobal: "所有项目",
   failedToLoad: "加载失败",
   pending: "等待安装",
-  compatYes: "支持 OpenCode 2",
-  compatUnknown: "没有声明支持 OpenCode 2，可能加载不了",
-  compatNo: "只支持 OpenCode 1，OpenCode 2 不会加载它",
+  linkPage: "OpenDock 页面",
+  linkNpm: "npm",
+  linkSource: "源码",
+  linkHomepage: "主页",
+  authorPlugins: "插件",
+  authorCompany: "公司",
+  authorLocation: "所在地",
+  authorGithub: "GitHub 主页",
+  authorNpm: "npm 主页",
+  authorOlderSite: "这个 OpenDock 网站还没有作者页面。",
+  compatYes: "支持 OpenCode 2。",
+  compatUnknown: "没有声明支持 OpenCode 2，可能加载不了。",
+  compatNo: "只支持 OpenCode 1，OpenCode 2 不会加载它。",
   unknownTitle: "仍然安装 {name}？",
   unknownBody: "它没有声明支持 OpenCode 2，装上后可能加载失败。",
-  install: "安装",
   confirmRemoveTitle: "卸载 {name}？",
-  confirmRemoveBody: "下次重新加载配置后，OpenCode 就不再加载它。",
+  confirmRemoveBody: "配置重新加载后，OpenCode 就不再加载它。",
   installing: "正在安装 {name}…",
-  installed: "已安装 {name}",
+  installedToast: "已安装 {name}",
   removing: "正在卸载 {name}…",
   removed: "已卸载 {name}",
   updating: "正在更新 {name}…",
-  updated: "已更新 {name}",
+  updated_: "已更新 {name}",
+  updatingAll: "正在更新插件…",
+  updatedAll: "插件已更新",
   failed: "失败",
   noServer: "没有可用的 OpenCode 服务器",
+};
+
+/** @type {typeof EN} */
+const ZH_TW = {
+  ...ZH,
+  pageDescription: "瀏覽 OpenDock 上的所有 OpenCode 外掛，安裝、更新或移除",
+  commandTitle: "瀏覽 OpenDock 外掛",
+  commandDescription: "搜尋 OpenDock 外掛市集",
+  commandInstalled: "已安裝的外掛（OpenDock）",
+  commandInstalledDescription: "更新或移除 OpenCode 載入的外掛",
+  search: "依名稱或功能搜尋",
+  searchLabel: "搜尋外掛",
+  filterLabel: "顯示",
+  filterAll: "全部外掛",
+  categoryLabel: "分類",
+  allCategories: "全部分類",
+  compatAll: "全部版本",
+  compatV2: "支援 OpenCode 2",
+  compatV1: "支援 OpenCode 1",
+  compatDesktop: "有桌面介面",
+  sortScore: "綜合排名",
+  sortDownloads: "月下載量",
+  sortStars: "星標數",
+  sortUpdated: "最近更新",
+  sortName: "名稱",
+  layoutLabel: "版面",
+  layoutList: "清單",
+  count: "{n} 個外掛",
+  countOne: "1 個外掛",
+  prev: "上一頁",
+  next: "下一頁",
+  pageOf: "第 {page} / {pages} 頁",
+  refresh: "重新載入外掛目錄",
+  loading: "正在載入 OpenDock 外掛目錄…",
+  unreachable: "無法載入 OpenDock",
+  retry: "重試",
+  noneSearch: "沒有外掛符合「{query}」。",
+  noneFilter: "沒有符合這些篩選條件的外掛。",
+  noneInstalled: "還沒有安裝任何外掛套件。",
+  noneUpdates: "已安裝的外掛都是最新版。",
+  updateAll: "全部更新",
+  fromOpenDock: "資料來自 opendock.net，每天更新。",
+  tagOfficial: "官方",
+  tagUpdate: "有更新",
+  tagFailed: "載入失敗",
+  tagPending: "等待安裝",
+  tagProject: "目前專案",
+  tagNotListed: "不在 OpenDock 上",
+  tagDeprecated: "已棄用",
+  tagArchived: "已封存",
+  v1Only: "只支援 OpenCode 1",
+  back: "全部外掛",
+  install: "安裝",
+  installGlobal: "安裝到所有專案",
+  installProject: "只安裝到 {project}",
+  installed: "已安裝",
+  details: "詳情",
+  update: "更新",
+  remove: "移除",
+  removeProject: "從目前專案移除",
+  tuiOnly: "只有終端部分，從全域 cli.json 載入：請安裝到所有專案。",
+  about: "概況",
+  status: "狀態",
+  versions: "最近版本",
+  links: "連結",
+  noReadme: "這個套件沒有 README，用法請看它的原始碼儲存庫或 npm 頁面。",
+  readmeOlderSite: "這個 OpenDock 網站沒有傳來 README，可以打開外掛頁面閱讀。",
+  notListed: "OpenDock 沒有收錄這個外掛，所以沒有詳細資料。仍然可以在這裡移除。",
+  downloads: "每月下載",
+  category: "分類",
+  version: "版本",
+  license: "授權",
+  issues: "未關閉 issue",
+  created: "建立於",
+  updated: "更新於",
+  installedAs: "已安裝",
+  scopeProject: "目前專案",
+  scopeGlobal: "所有專案",
+  failedToLoad: "載入失敗",
+  pending: "等待安裝",
+  linkPage: "OpenDock 頁面",
+  linkSource: "原始碼",
+  linkHomepage: "首頁",
+  authorPlugins: "外掛",
+  authorCompany: "公司",
+  authorLocation: "所在地",
+  authorOlderSite: "這個 OpenDock 網站還沒有作者頁面。",
+  compatYes: "支援 OpenCode 2。",
+  compatUnknown: "沒有宣告支援 OpenCode 2，可能載入不了。",
+  compatNo: "只支援 OpenCode 1，OpenCode 2 不會載入它。",
+  unknownTitle: "仍然安裝 {name}？",
+  unknownBody: "它沒有宣告支援 OpenCode 2，裝上後可能載入失敗。",
+  confirmRemoveTitle: "移除 {name}？",
+  confirmRemoveBody: "設定重新載入後，OpenCode 就不再載入它。",
+  installing: "正在安裝 {name}…",
+  installedToast: "已安裝 {name}",
+  removing: "正在移除 {name}…",
+  removed: "已移除 {name}",
+  updating: "正在更新 {name}…",
+  updated_: "已更新 {name}",
+  updatingAll: "正在更新外掛…",
+  updatedAll: "外掛已更新",
+  failed: "失敗",
+  noServer: "沒有可用的 OpenCode 伺服器",
 };
 
 // --- Copied from src/opendock.ts (detectLocale without the environment, compact, searchCatalog). ---------
@@ -211,14 +449,311 @@ function searchCatalog(plugins, query, categoryNames) {
   return scored.sort((a, b) => b.rank - a.rank).map((s) => s.p);
 }
 
+/** Which OpenCode a plugin must work with; the same rule as the website's filter (lib/data.ts). @param {CatalogEntry} p @param {Compat} c */
+const fitsCompat = (p, c) => (c === "all" ? true : c === "desktop" ? !!p.desktop : p.opencode === c || p.opencode === "both");
+
+/** @type {Record<Exclude<Sort, "score">, (a: CatalogEntry, b: CatalogEntry) => number>} */
+const ORDER = {
+  downloads: (a, b) => (b.downloadsMonth ?? -1) - (a.downloadsMonth ?? -1),
+  stars: (a, b) => b.stars - a.stars,
+  updated: (a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""),
+  name: (a, b) => a.name.replace(/^@/, "").localeCompare(b.name.replace(/^@/, "")),
+};
+
 /** A package with only a TUI part goes in the global cli.json (src/service.ts isTuiOnly). @param {{ surfaces?: string[] }} p */
 const tuiOnly = (p) => p.surfaces?.length === 1 && p.surfaces[0] === "tui";
+
+/** Owners that have an author page: the website's `authorSlug` rule. CI names such as "GitHub Actions" have none. @param {string | null | undefined} owner */
+const hasAuthorPage = (owner) => !!owner && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(owner);
+
+/** GitHub avatars take a size; other hosts get the URL as is. @param {string} url @param {number} px */
+const sized = (url, px) => (/^https:\/\/avatars\.githubusercontent\.com\//.test(url) ? `${url}${url.includes("?") ? "&" : "?"}s=${px}` : url);
 
 /** @param {unknown} error */
 const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 
+/** An OpenDock site older than this plugin answers new endpoints with its plain 404 page. @param {string} message */
+const fromOlderSite = (message) => /OpenDock answered 404/.test(message);
+
 /** The last path segment of a folder. @param {string} dir */
 const baseName = (dir) => dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
+
+/** @param {string | null | undefined} url */
+const external = (url) => !!url && /^(https?:|mailto:)/i.test(url);
+
+// --- README: OpenDock sends it as sanitized HTML (apps/web/lib/readme.ts, marked's output); the host draws
+// Markdown. The tags that sanitizer lets through are turned back into Markdown here. ------------------------
+
+const ENTITIES = /** @type {Record<string, string>} */ ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", "#39": "'" });
+
+/** @param {string} s */
+function decodeEntities(s) {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z0-9]+);/gi, (m, e) => {
+    if (e[0] === "#") {
+      const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : m;
+    }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  });
+}
+
+/** @typedef {{ tag: string; attrs: Record<string, string>; children: HtmlNode[] } | string} HtmlNode */
+
+const VOID = new Set(["img", "br", "hr", "source", "input", "wbr"]);
+/** Tags that close an open `<p>` or `<li>` when they start, as HTML parsers do. */
+const BLOCK = new Set(["p", "div", "ul", "ol", "li", "h1", "h2", "h3", "h4", "h5", "h6", "pre", "blockquote", "table", "details", "hr"]);
+
+/** @param {string} raw */
+function parseAttrs(raw) {
+  /** @type {Record<string, string>} */
+  const attrs = {};
+  for (const m of raw.matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
+    attrs[m[1].toLowerCase()] = decodeEntities(m[2] ?? m[3] ?? m[4] ?? "");
+  }
+  return attrs;
+}
+
+/** A forgiving tree of the README's HTML. @param {string} html @returns {HtmlNode[]} */
+function parseHtml(html) {
+  /** @type {{ tag: string; attrs: Record<string, string>; children: HtmlNode[] }} */
+  const root = { tag: "#root", attrs: {}, children: [] };
+  const stack = [root];
+  const top = () => stack[stack.length - 1];
+  const re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9]*)([^>]*)>|[^<]+|</g;
+  for (const m of html.matchAll(re)) {
+    const token = m[0];
+    if (token.startsWith("<!--")) continue;
+    if (!m[1]) {
+      top().children.push(decodeEntities(token));
+      continue;
+    }
+    const tag = m[1].toLowerCase();
+    if (token.startsWith("</")) {
+      const at = stack.map((n) => n.tag).lastIndexOf(tag);
+      if (at > 0) stack.length = at;
+      continue;
+    }
+    if (BLOCK.has(tag) && (top().tag === "p" || (tag === "li" && top().tag === "li"))) stack.pop();
+    const node = { tag, attrs: parseAttrs(m[2]), children: /** @type {HtmlNode[]} */ ([]) };
+    top().children.push(node);
+    if (!VOID.has(tag) && !/\/\s*$/.test(m[2])) stack.push(node);
+  }
+  return root.children;
+}
+
+/** Characters Markdown would read as formatting. @param {string} s */
+const escapeMd = (s) => s.replace(/([\\`*_[\]<>|])/g, "\\$1");
+
+/** @param {HtmlNode} n @returns {string} */
+const textOf = (n) => (typeof n === "string" ? n : n.children.map(textOf).join(""));
+
+/** @param {string} url */
+const mdUrl = (url) => url.replace(/[()\s]/g, (c) => encodeURIComponent(c));
+
+/** Inline content, whitespace folded. @param {HtmlNode[]} nodes @returns {string} */
+function inline(nodes) {
+  let out = "";
+  for (const n of nodes) {
+    if (typeof n === "string") {
+      out += escapeMd(n.replace(/\s+/g, " "));
+      continue;
+    }
+    const inner = () => inline(n.children);
+    switch (n.tag) {
+      case "strong":
+      case "b": {
+        const s = inner().trim();
+        out += s ? `**${s}**` : "";
+        break;
+      }
+      case "em":
+      case "i": {
+        const s = inner().trim();
+        out += s ? `*${s}*` : "";
+        break;
+      }
+      case "del":
+      case "s":
+        out += `~~${inner()}~~`;
+        break;
+      case "code": {
+        const s = textOf(n);
+        const fence = s.includes("`") ? "``" : "`";
+        out += `${fence}${fence === "``" ? " " : ""}${s}${fence === "``" ? " " : ""}${fence}`;
+        break;
+      }
+      case "br":
+        out += "  \n";
+        break;
+      case "img":
+        // The host's Markdown draws no remote image: one inside text keeps its words. Paragraphs of
+        // images alone are drawn as images (imageRun).
+        if (n.attrs.alt) out += escapeMd(n.attrs.alt);
+        break;
+      case "picture": {
+        const img = n.children.find((c) => typeof c !== "string" && c.tag === "img");
+        if (img) out += inline([img]);
+        break;
+      }
+      case "a": {
+        const href = n.attrs.href ?? "";
+        const label = inner().trim();
+        // In-page anchors have nowhere to go here: their text stays.
+        if (external(href)) out += `[${label || escapeMd(href)}](${mdUrl(href)})`;
+        else out += label;
+        break;
+      }
+      case "source":
+        break;
+      default:
+        out += blockish(n) ? ` ${block([n]).trim()} ` : inner();
+    }
+  }
+  return out;
+}
+
+/** @typedef {{ src: string; alt: string; href: string | null; width: number | null; height: number | null }} ReadmeImage */
+
+/** The images of a paragraph that holds nothing else (badges, screenshots, a logo), or null. @param {HtmlNode[]} nodes @returns {ReadmeImage[] | null} */
+function imageRun(nodes) {
+  /** @type {ReadmeImage[]} */
+  const out = [];
+  /** @param {HtmlNode} n @param {string | null} href @returns {boolean} */
+  const take = (n, href) => {
+    if (typeof n === "string") return !n.trim();
+    if (n.tag === "br" || n.tag === "source") return true;
+    if (n.tag === "img") {
+      const width = Number.parseInt(n.attrs.width ?? "", 10);
+      const height = Number.parseInt(n.attrs.height ?? "", 10);
+      if (external(n.attrs.src)) out.push({ src: n.attrs.src, alt: n.attrs.alt ?? "", href, width: width > 0 ? width : null, height: height > 0 ? height : null });
+      return true;
+    }
+    if (n.tag === "picture") return n.children.every((c) => take(c, href));
+    if (n.tag === "a" && !href) return n.children.every((c) => take(c, external(n.attrs.href) ? n.attrs.href : null));
+    return false;
+  };
+  return nodes.every((n) => take(n, null)) && out.length ? out : null;
+}
+
+/** Image runs found while converting, by index (`@@odimg:<n>@@` lines in the Markdown). @type {ReadmeImage[][] | null} */
+let imageRuns = null;
+
+/** @param {HtmlNode} n */
+const blockish = (n) => typeof n !== "string" && (BLOCK.has(n.tag) || n.tag === "summary");
+
+/** @param {string} text @param {string} prefix @param {string} [first] */
+const indent = (text, prefix, first = prefix) =>
+  text
+    .split("\n")
+    .map((line, i) => (line ? (i === 0 ? first : prefix) + line : line))
+    .join("\n");
+
+/** @param {{ tag: string; attrs: Record<string, string>; children: HtmlNode[] }} table */
+function tableMd(table) {
+  /** @type {{ cells: string[]; head: boolean; aligns: string[] }[]} */
+  const rows = [];
+  /** @param {HtmlNode} n */
+  const walk = (n) => {
+    if (typeof n === "string") return;
+    if (n.tag === "tr") {
+      const cells = n.children.filter((c) => typeof c !== "string" && (c.tag === "th" || c.tag === "td"));
+      rows.push({
+        cells: cells.map((c) => inline(typeof c === "string" ? [] : c.children).replace(/\n/g, " ").trim()),
+        head: cells.some((c) => typeof c !== "string" && c.tag === "th"),
+        aligns: cells.map((c) => (typeof c === "string" ? "" : c.attrs.align ?? "")),
+      });
+      return;
+    }
+    n.children.forEach(walk);
+  };
+  walk(table);
+  if (!rows.length) return "";
+  const width = Math.max(...rows.map((r) => r.cells.length));
+  const line = (/** @type {string[]} */ cells) => `| ${Array.from({ length: width }, (_, i) => cells[i] ?? "").join(" | ")} |`;
+  const head = rows[0];
+  const rule = Array.from({ length: width }, (_, i) => {
+    const a = head.aligns[i];
+    return a === "center" ? ":---:" : a === "right" ? "---:" : a === "left" ? ":---" : "---";
+  });
+  return [line(head.cells), `| ${rule.join(" | ")} |`, ...rows.slice(1).map((r) => line(r.cells))].join("\n");
+}
+
+/** Block content: paragraphs, headings, lists, code, quotes, tables. @param {HtmlNode[]} nodes @returns {string} */
+function block(nodes) {
+  /** @type {string[]} */
+  const parts = [];
+  /** @type {HtmlNode[]} */
+  let run = [];
+  const flush = () => {
+    const s = inline(run).replace(/[ \t]+\n/g, "  \n").trim();
+    if (s) parts.push(s);
+    run = [];
+  };
+  for (const n of nodes) {
+    if (typeof n === "string" || !blockish(n)) {
+      run.push(n);
+      continue;
+    }
+    flush();
+    const tag = n.tag;
+    if (/^h[1-6]$/.test(tag)) parts.push(`${"#".repeat(Number(tag[1]))} ${inline(n.children).trim()}`);
+    else if (tag === "p" || tag === "div") {
+      const images = imageRuns ? imageRun(n.children) : null;
+      if (images && imageRuns) {
+        parts.push(`@@odimg:${imageRuns.length}@@`);
+        imageRuns.push(images);
+      } else parts.push(block(n.children));
+    }
+    else if (tag === "hr") parts.push("---");
+    else if (tag === "pre") {
+      const code = n.children.find((c) => typeof c !== "string" && c.tag === "code");
+      const lang = code && typeof code !== "string" ? /language-([\w+-]+)/.exec(code.attrs.class ?? "")?.[1] ?? "" : "";
+      const text = textOf(n).replace(/\n$/, "");
+      const fence = text.includes("```") ? "````" : "```";
+      parts.push(`${fence}${lang}\n${text}\n${fence}`);
+    } else if (tag === "blockquote") parts.push(indent(block(n.children), "> ").replace(/^$/gm, ">"));
+    else if (tag === "ul" || tag === "ol") {
+      let i = Number(n.attrs.start) || 1;
+      const items = n.children.filter((c) => typeof c !== "string" && c.tag === "li");
+      parts.push(
+        items
+          .map((li) => {
+            const marker = tag === "ol" ? `${i++}. ` : "- ";
+            const body = block(typeof li === "string" ? [] : li.children).replace(/\n\n+/g, "\n") || " ";
+            return indent(body, " ".repeat(marker.length), marker);
+          })
+          .join("\n"),
+      );
+    } else if (tag === "table") parts.push(tableMd(n));
+    else if (tag === "details") parts.push(block(n.children));
+    else if (tag === "summary") parts.push(`**${inline(n.children).trim()}**`);
+    else if (tag === "li") parts.push(`- ${block(n.children)}`);
+  }
+  flush();
+  return parts.filter(Boolean).join("\n\n");
+}
+
+/** @typedef {{ markdown: string } | { images: ReadmeImage[] }} ReadmePart */
+
+/** The README's HTML as Markdown for `ui.markdown`, cut where a paragraph is images alone. @param {string} html @returns {ReadmePart[]} */
+function readmeParts(html) {
+  /** @type {ReadmeImage[][]} */
+  const runs = [];
+  imageRuns = runs;
+  let markdown;
+  try {
+    markdown = block(parseHtml(html)).replace(/\n{3,}/g, "\n\n").trim();
+  } finally {
+    imageRuns = null;
+  }
+  /** @type {ReadmePart[]} */
+  const parts = [];
+  markdown.split(/^@@odimg:(\d+)@@$/m).forEach((piece, i) => {
+    if (i % 2) parts.push({ images: runs[Number(piece)] });
+    else if (piece.trim()) parts.push({ markdown: piece.trim() });
+  });
+  return parts;
+}
 
 // --- Styles, frozen once (the host decodes them once). -------------------------------------------------
 
@@ -227,11 +762,15 @@ const BODY = Object.freeze({ size: 13, lineHeight: 19, color: "text-base", wrap:
 const WEAK = Object.freeze({ size: 13, lineHeight: 19, color: "text-weak", wrap: true });
 const MINOR = Object.freeze({ size: 12, color: "text-weaker" });
 const MONO = Object.freeze({ size: 12, color: "text-weak", mono: true, selectable: true });
+const HEADING = Object.freeze({ size: 12, weight: "semibold", color: "text-weak" });
 const ROW = Object.freeze({ gap: 12, px: 12, py: 10, radius: 8, align: "center", hover: "surface-hover", press: "surface-press", cursor: "pointer" });
+const CARD = Object.freeze({ gap: 8, pad: 14, radius: 10, border: "border-weak", fill: "surface-1", hover: "surface-hover", press: "surface-press", cursor: "pointer" });
 const TAGS = Object.freeze({ gap: 6, align: "center", wrap: true });
-const BUTTONS = Object.freeze({ gap: 8, wrap: true });
-const FACT = Object.freeze({ gap: 16, py: 8, align: "start" });
-const FACT_LABEL = Object.freeze({ size: 13, color: "text-weak", w: 160 });
+const BUTTONS = Object.freeze({ gap: 8, wrap: true, align: "center" });
+const FACT = Object.freeze({ gap: 12, py: 3, align: "start", justify: "between" });
+const SIDE = Object.freeze({ gap: 18, w: 240, shrink: false });
+/** @type {Color[]} */
+const AVATAR_TILES = ["avatar-orange", "avatar-yellow", "avatar-cyan", "avatar-green", "avatar-red", "avatar-pink", "avatar-blue", "avatar-purple"];
 
 module.exports = plugin.defineWindow((ctx) => {
   const Server = ctx.GetService("Server");
@@ -244,18 +783,31 @@ module.exports = plugin.defineWindow((ctx) => {
   const Composer = ctx.GetService("Composer");
   const Servers = ctx.GetService("Servers");
   const App = ctx.GetService("App");
+  const Menu = ctx.GetService("Menu");
+  const Store = ctx.GetService("Store");
+  const Images = ctx.GetService("Images");
 
   const changed = ctx.CreateSignal();
   const query = ctx.CreateEditor("");
+  // List or cards and the order, as the user last left them (kept between launches).
+  const prefs = Store.Value("prefs", /** @type {{ sort: Sort; layout: Layout }} */ ({ sort: "score", layout: "list" }));
+  /** @returns {Sort} */
+  const sort = () => (SORTS.includes(prefs.Get()?.sort) ? prefs.Get().sort : "score");
+  /** @returns {Layout} */
+  const layout = () => (prefs.Get()?.layout === "grid" ? "grid" : "list");
+  /** @param {Partial<{ sort: Sort; layout: Layout }>} next */
+  const setPrefs = (next) => prefs.Set({ sort: sort(), layout: layout(), ...next });
 
   // Language: the plugin's `locale` option, else the app's interface language.
   const locale = () => detectLocale([ctx.options.locale, I18n.Locale().tag, I18n.Locale().id]);
   /** @param {keyof typeof EN} key @param {Record<string, string | number>} [values] */
   const t = (key, values = {}) => {
     const l = locale();
-    const table = l === "zh" || l === "zh-TW" ? ZH : EN;
+    const table = l === "zh-TW" ? ZH_TW : l === "zh" ? ZH : EN;
     return table[key].replace(/\{(\w+)\}/g, (m, k) => (values[k] !== undefined ? String(values[k]) : m));
   };
+  /** @param {number} n */
+  const countText = (n) => (n === 1 ? t("countOne") : t("count", { n }));
 
   // Settings has no session of its own: the project of the last session or draft on screen is "this
   // project", and its server is where installs happen (as the old Desktop page did).
@@ -310,21 +862,32 @@ module.exports = plugin.defineWindow((ctx) => {
 
   /** @type {Catalog | undefined} */
   let catalog;
+  /** @type {Map<string, CatalogEntry>} */
+  let byName = new Map();
   /** @type {string | undefined} */
   let catalogError;
   let catalogLocale = "";
   let loading = false;
   /** @type {Map<string, InstalledPlugin>} */
   let installed = new Map();
+  /** @type {Filter} */
+  let filter = "all";
   let category = "";
-  let shown = PAGE;
-  /** @type {string | undefined} */
-  let selected;
-  /** @type {PluginDetail | undefined} */
-  let detail;
-  /** @type {string | undefined} */
-  let detailError;
-  /** The change running now, as `<action>:<name>`: one at a time. @type {string | undefined} */
+  /** @type {Compat} */
+  let compat = "all";
+  let page = 0;
+  /** Pages opened over the list (a plugin, an author, a plugin of that author…), newest last. @type {View[]} */
+  let stack = [];
+  /** Plugin and author answers already fetched, by locale and name: going back shows them at once. */
+  /** @type {Map<string, PluginDetail>} */
+  const details = new Map();
+  /** @type {Map<string, AuthorDetail>} */
+  const authors = new Map();
+  /** @type {Map<string, string>} */
+  const failures = new Map();
+  /** README parts, converted once per plugin answer. @type {WeakMap<object, ReadmePart[]>} */
+  const readmes = new WeakMap();
+  /** The name of the plugin being changed now (or `*` for every update): one change at a time. @type {string | undefined} */
   let busy;
 
   async function loadCatalog(refresh = false) {
@@ -335,7 +898,13 @@ module.exports = plugin.defineWindow((ctx) => {
     const wanted = locale();
     try {
       catalog = /** @type {Catalog} */ (await rpc("catalog", { locale: wanted, refresh }));
+      byName = new Map(catalog.plugins.map((p) => [p.name, p]));
       catalogLocale = wanted;
+      if (refresh) {
+        details.clear();
+        authors.clear();
+        failures.clear();
+      }
     } catch (error) {
       catalogError = messageOf(error);
     } finally {
@@ -372,15 +941,33 @@ module.exports = plugin.defineWindow((ctx) => {
   }
 
   /** @param {string} name */
+  const detailKey = (name) => `${locale()}|plugin|${name}`;
+  /** @param {string} login */
+  const authorKey = (login) => `${locale()}|author|${login.toLowerCase()}`;
+
+  /** @param {string} name */
   async function loadDetail(name) {
-    detail = undefined;
-    detailError = undefined;
-    changed.Fire();
+    const key = detailKey(name);
+    if (details.has(key)) return;
+    failures.delete(key);
     try {
-      const p = /** @type {PluginDetail} */ (await rpc("plugin", { name, locale: locale() }));
-      if (selected === name) detail = p;
+      details.set(key, /** @type {PluginDetail} */ (await rpc("plugin", { name, locale: locale(), readme: true })));
     } catch (error) {
-      if (selected === name) detailError = messageOf(error);
+      failures.set(key, messageOf(error));
+    }
+    changed.Fire();
+  }
+
+  /** @param {string} login */
+  async function loadAuthor(login) {
+    const key = authorKey(login);
+    if (authors.has(key)) return;
+    failures.delete(key);
+    try {
+      authors.set(key, /** @type {AuthorDetail} */ (await rpc("author", { login, locale: locale() })));
+    } catch (error) {
+      const text = messageOf(error);
+      failures.set(key, fromOlderSite(text) ? t("authorOlderSite") : text);
     }
     changed.Fire();
   }
@@ -391,25 +978,33 @@ module.exports = plugin.defineWindow((ctx) => {
     void loadCatalog().then(checkUpdates);
   }
 
-  /** @param {string} name */
-  function open(name) {
-    selected = name;
-    void loadDetail(name);
-  }
-
-  function back() {
-    selected = undefined;
-    detail = undefined;
-    detailError = undefined;
+  /** @param {View} view */
+  function push(view) {
+    stack = [...stack, view];
+    if (view.kind === "plugin") void loadDetail(view.name);
+    else void loadAuthor(view.login);
     changed.Fire();
   }
+  /** @param {string} name */
+  const openPlugin = (name) => push({ kind: "plugin", name });
+  /** @param {string} login */
+  const openAuthor = (login) => push({ kind: "author", login });
+  function back() {
+    stack = stack.slice(0, -1);
+    changed.Fire();
+  }
+  /** What the back button returns to: the page underneath, or the list. */
+  const backLabel = () => {
+    const under = stack.at(-2);
+    return under?.kind === "author" ? under.login : under?.kind === "plugin" ? under.name : t("back");
+  };
 
   /**
    * Runs one change with a toast that says what is happening, then lists what is installed again.
-   * @param {string} action @param {string} name @param {string} doing @param {string} done @param {() => Promise<unknown>} work
+   * @param {string} name @param {string} doing @param {string} done @param {() => Promise<unknown>} work
    */
-  async function run(action, name, doing, done, work) {
-    busy = `${action}:${name}`;
+  async function run(name, doing, done, work) {
+    busy = name;
     changed.Fire();
     const toast = Toast.Show({ variant: "loading", title: doing, persistent: true });
     try {
@@ -425,15 +1020,13 @@ module.exports = plugin.defineWindow((ctx) => {
     }
   }
 
-  /** @param {PluginDetail} p @param {"global" | "project"} scope */
+  /** @param {Pick<CatalogEntry, "name" | "installable">} p @param {"global" | "project"} scope */
   async function install(p, scope) {
     if (p.installable === "unknown") {
       const ok = await Dialog.ConfirmAsync({ title: t("unknownTitle", { name: p.name }), body: t("unknownBody"), confirmLabel: t("install") });
       if (!ok) return;
     }
-    await run(`install-${scope}`, p.name, t("installing", { name: p.name }), t("installed", { name: p.name }), () =>
-      rpc("install", { name: p.name, scope }, WRITE_TIMEOUT_S),
-    );
+    await run(p.name, t("installing", { name: p.name }), t("installedToast", { name: p.name }), () => rpc("install", { name: p.name, scope }, WRITE_TIMEOUT_S));
   }
 
   /** @param {InstalledPlugin} mine */
@@ -445,26 +1038,34 @@ module.exports = plugin.defineWindow((ctx) => {
       destructive: true,
     });
     if (!ok) return;
-    await run("remove", mine.name, t("removing", { name: mine.name }), t("removed", { name: mine.name }), () =>
+    await run(mine.name, t("removing", { name: mine.name }), t("removed", { name: mine.name }), () =>
       rpc("remove", { name: mine.name, target: mine.target, scope: mine.project ? "project" : "global" }, WRITE_TIMEOUT_S),
     );
   }
 
-  /** OpenCode's own plugin update (`POST /api/plugin/update`), as the TUI's `client.plugin.update`. @param {InstalledPlugin} mine */
-  async function update(mine) {
-    await run("update", mine.name, t("updating", { name: mine.name }), t("updated", { name: mine.name }), async () => {
-      if (!Server.IsLive()) throw new Error(t("noServer"));
-      const res = await Server.RequestAsync("POST", "/api/plugin/update", { targets: [mine.target] }, where(WRITE_TIMEOUT_S));
-      if (!res.ok) throw new Error(failureOf(res));
-      // An update changes no config, so no config.updated follows: OpenCode reloads the plugin on its own.
-      relistSoon();
-    });
+  /** OpenCode's own plugin update (`POST /api/plugin/update`), as the TUI's `client.plugin.update`. @param {InstalledPlugin[]} plugins */
+  async function update(plugins) {
+    const one = plugins.length === 1 ? plugins[0].name : undefined;
+    await run(
+      one ?? "*",
+      one ? t("updating", { name: one }) : t("updatingAll"),
+      one ? t("updated_", { name: one }) : t("updatedAll"),
+      async () => {
+        if (!Server.IsLive()) throw new Error(t("noServer"));
+        const res = await Server.RequestAsync("POST", "/api/plugin/update", { targets: plugins.map((p) => p.target) }, where(WRITE_TIMEOUT_S));
+        if (!res.ok) throw new Error(failureOf(res));
+        // An update changes no config, so no config.updated follows: OpenCode reloads the plugin on its own.
+        relistSoon();
+      },
+    );
   }
 
   // The interface language changed: the catalog's descriptions and category names follow it.
   I18n.Changed.Connect(() => {
     if (catalog && catalogLocale !== locale()) void loadCatalog();
-    if (selected) void loadDetail(selected);
+    const top = stack.at(-1);
+    if (top?.kind === "plugin") void loadDetail(top.name);
+    else if (top?.kind === "author") void loadAuthor(top.login);
     changed.Fire();
   });
   // OpenCode reloads its plugins a moment after a config change (an install or removal from here, the
@@ -476,40 +1077,259 @@ module.exports = plugin.defineWindow((ctx) => {
   ctx.FocusChanged.Connect((gained) => {
     if (gained && started && !catalog && !loading) void loadCatalog().then(loadInstalled);
   });
+  prefs.Changed?.Connect?.(() => changed.Fire());
 
-  // --- Drawing. ---------------------------------------------------------------------------------------
+  // --- Drawing: shared parts. ---------------------------------------------------------------------------
+
+  // Avatars load through the Images service. A drawing is memoized, so the images it drew are listed and
+  // their states read in the render: one landing (or failing) redraws the page and its row.
+  /** @type {ImageId[]} */
+  let drawnImages = [];
+  // Asked again on every drawing: the same source is the same image, and an image nothing draws any more
+  // may be let go by the host.
+  /** @param {string} src */
+  const imageOf = (src) => Images.Load(src);
+  /** "l" loaded, "f" failed, "-" loading or none. @param {string | null | undefined} src @param {number} size */
+  const imageStatus = (src, size) => {
+    if (!src) return "-";
+    const image = imageOf(sized(src, size * 2));
+    drawnImages.push(image);
+    const status = Images.State(image).status;
+    return status === "loaded" ? "l" : status === "failed" ? "f" : "-";
+  };
+
+  /** The plugin's mark: its owner's avatar, as on the website, or its first letter on a tile. @param {string | null | undefined} src @param {string} name @param {number} size @param {string} key */
+  function avatar(src, name, size, key) {
+    const letter = (name.replace(/^@[^/]+\//, "").match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase();
+    let hash = 0;
+    for (const c of name) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+    const tile = ui.box(
+      { key: `${key}-letter`, w: size, h: size, radius: Math.round(size / 4), fill: AVATAR_TILES[hash % AVATAR_TILES.length], center: true, shrink: false },
+      [ui.text(letter, { size: Math.round(size * 0.45), weight: "semibold", color: "avatar-text" }, { key: "letter" })],
+    );
+    if (!src) return tile;
+    const image = imageOf(sized(src, size * 2));
+    drawnImages.push(image);
+    if (Images.State(image).status !== "loaded") return tile;
+    return ui.image({ key, image, w: size, h: size, radius: Math.round(size / 4), fit: "cover", placeholder: "surface-2", shrink: false }, tile);
+  }
 
   /** @param {CatalogEntry | PluginDetail} p @param {InstalledPlugin | undefined} mine */
   function tags(p, mine) {
     /** @type {UiNode[]} */
     const out = [];
+    if (p.official) out.push(ui.badge({ key: "tag-official", text: t("tagOfficial"), variant: "accent" }));
     if (mine) {
-      out.push(
-        mine.outdated
-          ? ui.badge({ key: "tag-update", text: t("updateTag"), variant: "accent" })
-          : ui.badge({ key: "tag-installed", text: t("installedTag"), variant: "success" }),
-      );
+      if (mine.status === "failed") out.push(ui.badge({ key: "tag-failed", text: t("tagFailed"), variant: "danger" }));
+      else if (mine.status === "configured") out.push(ui.badge({ key: "tag-pending", text: t("tagPending"), variant: "neutral" }));
+      else if (mine.outdated) out.push(ui.badge({ key: "tag-update", text: t("tagUpdate"), variant: "accent" }));
+      else out.push(ui.badge({ key: "tag-installed", text: t("tagInstalled"), variant: "success" }));
+      if (mine.project) out.push(ui.badge({ key: "tag-project", text: t("tagProject"), variant: "subtle" }));
+      if (!byName.has(p.name) && catalog) out.push(ui.badge({ key: "tag-unlisted", text: t("tagNotListed"), variant: "subtle" }));
     }
     if (p.installable === "no") out.push(ui.badge({ key: "tag-v1", text: t("v1Only"), variant: "warning" }));
+    if (p.deprecated) out.push(ui.badge({ key: "tag-deprecated", text: t("tagDeprecated"), variant: "warning" }));
+    else if (p.archived) out.push(ui.badge({ key: "tag-archived", text: t("tagArchived"), variant: "subtle" }));
     return out;
   }
 
-  /** @param {CatalogEntry} p @param {Record<string, string>} categoryNames */
-  function row(p, categoryNames) {
+  /** @param {CatalogEntry} p */
+  const factsLine = (p, /** @type {string | undefined} */ hideOwner) => {
+    const categoryName = catalog?.categories.find((c) => c.id === p.category)?.name ?? p.category;
+    /** @type {UiRichItem[]} */
+    const items = [{ text: [`★ ${compact(p.stars)}`, `↓ ${compact(p.downloadsMonth)}${t("perMonth")}`, categoryName].filter(Boolean).join(" · ") }];
+    if (p.owner && p.owner.toLowerCase() !== hideOwner?.toLowerCase()) {
+      items.push({ text: " · " });
+      items.push(hasAuthorPage(p.owner) ? { text: p.owner, href: `opendock-author:${p.owner}`, color: "text-interactive" } : { text: p.owner });
+    }
+    return items;
+  };
+
+  /** An author link inside a rich text opens their page. @param {UiEvent} event */
+  const onAuthorLink = (event) => {
+    const href = /** @type {any} */ (event)?.href;
+    if (typeof href === "string" && href.startsWith("opendock-author:")) openAuthor(href.slice("opendock-author:".length));
+  };
+
+  /** Install choices: every project, or only the open one (when there is one and the plugin can). @param {CatalogEntry | PluginDetail} p @param {string} key */
+  async function installMenu(p, key) {
+    if (!project || tuiOnly(p)) return void install(p, "global");
+    const choice = await Menu.OpenAsync({
+      anchorKey: key,
+      items: [
+        { id: "global", title: t("installGlobal") },
+        { id: "project", title: t("installProject", { project: baseName(project.directory) }), detail: project.directory },
+      ],
+    });
+    if (choice === "global" || choice === "project") void install(p, choice);
+  }
+
+  /** @param {InstalledPlugin} mine @param {string} key */
+  async function installedMenu(mine, key) {
+    const choice = await Menu.OpenAsync({
+      anchorKey: key,
+      items: [
+        { id: "details", title: t("details") },
+        ...(mine.outdated ? [{ id: "update", title: t("update") }] : []),
+        { kind: /** @type {const} */ ("separator") },
+        { id: "remove", title: mine.project ? t("removeProject") : t("remove"), danger: true },
+      ],
+    });
+    if (choice === "details") openPlugin(mine.name);
+    else if (choice === "update") void update([mine]);
+    else if (choice === "remove") void remove(mine);
+  }
+
+  /** The action at the end of a row or card: install, the installed menu, or why not. @param {CatalogEntry} p @param {InstalledPlugin | undefined} mine @param {string} key */
+  function action(p, mine, key) {
+    const working = busy === p.name || busy === "*";
+    if (mine) {
+      return ui.row({ key: `${key}-actions`, gap: 6, align: "center", shrink: false }, [
+        mine.outdated
+          ? ui.button({ key: `${key}-update`, text: t("update"), size: "small", variant: "contrast", loading: working, disabled: !!busy, onPress: () => void update([mine]) })
+          : null,
+        ui.button({
+          key: `${key}-installed`,
+          text: t("installed"),
+          icon: "chevron-down",
+          size: "small",
+          variant: "outline",
+          menuTrigger: true,
+          disabled: !!busy,
+          onPress: () => void installedMenu(mine, `${key}-installed`),
+        }),
+      ]);
+    }
+    if (p.installable === "no") return ui.text(t("v1Only"), MINOR, { key: `${key}-manual`, shrink: false });
+    return ui.button({
+      key: `${key}-install`,
+      text: t("install"),
+      icon: project && !tuiOnly(p) ? "chevron-down" : undefined,
+      size: "small",
+      variant: "outline",
+      menuTrigger: !!project && !tuiOnly(p),
+      loading: working,
+      disabled: !!busy,
+      onPress: () => void installMenu(p, `${key}-install`),
+    });
+  }
+
+  /** A version string for `ui.each`: what a row or card draws besides the catalog entry. @param {CatalogEntry} p */
+  const rowVersion = (p) => {
     const mine = installed.get(p.name);
-    return ui.row(ROW, { key: `p:${p.name}`, w: "full", role: "button", label: p.name, onPress: () => open(p.name) }, [
+    return [layout(), locale(), mine ? `${mine.status}:${mine.outdated}:${mine.project}` : "-", busy ?? "", project?.directory ?? "", byName.has(p.name), imageStatus(p.avatar, 36)].join("|");
+  };
+
+  /** @param {CatalogEntry} p @param {string | undefined} hideOwner */
+  function row(p, hideOwner) {
+    const mine = installed.get(p.name);
+    const key = `p:${p.name}`;
+    return ui.row(ROW, { key, w: "full", role: "button", label: p.name, onPress: () => openPlugin(p.name) }, [
+      avatar(p.avatar, p.owner ?? p.name, 36, "avatar"),
       ui.col({ key: "main", grow: 1, shrink: true, gap: 3 }, [
         ui.row(TAGS, { key: "head" }, [ui.text(p.name, NAME, { key: "name" }), ...tags(p, mine)]),
         p.description ? ui.text(p.description, WEAK, { key: "description", maxLines: 2 }) : null,
-        ui.text(
-          `★ ${compact(p.stars)} · ↓ ${compact(p.downloadsMonth)}${t("perMonth")} · ${categoryNames[p.category] ?? p.category}`,
-          MINOR,
-          { key: "facts" },
-        ),
+        ui.rich(factsLine(p, hideOwner), MINOR, { key: "facts", onLink: onAuthorLink }),
       ]),
-      ui.icon("chevron-right", { key: "go", color: "icon-weak" }),
+      action(p, mine, key),
     ]);
   }
+
+  /** @param {CatalogEntry} p @param {string | undefined} hideOwner */
+  function card(p, hideOwner) {
+    const mine = installed.get(p.name);
+    const key = `c:${p.name}`;
+    return ui.col(CARD, { key, w: "full", minW: 0, shrink: true, role: "button", label: p.name, onPress: () => openPlugin(p.name) }, [
+      ui.row({ key: "head", gap: 10, align: "center", w: "full" }, [
+        avatar(p.avatar, p.owner ?? p.name, 36, "avatar"),
+        ui.col({ key: "names", grow: 1, shrink: true, gap: 4 }, [ui.text(p.name, NAME, { key: "name" }), ui.row(TAGS, { key: "tags" }, tags(p, mine))]),
+      ]),
+      ui.text(p.description ?? "", WEAK, { key: "description", maxLines: 3, grow: 1 }),
+      ui.row({ key: "foot", gap: 8, align: "center", w: "full", justify: "between" }, [
+        ui.rich(factsLine(p, hideOwner), { size: 12, color: "text-weaker", truncate: true }, { key: "facts", onLink: onAuthorLink, grow: 1, shrink: true, minW: 0 }),
+        action(p, mine, key),
+      ]),
+    ]);
+  }
+
+  /** A set of plugins in the chosen layout. @param {CatalogEntry[]} plugins @param {string} key @param {string} [hideOwner] */
+  function plugins(plugins, key, hideOwner) {
+    if (layout() === "grid") {
+      return ui.box({ key: `${key}-grid`, cols: 2, gap: 10, w: "full" }, ui.each(plugins, "name", (p) => `card|${rowVersion(p)}`, (p) => card(p, hideOwner)));
+    }
+    return ui.col({ key: `${key}-rows`, gap: 2, w: "full" }, ui.each(plugins, "name", (p) => `row|${rowVersion(p)}`, (p) => row(p, hideOwner)));
+  }
+
+  /** @param {string} key @param {string} label @param {() => void} onBack */
+  const backRow = (key, label, onBack) =>
+    ui.row(BUTTONS, { key }, [ui.button({ key: "back", text: label, icon: "arrow-left", variant: "ghost", size: "small", onPress: onBack })]);
+
+  /** @param {string} key @param {string} title @param {(UiNode | null)[]} children */
+  const section = (key, title, children) => ui.col({ key, gap: 6, w: "full" }, [ui.text(title, HEADING, { key: "title" }), ...children]);
+
+  /** @param {string} key @param {string} label @param {string} value */
+  const fact = (key, label, value) =>
+    ui.row(FACT, { key, w: "full" }, [ui.text(label, { size: 13, color: "text-weak" }, { key: "label" }), ui.text(value, { size: 13, color: "text-base", textAlign: "end" }, { key: "value", shrink: true })]);
+
+  /** @param {string} key @param {[string, string][]} links */
+  const linkButtons = (key, links) =>
+    ui.col(
+      { key, gap: 2, align: "start" },
+      links.map(([label, url], i) =>
+        ui.button({ key: `link-${i}`, text: label, icon: "square-arrow-top-right", variant: "ghost", size: "small", help: url, onPress: () => System.OpenExternal(url) }),
+      ),
+    );
+
+  // --- The list. -------------------------------------------------------------------------------------
+
+  /** Installed packages OpenDock does not list still show under Installed, with what is known. @param {InstalledPlugin} p @returns {CatalogEntry} */
+  const stub = (p) => ({
+    name: p.name,
+    title: p.name,
+    description: p.error,
+    keywords: [],
+    category: "",
+    owner: null,
+    version: p.version,
+    stars: 0,
+    downloadsMonth: null,
+    score: 0,
+    opencode: null,
+    health: "ok",
+    installable: "unknown",
+  });
+
+  /** @param {Catalog} data */
+  function results(data) {
+    const categoryNames = Object.fromEntries(data.categories.map((c) => [c.id, c.name]));
+    /** @type {CatalogEntry[]} */
+    let list =
+      filter === "all"
+        ? data.plugins
+        : [...installed.values()].filter((p) => filter === "installed" || p.outdated).map((p) => byName.get(p.name) ?? stub(p));
+    if (category) list = list.filter((p) => p.category === category);
+    if (compat !== "all") list = list.filter((p) => fitsCompat(p, compat));
+    const words = query.Text().trim();
+    if (words) list = searchCatalog(list, words, categoryNames);
+    // "Ranking" keeps OpenDock's order, or the search's best matches first.
+    const by = sort();
+    return by === "score" ? list : [...list].sort(ORDER[by]);
+  }
+
+  /** @param {string} key @param {string} label @param {string} value @param {UiSelectOption[]} options @param {(value: string) => void} set */
+  const select = (key, label, value, options, set) =>
+    ui.select({
+      key,
+      label,
+      help: label,
+      value,
+      options,
+      onChange: (event) => {
+        set(String(event.value ?? ""));
+        page = 0;
+        changed.Fire();
+      },
+    });
 
   function listView() {
     if (!catalog) {
@@ -523,131 +1343,395 @@ module.exports = plugin.defineWindow((ctx) => {
       return ui.row({ key: "loading", gap: 10, py: 16, align: "center" }, [ui.loader({ key: "spinner" }), ui.text(t("loading"), WEAK, { key: "text" })]);
     }
     const data = catalog;
-    const categoryNames = Object.fromEntries(data.categories.map((c) => [c.id, c.name]));
-    let list = searchCatalog(data.plugins, query.Text(), categoryNames);
-    if (category === "@installed") list = list.filter((p) => installed.has(p.name));
-    else if (category) list = list.filter((p) => p.category === category);
-    const visible = list.slice(0, shown);
+    const list = results(data);
+    const pages = Math.max(1, Math.ceil(list.length / PAGE));
+    // Stays in range when a filter or a reload shortens the list.
+    const current = Math.min(page, pages - 1);
+    const visible = list.slice(current * PAGE, (current + 1) * PAGE);
+    const all = data.plugins;
+    const outdated = [...installed.values()].filter((p) => p.outdated);
 
-    /** @type {UiSelectOption[]} */
-    const options = [
-      { value: "", label: t("allCategories") },
-      { value: "@installed", label: `${t("installedOnly")} (${installed.size})` },
-      ...data.categories.map((c) => ({ value: c.id, label: `${c.name} (${c.count})` })),
-    ];
-    return ui.col({ key: "list", gap: 12, w: "full" }, [
-      ui.row({ key: "filters", gap: 8, align: "center", w: "full" }, [
-        ui.field({ key: "search", editor: query, placeholder: t("search"), label: t("search"), icon: "magnifying-glass", clearable: true, grow: 1, shrink: true }),
-        ui.select({
-          key: "category",
-          label: t("category"),
-          value: category,
-          options,
-          onChange: (event) => {
-            category = event.value ?? "";
-            shown = PAGE;
-            changed.Fire();
-          },
-        }),
-      ]),
-      ui.text(t("count", { n: list.length }), MINOR, { key: "count" }),
-      list.length
-        ? ui.col({ key: "rows", gap: 2, w: "full" }, ui.each(visible, "name", (p) => `${installed.get(p.name)?.outdated ?? installed.has(p.name)}`, (p) => row(p, categoryNames)))
-        : ui.text(t("noMatch"), WEAK, { key: "none" }),
-      list.length > shown
-        ? ui.row(BUTTONS, { key: "more" }, [
+    const filters = ui.row({ key: "filters", gap: 8, align: "center", wrap: true, w: "full" }, [
+      select(
+        "filter",
+        t("filterLabel"),
+        filter,
+        FILTERS.map((value) => ({
+          value,
+          label:
+            value === "all"
+              ? t("filterAll")
+              : value === "installed"
+                ? `${t("filterInstalled")} (${installed.size})`
+                : `${t("filterUpdates")} (${outdated.length})`,
+        })),
+        (v) => {
+          filter = /** @type {Filter} */ (FILTERS.includes(/** @type {Filter} */ (v)) ? v : "all");
+          if (filter === "updates") void checkUpdates();
+        },
+      ),
+      select(
+        "category",
+        t("categoryLabel"),
+        category,
+        [{ value: "", label: t("allCategories") }, ...data.categories.map((c) => ({ value: c.id, label: `${c.name} (${c.count})` }))],
+        (v) => (category = v),
+      ),
+      select(
+        "compat",
+        t("compatLabel"),
+        compat,
+        COMPATS.map((value) => ({
+          value,
+          label:
+            value === "all"
+              ? t("compatAll")
+              : `${t(value === "v2" ? "compatV2" : value === "v1" ? "compatV1" : "compatDesktop")} (${all.filter((p) => fitsCompat(p, value)).length})`,
+        })),
+        (v) => (compat = /** @type {Compat} */ (COMPATS.includes(/** @type {Compat} */ (v)) ? v : "all")),
+      ),
+      ui.spacer({ key: "gap" }),
+      select(
+        "sort",
+        t("sortLabel"),
+        sort(),
+        SORTS.map((value) => ({
+          value,
+          label: t(value === "score" ? "sortScore" : value === "downloads" ? "sortDownloads" : value === "stars" ? "sortStars" : value === "updated" ? "sortUpdated" : "sortName"),
+        })),
+        (v) => setPrefs({ sort: /** @type {Sort} */ (SORTS.includes(/** @type {Sort} */ (v)) ? v : "score") }),
+      ),
+      ui.segmented({
+        key: "layout",
+        label: t("layoutLabel"),
+        value: layout(),
+        items: [
+          { id: "list", icon: "bullet-list", label: t("layoutList") },
+          { id: "grid", icon: CARDS_ICON, label: t("layoutGrid") },
+        ],
+        onChange: (event) => setPrefs({ layout: event.value === "grid" ? "grid" : "list" }),
+      }),
+    ]);
+
+    const words = query.Text().trim();
+    const empty = words
+      ? t("noneSearch", { query: words })
+      : filter === "updates"
+        ? t("noneUpdates")
+        : filter === "installed" && !category && compat === "all"
+          ? t("noneInstalled")
+          : t("noneFilter");
+
+    const pager =
+      pages > 1
+        ? ui.row({ key: "pager", gap: 8, align: "center", justify: "center", w: "full" }, [
             ui.button({
-              key: "show-more",
-              text: t("showMore"),
+              key: "prev",
+              text: t("prev"),
+              icon: "chevron-left",
               variant: "ghost",
+              size: "small",
+              disabled: current === 0,
               onPress: () => {
-                shown += PAGE;
+                page = current - 1;
+                changed.Fire();
+              },
+            }),
+            ui.text(t("pageOf", { page: current + 1, pages }), MINOR, { key: "of" }),
+            ui.button({
+              key: "next",
+              text: t("next"),
+              variant: "ghost",
+              size: "small",
+              disabled: current >= pages - 1,
+              onPress: () => {
+                page = current + 1;
                 changed.Fire();
               },
             }),
           ])
-        : null,
+        : null;
+
+    return ui.col({ key: "list", gap: 12, w: "full" }, [
+      ui.field({ key: "search", editor: query, placeholder: t("search"), label: t("searchLabel"), icon: "magnifying-glass", clearable: true, w: "full" }),
+      filters,
+      ui.row({ key: "count-row", gap: 8, align: "center", w: "full", justify: "between" }, [
+        ui.text(countText(list.length), MINOR, { key: "count" }),
+        filter === "updates" && outdated.length > 1
+          ? ui.button({ key: "update-all", text: t("updateAll"), size: "small", variant: "contrast", loading: busy === "*", disabled: !!busy, onPress: () => void update(outdated) })
+          : null,
+      ]),
+      list.length ? plugins(visible, "results") : ui.text(empty, WEAK, { key: "none" }),
+      pager,
+      ui.text(t("fromOpenDock"), MINOR, { key: "source" }),
     ]);
   }
 
-  /** @param {string} key @param {string} label @param {string} value */
-  const fact = (key, label, value) => ui.row(FACT, { key, w: "full" }, [ui.text(label, FACT_LABEL, { key: "label" }), ui.text(value, BODY, { key: "value", grow: 1, shrink: true })]);
+  // --- A plugin's page. ----------------------------------------------------------------------------------
+
+  /** @param {PluginDetail} p */
+  function readmeOf(p) {
+    if (p.readme === undefined) return ui.text(t("readmeOlderSite"), WEAK, { key: "readme-none" });
+    if (!p.readme || !p.readme.html) return ui.text(t("noReadme"), WEAK, { key: "readme-none" });
+    let parts = readmes.get(p.readme);
+    if (parts === undefined) {
+      parts = readmeParts(p.readme.html);
+      readmes.set(p.readme, parts);
+    }
+    return ui.col({ key: "readme", gap: 12, w: "full" }, [
+      p.readme.language ? ui.text(t("readmeLanguage", { language: p.readme.language }), MINOR, { key: "language" }) : null,
+      ...parts.map((part, i) =>
+        "markdown" in part
+          ? ui.markdown({
+              key: `md-${i}`,
+              source: part.markdown,
+              size: "normal",
+              w: "full",
+              // Links open in the browser; the app's own window never navigates.
+              onLink: (event) => {
+                const href = /** @type {any} */ (event)?.href;
+                if (external(href)) System.OpenExternal(href);
+              },
+            })
+          : imagesRow(part.images, `img-${i}`),
+      ),
+    ]);
+  }
+
+  /** Wider than this, a README image takes the column's width (capped at its own) rather than a fixed size. */
+  const README_SMALL_W = 240;
+  /** Tallest a badge (an image beside others, with no size of its own) is drawn: shields.io's are 20. */
+  const BADGE_H = 20;
+
+  /** A paragraph of images: each once it has loaded, at its own size (a wide one scaled down), a press opening its link. @param {ReadmeImage[]} images @param {string} key */
+  function imagesRow(images, key) {
+    /** @type {UiNode[]} */
+    const nodes = [];
+    images.forEach((img, i) => {
+      const image = imageOf(img.src);
+      drawnImages.push(image);
+      const state = Images.State(image);
+      if (state.status !== "loaded") return;
+      if (!state.width || !state.height) return;
+      // The size the README asks for (a logo at width="200"); a badge in a row of them at a badge's
+      // height (an SVG lands at twice its size); else its own, kept to the column.
+      const ratio = state.width / state.height;
+      let w = state.width;
+      let h = state.height;
+      if (img.width) [w, h] = [img.width, img.height ?? img.width / ratio];
+      else if (img.height) [w, h] = [img.height * ratio, img.height];
+      else if (images.length > 1 && h > BADGE_H) [w, h] = [BADGE_H * ratio, BADGE_H];
+      const href = img.href;
+      const picture = ui.image({ key: "pic", image, w: "full", h: "full", fit: "contain", label: img.alt || undefined });
+      /** @type {UiBoxProps} */
+      const frame = w > README_SMALL_W ? { w: "full", maxW: Math.round(w), aspect: w / h, shrink: true } : { w: Math.round(w), h: Math.round(h), shrink: false };
+      nodes.push(
+        ui.box(
+          { key: `i-${i}`, ...frame, ...(href ? { cursor: "pointer", role: "link", label: img.alt || href, help: href, onPress: () => System.OpenExternal(href) } : {}) },
+          [picture],
+        ),
+      );
+    });
+    return nodes.length ? ui.row({ key, gap: 6, wrap: true, align: "center", w: "full" }, nodes) : null;
+  }
 
   /** @param {string} name */
-  function detailView(name) {
-    const entry = catalog?.plugins.find((p) => p.name === name);
-    const p = detail;
+  function pluginView(name) {
+    const key = detailKey(name);
+    const p = details.get(key);
+    const entry = byName.get(name);
     const mine = installed.get(name);
-    /** @param {string} action */
-    const working = (action) => busy === `${action}:${name}`;
-    /** @type {(UiNode | null)[]} */
-    const nodes = [
-      ui.row(BUTTONS, { key: "nav" }, [ui.button({ key: "back", text: t("back"), icon: "arrow-left", variant: "ghost", onPress: back })]),
-      ui.col({ key: "head", gap: 4, w: "full" }, [
-        ui.row(TAGS, { key: "title-row" }, [
-          ui.text(`${p?.title ?? entry?.title ?? name}${(p ?? entry)?.version ? ` ${(p ?? entry)?.version}` : ""}`, { size: 18, weight: "semibold", wrap: true }, { key: "title" }),
-          ...(p ?? entry ? tags(/** @type {CatalogEntry | PluginDetail} */ (p ?? entry), mine) : []),
-        ]),
-        ui.text(name, MONO, { key: "npm" }),
-      ]),
-    ];
-    const description = p?.description ?? entry?.description;
-    if (description) nodes.push(ui.text(description, BODY, { key: "description" }));
+    const failure = failures.get(key);
+    const working = busy === name || busy === "*";
 
-    if (detailError) {
-      nodes.push(ui.text(detailError, WEAK, { key: "error" }));
-    } else if (!p) {
-      nodes.push(ui.row({ key: "loading", py: 8 }, [ui.loader({ key: "spinner" })]));
-    } else {
-      /** @type {UiNode[]} */
-      const buttons = [];
-      if (mine) {
-        if (mine.outdated) buttons.push(ui.button({ key: "update", text: t("update"), variant: "primary", loading: working("update"), disabled: !!busy, onPress: () => void update(mine) }));
+    /** @type {UiNode[]} */
+    const buttons = [];
+    if (mine) {
+      if (mine.outdated) buttons.push(ui.button({ key: "update", text: t("update"), variant: "contrast", loading: working, disabled: !!busy, onPress: () => void update([mine]) }));
+      buttons.push(ui.button({ key: "remove", text: mine.project ? t("removeProject") : t("remove"), variant: "danger", loading: working, disabled: !!busy, onPress: () => void remove(mine) }));
+    } else if (p?.install) {
+      buttons.push(ui.button({ key: "install-global", text: t("installGlobal"), variant: "contrast", loading: working, disabled: !!busy, onPress: () => void install(p, "global") }));
+      if (project && !tuiOnly(p)) {
         buttons.push(
-          ui.button({ key: "remove", text: mine.project ? t("removeProject") : t("remove"), variant: "danger", loading: working("remove"), disabled: !!busy, onPress: () => void remove(mine) }),
-        );
-      } else if (p.install) {
-        const projectHint = tuiOnly(p) ? t("tuiOnly") : project ? project.directory : t("noProject");
-        buttons.push(
-          ui.button({ key: "install-global", text: t("installGlobal"), variant: "primary", loading: working("install-global"), disabled: !!busy, onPress: () => void install(p, "global") }),
           ui.button({
             key: "install-project",
-            text: project ? `${t("installProject")} (${baseName(project.directory)})` : t("installProject"),
+            text: t("installProject", { project: baseName(project.directory) }),
             variant: "neutral",
-            loading: working("install-project"),
-            disabled: !!busy || !project || tuiOnly(p),
-            help: projectHint,
+            help: project.directory,
+            disabled: !!busy,
             onPress: () => void install(p, "project"),
           }),
         );
       }
-      buttons.push(ui.button({ key: "page", text: t("openPage"), icon: "square-arrow-top-right", variant: "ghost", onPress: () => System.OpenExternal(p.url) }));
-      nodes.push(ui.row(BUTTONS, { key: "actions" }, buttons));
-
-      const compat = p.installable === "yes" ? t("compatYes") : p.installable === "unknown" ? t("compatUnknown") : t("compatNo");
-      const facts = [
-        fact("stars", t("stars"), compact(p.stars)),
-        fact("downloads", t("downloads"), compact(p.downloadsMonth)),
-        fact("category", t("category"), p.category.name),
-        fact("version", t("version"), p.version ?? "—"),
-        fact("license", t("license"), p.license ?? "—"),
-        fact("health", t("health"), `${p.healthLabel}${p.healthReasons.length ? `: ${p.healthReasons.join("; ")}` : ""}`),
-        fact("compat", t("compatibility"), compat),
-      ];
-      if (mine) {
-        const state = mine.status === "failed" ? `${t("failedToLoad")}: ${mine.error ?? ""}` : mine.status === "configured" ? t("pending") : "";
-        facts.push(
-          fact(
-            "installed",
-            t("installedAs"),
-            [mine.version, mine.project ? t("scopeProject") : t("scopeGlobal"), state].filter(Boolean).join(" · "),
-          ),
-        );
-      }
-      nodes.push(ui.divider({ key: "rule", color: "border-weak" }), ui.col({ key: "facts", w: "full" }, facts));
     }
-    return ui.col({ key: `detail:${name}`, gap: 14, w: "full" }, nodes);
+
+    const shown = p ?? entry;
+    const head = ui.row({ key: "head", gap: 14, align: "start", w: "full" }, [
+      avatar(shown?.avatar, shown?.owner ?? name, 48, "avatar"),
+      ui.col({ key: "names", gap: 4, grow: 1, shrink: true }, [
+        ui.row(TAGS, { key: "title-row" }, [
+          ui.text(shown?.title ?? name, { size: 18, weight: "semibold", wrap: true }, { key: "title" }),
+          ...(shown ? tags(/** @type {CatalogEntry} */ (shown), mine) : []),
+        ]),
+        ui.text(`${name}${shown?.version ? ` · ${shown.version}` : ""}`, MONO, { key: "npm" }),
+      ]),
+      ui.row(BUTTONS, { key: "actions", shrink: false }, buttons),
+    ]);
+
+    /** @type {(UiNode | null)[]} */
+    const nodes = [backRow("nav", backLabel(), back), head];
+    if (shown?.description) nodes.push(ui.text(shown.description, { size: 14, lineHeight: 21, color: "text-base", wrap: true }, { key: "description" }));
+
+    if (!p) {
+      if (failure) nodes.push(ui.text(mine && /not listed on OpenDock|answered 404/i.test(failure) ? t("notListed") : failure, WEAK, { key: "error" }));
+      else nodes.push(ui.row({ key: "loading", py: 12 }, [ui.loader({ key: "spinner" })]));
+      return ui.col({ key: `plugin:${name}`, gap: 14, w: "full" }, nodes);
+    }
+
+    const compatText = p.installable === "yes" ? t("compatYes") : p.installable === "unknown" ? t("compatUnknown") : t("compatNo");
+    if (p.installable !== "yes") nodes.push(ui.text(compatText, { size: 13, color: "status-warning", wrap: true }, { key: "compat-warning" }));
+
+    const installedState = mine
+      ? [mine.version ?? mine.target, mine.project ? t("scopeProject") : t("scopeGlobal"), mine.status === "failed" ? `${t("failedToLoad")}: ${mine.error ?? ""}` : mine.status === "configured" ? t("pending") : ""]
+          .filter(Boolean)
+          .join(" · ")
+      : null;
+    /** @type {[string, string, string | null | undefined][]} */
+    const about = [
+      ["stars", t("stars"), compact(p.stars)],
+      ["downloads", t("downloads"), compact(p.downloadsMonth)],
+      ["score", t("score"), `${p.score} / 100`],
+      ["category", t("category"), p.category.name],
+      ["license", t("license"), p.license],
+      ["forks", t("forks"), p.forks ? compact(p.forks) : null],
+      ["issues", t("issues"), p.openIssues ? compact(p.openIssues) : null],
+      ["created", t("created"), p.createdAt?.slice(0, 10)],
+      ["updated", t("updated"), p.updatedAt?.slice(0, 10)],
+      ["installed", t("installedAs"), installedState],
+    ];
+    /** @type {[string, string][]} */
+    const links = /** @type {[string, string][]} */ (
+      [
+        [t("linkPage"), p.url],
+        [t("linkNpm"), p.npm],
+        [t("linkSource"), p.repository],
+        [t("linkHomepage"), p.homepage !== p.repository ? p.homepage : null],
+      ].filter((l) => external(l[1]))
+    );
+
+    const owner = p.owner;
+    const side = ui.col(SIDE, { key: "side" }, [
+      owner
+        ? section("author", t("author"), [
+            hasAuthorPage(owner)
+              ? ui.row(
+                  { key: "owner", gap: 8, align: "center", px: 6, py: 4, radius: 6, hover: "surface-hover", press: "surface-press", cursor: "pointer", role: "button", label: owner, onPress: () => openAuthor(owner) },
+                  [avatar(p.avatar, owner, 24, "owner-avatar"), ui.text(owner, { size: 13, color: "text-interactive", truncate: true }, { key: "login" })],
+                )
+              : ui.row({ key: "owner", gap: 8, align: "center" }, [avatar(p.avatar, owner, 24, "owner-avatar"), ui.text(owner, BODY, { key: "login" })]),
+          ])
+        : null,
+      section(
+        "about",
+        t("about"),
+        about.filter((f) => !!f[2]).map(([key, label, value]) => fact(key, label, /** @type {string} */ (value))),
+      ),
+      section("status", t("status"), [
+        ui.text(p.healthLabel, BODY, { key: "health" }),
+        ...p.healthReasons.map((reason, i) => ui.text(reason, WEAK, { key: `reason-${i}` })),
+        p.installable === "yes" ? ui.text(compatText, WEAK, { key: "compat" }) : null,
+      ]),
+      p.recentVersions?.length
+        ? section(
+            "versions",
+            t("versions"),
+            p.recentVersions.slice(0, 5).map((v, i) => fact(`v-${i}`, v.version, v.published.slice(0, 10))),
+          )
+        : null,
+      links.length ? section("links", t("links"), [linkButtons("link-list", links)]) : null,
+    ]);
+
+    nodes.push(
+      ui.divider({ key: "rule", color: "border-weak" }),
+      ui.row({ key: "body", gap: 28, align: "start", w: "full" }, [ui.col({ key: "main", grow: 1, shrink: true, minW: 0 }, [readmeOf(p)]), side]),
+    );
+    return ui.col({ key: `plugin:${name}`, gap: 14, w: "full" }, nodes);
   }
+
+  // --- An author's page. ---------------------------------------------------------------------------------
+
+  /** @param {string} login */
+  function authorView(login) {
+    const key = authorKey(login);
+    const a = authors.get(key);
+    const failure = failures.get(key);
+    /** @type {(UiNode | null)[]} */
+    const nodes = [backRow("nav", backLabel(), back)];
+    if (!a) {
+      nodes.push(
+        ui.text(login, { size: 18, weight: "semibold" }, { key: "title" }),
+        failure ? ui.text(failure, WEAK, { key: "error" }) : ui.row({ key: "loading", py: 12 }, [ui.loader({ key: "spinner" })]),
+      );
+      return ui.col({ key: `author:${login}`, gap: 14, w: "full" }, nodes);
+    }
+    /** @type {[string, string | null][]} */
+    const stats = [
+      [t("authorPlugins"), String(a.plugins.length)],
+      [t("stars"), compact(a.stars)],
+      [t("downloads"), compact(a.downloadsMonth)],
+      [t("authorCompany"), a.company],
+      [t("authorLocation"), a.location],
+    ];
+    /** @type {[string, string][]} */
+    const links = /** @type {[string, string][]} */ (
+      [
+        [a.github ? t("authorGithub") : t("authorNpm"), a.profileUrl],
+        [t("linkPage"), a.url],
+        [t("linkHomepage"), a.website ? (/^https?:/i.test(a.website) ? a.website : `https://${a.website}`) : null],
+      ].filter((l) => external(l[1]))
+    );
+    nodes.push(
+      ui.row({ key: "head", gap: 16, align: "start", w: "full" }, [
+        avatar(a.avatar, a.login, 64, "avatar"),
+        ui.col({ key: "names", gap: 6, grow: 1, shrink: true }, [
+          ui.text(a.name ?? a.login, { size: 18, weight: "semibold", wrap: true }, { key: "title" }),
+          a.name ? ui.text(a.login, MONO, { key: "login" }) : null,
+          a.bio ? ui.text(a.bio, BODY, { key: "bio" }) : null,
+          ui.row(
+            { key: "stats", gap: 14, wrap: true },
+            stats
+              .filter((s) => !!s[1])
+              .map(([label, value], i) =>
+                ui.rich([{ text: `${label} `, color: "text-weak" }, { text: /** @type {string} */ (value) }], { size: 13 }, { key: `stat-${i}` }),
+              ),
+          ),
+        ]),
+        ui.row({ key: "links", gap: 4, wrap: true, shrink: false }, [
+          ...links.map(([label, url], i) =>
+            ui.button({ key: `link-${i}`, text: label, icon: "square-arrow-top-right", variant: "ghost", size: "small", help: url, onPress: () => System.OpenExternal(url) }),
+          ),
+        ]),
+      ]),
+      ui.divider({ key: "rule", color: "border-weak" }),
+      ui.row({ key: "list-head", gap: 8, align: "center", w: "full", justify: "between" }, [
+        ui.text(countText(a.plugins.length), HEADING, { key: "count" }),
+        ui.segmented({
+          key: "layout",
+          label: t("layoutLabel"),
+          value: layout(),
+          items: [
+            { id: "list", icon: "bullet-list", label: t("layoutList") },
+            { id: "grid", icon: CARDS_ICON, label: t("layoutGrid") },
+          ],
+          onChange: (event) => setPrefs({ layout: event.value === "grid" ? "grid" : "list" }),
+        }),
+      ]),
+      plugins(a.plugins, "author-plugins", a.login),
+    );
+    return ui.col({ key: `author:${a.login}`, gap: 14, w: "full" }, nodes);
+  }
+
+  // --- The page and its commands. --------------------------------------------------------------------
 
   ctx.AddSettingsPage({
     id: PAGE_ID,
@@ -656,8 +1740,13 @@ module.exports = plugin.defineWindow((ctx) => {
     description: t("pageDescription"),
     render: (view) => {
       start();
-      const version = [changed.Version(), query.Version(), locale()].join(":");
-      return view.Memo("opendock-page", version, () => (selected ? detailView(selected) : listView()));
+      const pictures = drawnImages.map((id) => Images.State(id).status[0]).join("");
+      const version = [changed.Version(), query.Version(), prefs.Version?.() ?? 0, locale(), pictures].join(":");
+      const top = stack.at(-1);
+      return view.Memo("opendock-page", version, () => {
+        drawnImages = [];
+        return top?.kind === "plugin" ? pluginView(top.name) : top?.kind === "author" ? authorView(top.login) : listView();
+      });
     },
     renderActions: () =>
       ui.iconButton({
@@ -671,6 +1760,18 @@ module.exports = plugin.defineWindow((ctx) => {
       }),
   });
 
+  /** Opens the page on the list, with this filter and these search words. @param {Filter} show @param {string} words */
+  function openList(show, words) {
+    remember();
+    query.SetText(words);
+    filter = show;
+    stack = [];
+    page = 0;
+    changed.Fire();
+    Layout.OpenSettings(PAGE_ID);
+    if (started && show !== "all") void checkUpdates();
+  }
+
   // The palette's "Browse OpenDock plugins", and `/market [words]` in the composer: opens the page,
   // searching for the words.
   ctx.AddCommand({
@@ -680,14 +1781,17 @@ module.exports = plugin.defineWindow((ctx) => {
     keywords: "opendock plugins plugin market install marketplace 插件 市场",
     group: "OpenDock",
     slash: { name: "market", arguments: true },
-    run: (input) => {
-      remember();
-      const words = typeof input === "string" ? input.trim() : "";
-      if (words) query.SetText(words);
-      selected = undefined;
-      shown = PAGE;
-      changed.Fire();
-      Layout.OpenSettings(PAGE_ID);
-    },
+    run: (input) => openList("all", typeof input === "string" ? input.trim() : ""),
+  });
+
+  // "Installed plugins (OpenDock)" and `/market-installed`: what is installed, and what has an update.
+  ctx.AddCommand({
+    id: "market-installed",
+    title: t("commandInstalled"),
+    description: t("commandInstalledDescription"),
+    keywords: "opendock installed update remove plugins 已安装 更新 卸载 插件",
+    group: "OpenDock",
+    slash: { name: "market-installed", arguments: false },
+    run: () => openList("installed", ""),
   });
 });
