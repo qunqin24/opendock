@@ -23,7 +23,7 @@ OpenDock page and lets it "send actions and mutations to OpenCode servers"
 |---|---|
 | `/market` | Browse and search every plugin. Words after the command start a search (`/market git commit`). Enter opens a plugin: install it for all projects or only this one, update it, remove it. `ctrl+o` shows what is installed, `ctrl+r` reloads the catalog. |
 | `/market-installed` | What is installed, which plugins have an update (`ctrl+u` updates all), and removing the ones you no longer use. |
-| OpenCode Desktop: Settings › OpenDock | Search, filter by category or "Installed", open a plugin (description, stars, downloads, health, OpenCode 2 support), install it for all projects or only the project of the last session or draft you had open, update it, remove it. "Browse OpenDock plugins" in the command palette and `/market [words]` in the composer open it. |
+| OpenCode Desktop: Settings › OpenDock | Search; filter by installed or outdated plugins, category and OpenCode version; sort by rank, downloads, stars, last update or name; a list or cards (both remembered). Open a plugin for its README, facts, recent versions and links, or its author's page. Install it for all projects or only the project of the last session or draft you had open, update one or all, remove it. "Browse OpenDock plugins" in the command palette and `/market [words]` in the composer open it; `/market-installed` opens your installed plugins. |
 | Ask the agent | "Find me a plugin that writes commit messages." The agent has `opendock_search`, `opendock_plugin`, `opendock_install` and `opendock_remove`; installing and removing ask for your permission first. |
 
 Both terminal commands are also in the command palette (`ctrl+p`), under OpenDock.
@@ -78,10 +78,11 @@ repository root.
 
 The Desktop page is a Psychoscript GUI plugin (`./gui-experimental` →
 `gui/plugin.toml`, plain JavaScript in `gui/init.js`, no build), which OpenCode
-Desktop runs since 2.6; Psychoscript is still experimental, so the page is
-deliberately slim: one list and one detail view, no README, author pages,
-card layout or remembered sort. It calls the server part's `opendock` RPC and
-OpenCode's own plugin check and update. Type-check it with
+Desktop runs since 2.6 (Psychoscript is still experimental). It calls the
+server part's `opendock` RPC and OpenCode's own plugin check and update, and
+draws a plugin's README from the HTML the site already sanitizes, converted to
+Markdown (paragraphs of images, such as badges, are drawn as images). Its own
+icons are in `gui/icons/`. Type-check it with
 `tsc --noEmit -p gui` (part of `pnpm check`).
 
 ## License
