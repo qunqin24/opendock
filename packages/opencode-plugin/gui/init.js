@@ -35,6 +35,7 @@ const ui = require("@opencode/ui");
  */
 
 const PAGE_ID = "opendock";
+const INSTALLED_PAGE_ID = "installed";
 /** Plugins on one page of the list; the catalog has thousands. */
 const PAGE = 50;
 const RPC_TIMEOUT_S = 30;
@@ -57,6 +58,18 @@ const EN = {
   commandDescription: "Search the OpenDock plugin market",
   commandInstalled: "Installed plugins (OpenDock)",
   commandInstalledDescription: "Update or remove the plugins OpenCode loads",
+  installedPageTitle: "Installed plugins",
+  installedPageDescription: "Update or remove the plugins this OpenCode loads",
+  checkUpdates: "Check for updates",
+  installedSummary: "{n} installed",
+  installedSummaryOne: "1 installed",
+  updatesSummary: "{n} with updates",
+  updatesSummaryOne: "1 with an update",
+  upToDate: "All up to date",
+  updateAllCount: "Update all ({n})",
+  groupGlobal: "All projects",
+  groupProject: "This project · {project}",
+  browseMarket: "Browse the Plugin Market",
   search: "Search by name or what it does",
   searchLabel: "Search plugins",
   filterLabel: "Show",
@@ -176,6 +189,18 @@ const ZH = {
   commandDescription: "搜索 OpenDock 插件市场",
   commandInstalled: "已安装的插件（OpenDock）",
   commandInstalledDescription: "更新或卸载 OpenCode 加载的插件",
+  installedPageTitle: "已安装插件",
+  installedPageDescription: "更新或卸载这个 OpenCode 加载的插件",
+  checkUpdates: "检查更新",
+  installedSummary: "已安装 {n} 个",
+  installedSummaryOne: "已安装 1 个",
+  updatesSummary: "{n} 个有更新",
+  updatesSummaryOne: "1 个有更新",
+  upToDate: "全部已是最新",
+  updateAllCount: "全部更新（{n}）",
+  groupGlobal: "所有项目",
+  groupProject: "本项目 · {project}",
+  browseMarket: "去插件市场看看",
   search: "按名称或功能搜索",
   searchLabel: "搜索插件",
   filterLabel: "显示",
@@ -296,6 +321,18 @@ const ZH_TW = {
   commandDescription: "搜尋 OpenDock 外掛市集",
   commandInstalled: "已安裝的外掛（OpenDock）",
   commandInstalledDescription: "更新或移除 OpenCode 載入的外掛",
+  installedPageTitle: "已安裝外掛",
+  installedPageDescription: "更新或移除這個 OpenCode 載入的外掛",
+  checkUpdates: "檢查更新",
+  installedSummary: "已安裝 {n} 個",
+  installedSummaryOne: "已安裝 1 個",
+  updatesSummary: "{n} 個有更新",
+  updatesSummaryOne: "1 個有更新",
+  upToDate: "全部已是最新",
+  updateAllCount: "全部更新（{n}）",
+  groupGlobal: "所有專案",
+  groupProject: "本專案 · {project}",
+  browseMarket: "去外掛市集看看",
   search: "依名稱或功能搜尋",
   searchLabel: "搜尋外掛",
   filterLabel: "顯示",
@@ -1167,8 +1204,8 @@ module.exports = plugin.defineWindow((ctx) => {
     return ui.image({ key, image, w: size, h: size, radius: Math.round(size / 4), fit: "cover", placeholder: "surface-2", shrink: false }, tile);
   }
 
-  /** @param {CatalogEntry | PluginDetail} p @param {InstalledPlugin | undefined} mine */
-  function tags(p, mine) {
+  /** @param {CatalogEntry | PluginDetail} p @param {InstalledPlugin | undefined} mine @param {boolean} [grouped] listed under its scope already: no project tag */
+  function tags(p, mine, grouped = false) {
     /** @type {UiNode[]} */
     const out = [];
     if (p.official) out.push(ui.badge({ key: "tag-official", text: t("tagOfficial"), variant: "accent" }));
@@ -1177,7 +1214,7 @@ module.exports = plugin.defineWindow((ctx) => {
       else if (mine.status === "configured") out.push(ui.badge({ key: "tag-pending", text: t("tagPending"), variant: "neutral" }));
       else if (mine.outdated) out.push(ui.badge({ key: "tag-update", text: t("tagUpdate"), variant: "accent" }));
       else out.push(ui.badge({ key: "tag-installed", text: t("tagInstalled"), variant: "success" }));
-      if (mine.project) out.push(ui.badge({ key: "tag-project", text: t("tagProject"), variant: "subtle" }));
+      if (mine.project && !grouped) out.push(ui.badge({ key: "tag-project", text: t("tagProject"), variant: "subtle" }));
       if (!byName.has(p.name) && catalog) out.push(ui.badge({ key: "tag-unlisted", text: t("tagNotListed"), variant: "subtle" }));
     }
     if (p.installable === "no") out.push(ui.badge({ key: "tag-v1", text: t("v1Only"), variant: "warning" }));
@@ -1814,6 +1851,131 @@ module.exports = plugin.defineWindow((ctx) => {
       }),
   });
 
+  // --- The installed-plugins page: what this OpenCode loads, with updates and removal at hand. -----------
+
+  let checking = false;
+  /** When the installed page last asked npm (ms); it asks again when opened after a minute. */
+  let checkedAt = 0;
+  async function checkNow() {
+    if (checking) return;
+    checking = true;
+    changed.Fire();
+    try {
+      await checkUpdates();
+    } finally {
+      checking = false;
+      checkedAt = Date.now();
+      changed.Fire();
+    }
+  }
+
+  /** Opens a plugin's page in the Plugin Market. @param {string} name */
+  function openInMarket(name) {
+    stack = [];
+    push({ kind: "plugin", name });
+    Layout.OpenSettings(PAGE_ID);
+  }
+
+  /** Failed first, then those with an update, then by name. @param {InstalledPlugin} a @param {InstalledPlugin} b */
+  const installedOrder = (a, b) =>
+    Number(b.status === "failed") - Number(a.status === "failed") || Number(b.outdated) - Number(a.outdated) || a.name.localeCompare(b.name);
+
+  /** @param {InstalledPlugin} mine */
+  function installedRow(mine) {
+    const p = byName.get(mine.name);
+    const shown = p ?? stub(mine);
+    const working = busy === mine.name || busy === "*";
+    const latest = mine.outdated && p?.version && p.version !== mine.version ? p.version : null;
+    const version = mine.version ? (latest ? `${mine.version} → ${latest}` : mine.version) : latest;
+    const note =
+      mine.status === "failed" && mine.error
+        ? ui.text(mine.error, { size: 12, lineHeight: 17, color: "status-danger", wrap: true }, { key: "error", maxLines: 3 })
+        : p?.description
+          ? ui.text(p.description, WEAK, { key: "description", maxLines: 1 })
+          : null;
+    return ui.row(
+      ROW,
+      { key: `i:${mine.project ? "project" : "global"}:${mine.name}`, w: "full", role: p ? "button" : undefined, label: mine.name, onPress: p ? () => openInMarket(mine.name) : undefined, cursor: p ? "pointer" : "default" },
+      [
+        avatar(p?.avatar, p?.owner ?? mine.name, 36, "avatar"),
+        ui.col({ key: "main", grow: 1, shrink: true, gap: 3 }, [
+          ui.row(TAGS, { key: "head" }, [ui.text(mine.name, NAME, { key: "name" }), ...tags(shown, mine, true)]),
+          version ? ui.text(version, MONO, { key: "version" }) : null,
+          note,
+        ]),
+        ui.row({ key: "actions", gap: 6, align: "center", shrink: false }, [
+          mine.outdated
+            ? ui.button({ key: "update", text: t("update"), size: "small", variant: "contrast", loading: working && busy !== "*", disabled: !!busy, onPress: () => void update([mine]) })
+            : null,
+          ui.button({ key: "remove", text: t("remove"), size: "small", variant: "outline", loading: working && busy === mine.name && !mine.outdated, disabled: !!busy, onPress: () => void remove(mine) }),
+        ]),
+      ],
+    );
+  }
+
+  function installedView() {
+    const all = [...installed.values()].sort(installedOrder);
+    const outdated = all.filter((p) => p.outdated && p.status !== "failed");
+    const summary = [
+      all.length === 1 ? t("installedSummaryOne") : t("installedSummary", { n: all.length }),
+      outdated.length === 0 ? t("upToDate") : outdated.length === 1 ? t("updatesSummaryOne") : t("updatesSummary", { n: outdated.length }),
+    ].join(" · ");
+    /** @type {UiNode[]} */
+    const nodes = [
+      ui.row({ key: "bar", gap: 8, align: "center", w: "full" }, [
+        ui.text(all.length ? summary : "", WEAK, { key: "summary", grow: 1, shrink: true }),
+        ui.button({ key: "check", text: t("checkUpdates"), icon: "refresh", size: "small", variant: "outline", loading: checking, disabled: checking || !!busy, onPress: () => void checkNow() }),
+        outdated.length > 1
+          ? ui.button({ key: "update-all", text: t("updateAllCount", { n: outdated.length }), size: "small", variant: "contrast", loading: busy === "*", disabled: !!busy, onPress: () => void update(outdated) })
+          : null,
+      ]),
+    ];
+    if (!all.length) {
+      nodes.push(
+        ui.col({ key: "empty", gap: 12, py: 24, align: "center", w: "full" }, [
+          ui.text(t("noneInstalled"), WEAK, { key: "text" }),
+          ui.button({ key: "browse", text: t("browseMarket"), size: "small", variant: "outline", onPress: () => openList("all", "") }),
+        ]),
+      );
+      return ui.col({ key: "installed-page", gap: 14, w: "full" }, nodes);
+    }
+    const groups = /** @type {const} */ ([
+      ["global", t("groupGlobal"), all.filter((p) => !p.project)],
+      ["project", t("groupProject", { project: project ? baseName(project.directory) : "" }), all.filter((p) => p.project)],
+    ]);
+    for (const [id, title, list] of groups) {
+      if (!list.length) continue;
+      nodes.push(
+        ui.col({ key: `group-${id}`, gap: 4, w: "full" }, [
+          ui.text(title, HEADING, { key: "title", px: 12 }),
+          ui.col({ key: "rows", gap: 2, w: "full" }, list.map(installedRow)),
+        ]),
+      );
+    }
+    return ui.col({ key: "installed-page", gap: 16, w: "full" }, nodes);
+  }
+
+  ctx.AddSettingsPage({
+    id: INSTALLED_PAGE_ID,
+    icon: "cube",
+    title: t("installedPageTitle"),
+    description: t("installedPageDescription"),
+    render: (view) => {
+      start();
+      remember();
+      if (!checking && Date.now() - checkedAt > 60_000) {
+        checkedAt = Date.now();
+        void checkNow();
+      }
+      const pictures = drawnImages.map((id) => Images.State(id).status[0]).join("");
+      const version = [changed.Version(), locale(), pictures, project?.directory ?? ""].join(":");
+      return view.Memo("opendock-installed", version, () => {
+        drawnImages = [];
+        return installedView();
+      });
+    },
+  });
+
   /** Opens the page on the list, with this filter and these search words. @param {Filter} show @param {string} words */
   function openList(show, words) {
     remember();
@@ -1846,6 +2008,9 @@ module.exports = plugin.defineWindow((ctx) => {
     keywords: "opendock installed update remove plugins 已安装 更新 卸载 插件",
     group: "OpenDock",
     slash: { name: "market-installed", arguments: false },
-    run: () => openList("installed", ""),
+    run: () => {
+      remember();
+      Layout.OpenSettings(INSTALLED_PAGE_ID);
+    },
   });
 });

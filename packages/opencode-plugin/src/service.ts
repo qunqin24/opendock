@@ -131,6 +131,14 @@ export class Market {
     const configured = target ? ensureSpec(target) : ((await this.installed()).find((p) => p.name === packageName(spec))?.target ?? spec);
     const result = await this.run(['plugin', 'remove', configured], signal);
     if (result.code !== 0) throw new MarketError(result.output || `opencode plugin remove exited with ${result.code}`);
+    // OpenCode 2 only edits the "plugins" list of the global config and exits 0 when the entry is not
+    // there (listed under OpenCode 1's "plugin" key, or in another config file): nothing was removed.
+    if (/is not configured/i.test(result.output)) {
+      throw new MarketError(
+        `${configured} is not in the "plugins" list of OpenCode's global config, so it was not removed. ` +
+          'It may be listed under the older "plugin" key or in another config file: remove it there.',
+      );
+    }
     return { name: packageName(spec), scope, files: [], message: result.output || `Removed ${configured}.` };
   }
 }
