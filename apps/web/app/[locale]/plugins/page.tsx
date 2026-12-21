@@ -1,5 +1,7 @@
 import { LayoutGrid, List, Monitor, SlidersHorizontal, X } from 'lucide-react';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CatIcon, HealthMark } from '@/components/icons';
 import { PluginCard } from '@/components/plugin-card';
@@ -7,42 +9,33 @@ import { PluginListItem } from '@/components/plugin-list-item';
 import { SortSelect } from '@/components/sort-select';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { dataVersion, getCategories, getCategory, getPlugins, isDesktop, searchPluginsDetailed, type CompatFilter, type SortKey } from '@/lib/data';
+import { dataVersion, getCategories, getPlugins, isDesktop } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
 import { categoryDescription, categoryLabel } from '@/lib/localize';
 import { syncOverrides } from '@/lib/overrides';
+import { PAGE_SIZE, SORT_IDS, pluginListing, requireReliableBounds, type Search } from '@/lib/pagination';
 import { Pager } from '@/components/pager';
-import { pageMetadata } from '@/lib/seo';
+import { pageMetadata, pluginListSeo, validPage } from '@/lib/seo';
 
-const PAGE_SIZE = 30;
-const SORT_IDS: SortKey[] = ['score', 'downloads', 'trending', 'updated'];
 const VISIBLE_CATEGORIES = 10;
-
-type Search = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<Search> };
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
 
-/**
- * One indexable page per category (`/plugins?category=memory`, its own title
- * and description); every other filter, sort or page points back to it or
- * to /plugins. Search results are not indexed.
- */
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const sp = await searchParams;
+  const { sp, q, current: c, page } = await listing(searchParams);
+  const seo = pluginListSeo(sp, c?.id, page);
   const t = await getTranslations({ locale, namespace: 'list' });
   const meta = await getTranslations({ locale, namespace: 'meta' });
-  const c = one(sp.category) ? getCategory(one(sp.category)!) : undefined;
-  if (one(sp.q)) return pageMetadata({ locale, path: '/plugins', title: t('searchTitle'), noindex: true });
+  if (q) return pageMetadata({ locale, ...seo, title: t('searchTitle') });
   if (c) {
     return pageMetadata({
       locale,
-      path: `/plugins?category=${c.id}`,
+      ...seo,
       title: t('categoryMetaTitle', { category: categoryLabel(c, locale) }),
       description: categoryDescription(c, locale),
     });
   }
-  return pageMetadata({ locale, path: '/plugins', title: t('metaTitle'), description: meta('description') });
+  return pageMetadata({ locale, ...seo, title: t('metaTitle'), description: meta('description') });
 }
 
 // Recounted whenever the data changes (a refresh, an admin override).
@@ -61,30 +54,27 @@ function counts() {
   return compatCounts;
 }
 
-const COMPAT_FILTERS: CompatFilter[] = ['v2', 'v1', 'desktop'];
+// Metadata and rendering validate the same filtered results.
+const listing = cache(async (searchParams: Promise<Search>) => {
+  await syncOverrides();
+  const sp = await searchParams;
+  const list = pluginListing(sp);
+  const page = validPage(sp.page, list.pages);
+  if (page === null || (list.category && !list.current)) {
+    requireReliableBounds(sp.page);
+    notFound();
+  }
+  return { ...list, sp, page };
+});
 
 export default async function PluginsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await syncOverrides();
   const t = await getTranslations('list');
   const common = await getTranslations('common');
-  const sp = await searchParams;
-  const q = one(sp.q);
-  const category = one(sp.category);
-  // `opencode` is the legacy site's name for this parameter; old shared links keep working.
-  const compat = COMPAT_FILTERS.find((c) => c === (one(sp.compat) ?? one(sp.opencode)));
-  const maintained = one(sp.maintained) === '1' ? '1' : undefined;
-  const sort = SORT_IDS.find((s) => s === one(sp.sort));
-  const view = one(sp.view) === 'list' ? 'list' : undefined;
-  const page = Math.max(1, Number(one(sp.page)) || 1);
-
-  const result = searchPluginsDetailed({ q, category, compat, sort });
-  const items = maintained ? result.items.filter((p) => p.healthLevel === 'ok') : result.items;
-  const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const { q, category, current, compat, maintained, sort, view, result, items, pages, page } = await listing(searchParams);
   const slice = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const categories = getCategories().toSorted((a, b) => (a.id === 'other' ? 1 : b.id === 'other' ? -1 : b.count - a.count));
-  const current = category ? getCategory(category) : undefined;
   const n = counts();
   const num = (x: number) => formatNumber(x, locale);
 
@@ -260,7 +250,7 @@ export default async function PluginsPage({ params, searchParams }: Props) {
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{slice.map((p) => <PluginCard key={p.name} p={p} />)}</ul>
         )}
 
-        <Pager page={page} pages={pages} href={(n) => href({ page: String(n) })} />
+        <Pager page={page} pages={pages} href={(n) => href({ page: n === 1 ? undefined : String(n) })} />
       </div>
     </div>
   );

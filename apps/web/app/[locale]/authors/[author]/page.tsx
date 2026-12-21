@@ -10,28 +10,39 @@ import { getCategory } from '@/lib/data';
 import { formatCount, formatNumber } from '@/lib/format';
 import { categoryLabel } from '@/lib/localize';
 import { pluginDescription } from '@/lib/plugin-description';
-import { absoluteUrl, pageMetadata } from '@/lib/seo';
+import { absoluteUrl, pageMetadata, pagePath, validPage } from '@/lib/seo';
 import { JsonLd } from '@/components/json-ld';
 import { syncOverrides } from '@/lib/overrides';
+import { AUTHOR_PAGE_SIZE as PAGE_SIZE, requireReliableBounds } from '@/lib/pagination';
 import { Pager } from '@/components/pager';
 import { PluginAvatar } from '@/components/plugin-avatar';
 
 type Props = {
   params: Promise<{ locale: Locale; author: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
 };
 
-const PAGE_SIZE = 20;
+function authorPagination(key: string, count: number, raw: string | string[] | undefined) {
+  const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const page = validPage(raw, pages);
+  if (page === null) {
+    requireReliableBounds(raw);
+    notFound();
+  }
+  const pageHref = (n: number) => pagePath(`/authors/${key}`, n);
+  return { page, pages, pageHref };
+}
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale, author } = await params;
   await syncOverrides();
   const a = getAuthor(decodeURIComponent(author));
   if (!a) return {};
+  const { page, pageHref } = authorPagination(a.key, a.plugins.length, (await searchParams).page);
   const t = await getTranslations({ locale, namespace: 'author' });
   return pageMetadata({
     locale,
-    path: `/authors/${a.key}`,
+    path: pageHref(page),
     title: a.profile?.name ?? a.login,
     description: a.profile?.bio ?? t('metaDescription', { count: a.plugins.length, login: a.login }),
     type: 'profile',
@@ -45,17 +56,18 @@ export default async function AuthorPage({ params, searchParams }: Props) {
   await syncOverrides();
   const param = decodeURIComponent(author);
   const a = getAuthor(param);
-  if (!a) notFound();
+  if (!a) {
+    requireReliableBounds((await searchParams).page);
+    notFound();
+  }
+  const { page, pages, pageHref } = authorPagination(a.key, a.plugins.length, (await searchParams).page);
   // One URL per person: logins are case-insensitive.
-  if (param !== a.key) permanentRedirect({ href: `/authors/${a.key}`, locale });
+  if (param !== a.key) permanentRedirect({ href: pageHref(page), locale });
 
   const t = await getTranslations('author');
   const common = await getTranslations('common');
   const sorted = a.plugins.toSorted((x, y) => y.score - x.score);
-  const pages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
-  const page = Math.min(pages, Math.max(1, Number((await searchParams).page) || 1));
   const plugins = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const pageHref = (n: number) => (n === 1 ? `/authors/${a.key}` : `/authors/${a.key}?page=${n}`);
   const profile = a.profile;
   const blurb = profile?.bio ?? ([profile?.company, profile?.location].filter(Boolean).join(' · ') || null);
   const website = profile?.website ? (/^https?:\/\//i.test(profile.website) ? profile.website : `https://${profile.website}`) : null;

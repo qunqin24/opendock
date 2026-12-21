@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LANG_TAG, localePrefix, routing, type Locale } from '@/i18n/routing';
+import { LANG_TAG, localePrefix, routing, type Locale } from '../i18n/routing.ts';
 
 /** Path of a page in one language: English owns the bare path, the others add their prefix. */
 export const localizedPath = (locale: Locale, path: string) => `${localePrefix(locale)}${path === '/' ? '' : path}` || '/';
@@ -22,6 +22,30 @@ export function alternates(locale: Locale, path: string): Metadata['alternates']
 }
 
 export const SITE = 'https://www.opendock.net';
+
+/** Reject duplicate, non-decimal and out-of-range page parameters. */
+export function validPage(raw: string | string[] | undefined, pages: number): number | null {
+  if (raw === undefined) return 1;
+  if (typeof raw !== 'string' || !/^[1-9]\d*$/.test(raw)) return null;
+  const page = Number(raw);
+  return Number.isSafeInteger(page) && page <= pages ? page : null;
+}
+
+export function pagePath(base: string, page: number): string {
+  return page === 1 ? base : `${base}${base.includes('?') ? '&' : '?'}page=${page}`;
+}
+
+/** Only the default ordering of the full catalog and categories has indexable pagination. */
+export function pluginListSeo(sp: Record<string, string | string[] | undefined>, category: string | undefined, page: number) {
+  const base = category ? `/plugins?category=${encodeURIComponent(category)}` : '/plugins';
+  const search = Boolean(Array.isArray(sp.q) ? sp.q[0] : sp.q);
+  const sorted = sp.sort !== undefined;
+  const filtered = sp.compat !== undefined || sp.opencode !== undefined || sp.maintained !== undefined;
+  return {
+    path: search ? '/plugins' : sorted || filtered ? base : pagePath(base, page),
+    noindex: search || sorted,
+  };
+}
 
 /** Open Graph wants `en_US`-style tags. */
 const ogLocale = (l: Locale) => LANG_TAG[l].replace('-', '_');
