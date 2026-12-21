@@ -18,6 +18,8 @@ export const routing = defineRouting({
     prefixes: PREFIXES,
   },
   localeDetection: false,
+  // Page metadata owns hreflang. Middleware links omit category and page.
+  alternateLinks: false,
 });
 
 export type Locale = (typeof routing.locales)[number];

@@ -6,8 +6,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { dataVersion, getPlugins, snapshotGeneration, type Plugin } from './data';
-import { dataDir } from './paths';
+import { dataVersion, getPlugins, snapshotGeneration, type Plugin } from './data.ts';
+import { dataDir } from './paths.ts';
 
 const SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -88,7 +88,8 @@ function build(): Map<string, Author> {
 }
 
 function authors(): Map<string, Author> {
-  if (cache?.version !== dataVersion()) cache = { version: dataVersion(), authors: build() };
+  const version = dataVersion(); // Loads a newly published snapshot before the comparison.
+  if (cache?.version !== version) cache = { version, authors: build() };
   return cache.authors;
 }
 

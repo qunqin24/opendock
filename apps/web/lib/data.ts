@@ -9,9 +9,9 @@ import path from 'node:path';
 import { JEV_DEFAULTS, jevCategory, pluginVerdict, type JevThresholds, type PluginVerdict } from '@opendock/core/jev';
 import { findRepublishes } from '@opendock/core/republish';
 import type { Locale } from '@/i18n/routing';
-import { dataDir } from './paths';
-import { totalScore } from './score';
-import { parseQuery } from './search-terms';
+import { dataDir } from './paths.ts';
+import { totalScore } from './score.ts';
+import { parseQuery } from './search-terms.ts';
 
 export type HealthLevel = 'ok' | 'warn' | 'danger';
 export type Compat = 'v1' | 'v2' | 'both' | null;
@@ -100,7 +100,7 @@ interface Snapshot {
 }
 
 
-let cache: { snapshot: Snapshot } | null = null;
+type LoadedSnapshot = { snapshot: Snapshot; generation: number };
 let haystacks: Map<string, string> | null = null;
 
 /**
@@ -108,7 +108,10 @@ let haystacks: Map<string, string> | null = null;
  * on globalThis because the refresh may run in another copy of this module
  * (the scheduler starts from instrumentation, requests from route bundles).
  */
-const shared = globalThis as typeof globalThis & { __opendockSnapshotGen?: number };
+const shared = globalThis as typeof globalThis & {
+  __opendockSnapshotGen?: number;
+  __opendockSnapshot?: LoadedSnapshot;
+};
 export const snapshotGeneration = () => shared.__opendockSnapshotGen ?? 0;
 export function publishSnapshot() {
   shared.__opendockSnapshotGen = snapshotGeneration() + 1;
@@ -147,19 +150,58 @@ function creditRepublishes(plugins: Plugin[]) {
  */
 export const HOUSE_PLUGINS = new Map([['opencode-opendock', { title: 'OpenDock Plugin Market' }]]);
 
+/** Never mark a failed generation as loaded. A previous snapshot can serve
+ * existing pages during a failed swap, but cannot prove a page is absent. */
+export const snapshotCurrent = () => loadedGen === snapshotGeneration();
+let retryAfter = 0;
+let failedGen = -1;
+
+function readSnapshot(generation: number): LoadedSnapshot {
+  const snapshot: Snapshot = JSON.parse(fs.readFileSync(path.join(dataDir(), 'plugins.json'), 'utf8'));
+  if (
+    !Array.isArray(snapshot.plugins) || !snapshot.plugins.length || snapshot.total !== snapshot.plugins.length ||
+    !Array.isArray(snapshot.categories) || !snapshot.categories.length
+  ) throw new Error('Invalid or empty plugin snapshot');
+
+  // The crawler writes raw counts before database curation. Compare only
+  // within this file: a smaller but consistent new catalog is legitimate.
+  const counts = new Map<string, number>();
+  for (const p of snapshot.plugins) {
+    if (!p?.name || !p.slug || !p.category) throw new Error('Invalid plugin in snapshot');
+    counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+  }
+  for (const c of snapshot.categories) {
+    if (!c?.id || c.count !== (counts.get(c.id) ?? 0)) throw new Error('Invalid snapshot category count');
+    counts.delete(c.id);
+  }
+  if (counts.size) throw new Error('Unknown snapshot category');
+  creditRepublishes(snapshot.plugins);
+  snapshot.plugins.sort((a, b) => b.score - a.score);
+  return { snapshot, generation };
+}
+
 function load() {
-  if (cache && loadedGen === snapshotGeneration()) return cache;
-  if (cache) {
-    // A new snapshot was published: everything built from the old one goes.
+  const generation = snapshotGeneration();
+  // Proxy and renderer may have different bundles. Share the validated raw
+  // snapshot while keeping each bundle's derived views and versions local.
+  let cache = shared.__opendockSnapshot;
+  if (!cache || (cache.generation !== generation && (failedGen !== generation || Date.now() >= retryAfter))) {
+    try {
+      cache = shared.__opendockSnapshot = readSnapshot(generation);
+    } catch (error) {
+      if (!cache) throw error;
+      // Avoid rereading the broken file for every card in a single response.
+      failedGen = generation;
+      retryAfter = Date.now() + 1000;
+      console.error('[opendock] keeping previous snapshot:', error);
+    }
+  }
+  if (loadedGen !== cache.generation) {
+    loadedGen = cache.generation;
     version++;
     view = null;
     haystacks = null;
   }
-  loadedGen = snapshotGeneration();
-  const snapshot = JSON.parse(fs.readFileSync(path.join(dataDir(), 'plugins.json'), 'utf8')) as Snapshot;
-  creditRepublishes(snapshot.plugins);
-  snapshot.plugins.sort((a, b) => b.score - a.score);
-  cache = { snapshot };
   return cache;
 }
 
@@ -242,11 +284,15 @@ export function setOverrides(next: Map<string, Override>) {
 }
 
 /** Changes whenever overrides change; caches built from plugin data key on it. */
-export const dataVersion = () => version;
+export function dataVersion() {
+  // Resolve a pending publication before dependent caches compare versions.
+  load();
+  return version;
+}
 
 function build() {
-  if (view && loadedGen === snapshotGeneration()) return view;
   const { snapshot } = load();
+  if (view) return view;
   const listed = new Set(snapshot.plugins.map((p) => p.name));
   const base = [...snapshot.plugins, ...extras.filter((e) => !listed.has(e.name))];
   const all = base.map((p): Plugin => {
