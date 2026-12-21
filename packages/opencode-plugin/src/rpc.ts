@@ -41,6 +41,16 @@ export const Market = Rpc.define({
       output: anyObject,
       errors: { unavailable: failed },
     },
+    /** Pictures for the Desktop page (avatars, README images) as data URLs: Desktop does not fetch them itself. */
+    images: {
+      input: {
+        type: 'object',
+        properties: { urls: { type: 'array', items: { type: 'string' }, maxItems: 40 } },
+        required: ['urls'],
+        additionalProperties: false,
+      },
+      output: anyObject,
+    },
     /** Package plugins OpenCode has loaded, and those this project's config lists. */
     installed: {
       input: empty,

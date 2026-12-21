@@ -52,6 +52,7 @@ const CARDS_ICON = "cards";
 
 const EN = {
   pageDescription: "Browse every OpenCode plugin on OpenDock, install it, update it or remove it",
+  pageTitle: "Plugin Market",
   commandTitle: "Browse OpenDock plugins",
   commandDescription: "Search the OpenDock plugin market",
   commandInstalled: "Installed plugins (OpenDock)",
@@ -170,6 +171,7 @@ const EN = {
 /** @type {typeof EN} */
 const ZH = {
   pageDescription: "浏览 OpenDock 上的所有 OpenCode 插件，安装、更新或卸载",
+  pageTitle: "插件市场",
   commandTitle: "浏览 OpenDock 插件",
   commandDescription: "搜索 OpenDock 插件市场",
   commandInstalled: "已安装的插件（OpenDock）",
@@ -289,6 +291,7 @@ const ZH = {
 const ZH_TW = {
   ...ZH,
   pageDescription: "瀏覽 OpenDock 上的所有 OpenCode 外掛，安裝、更新或移除",
+  pageTitle: "外掛市集",
   commandTitle: "瀏覽 OpenDock 外掛",
   commandDescription: "搜尋 OpenDock 外掛市集",
   commandInstalled: "已安裝的外掛（OpenDock）",
@@ -1081,18 +1084,67 @@ module.exports = plugin.defineWindow((ctx) => {
 
   // --- Drawing: shared parts. ---------------------------------------------------------------------------
 
-  // Avatars load through the Images service. A drawing is memoized, so the images it drew are listed and
-  // their states read in the render: one landing (or failing) redraws the page and its row.
+  // Pictures (avatars, README images). OpenCode Desktop does not fetch a remote image for a package
+  // plugin, so the server part does (the `images` RPC) and hands back data URLs, which the Images service
+  // loads. A drawing is memoized, so the images it drew are listed and their states read in the render:
+  // one landing (or failing) redraws the page and its row.
   /** @type {ImageId[]} */
   let drawnImages = [];
+  /** URL → data URL; null when it cannot be had; the URL itself when the server cannot fetch (loaded directly). @type {Map<string, string | null>} */
+  const pictures = new Map();
+  /** URLs to ask the server for. @type {Set<string>} */
+  const wantedPictures = new Set();
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let picturesTimer;
+  let askingPictures = false;
+  const PICTURES_PER_CALL = 40;
+
+  async function askPictures() {
+    picturesTimer = undefined;
+    if (askingPictures || !wantedPictures.size) return;
+    askingPictures = true;
+    const urls = [...wantedPictures].slice(0, PICTURES_PER_CALL);
+    try {
+      const out = /** @type {{ images?: Record<string, string>; failed?: string[] }} */ (await rpc("images", { urls }));
+      if (!out.images || typeof out.images !== "object") throw new Error("no images");
+      for (const url of urls) {
+        const data = out.images[url];
+        if (typeof data === "string") pictures.set(url, data);
+        else if (out.failed?.includes(url)) pictures.set(url, null);
+        else continue; // over the answer's budget: asked again
+        wantedPictures.delete(url);
+      }
+    } catch {
+      // An older server part, or none: let the host try them itself.
+      for (const url of urls) {
+        pictures.set(url, url);
+        wantedPictures.delete(url);
+      }
+    } finally {
+      askingPictures = false;
+    }
+    changed.Fire();
+    if (wantedPictures.size) picturesTimer = setTimeout(askPictures, 0);
+  }
+
   // Asked again on every drawing: the same source is the same image, and an image nothing draws any more
-  // may be let go by the host.
-  /** @param {string} src */
-  const imageOf = (src) => Images.Load(src);
+  // may be let go by the host. Undefined while the picture is on its way or cannot be had.
+  /** @param {string} src @returns {ImageId | undefined} */
+  const imageOf = (src) => {
+    if (!/^https:/i.test(src)) return Images.Load(src);
+    const data = pictures.get(src);
+    if (data) return Images.Load(data);
+    if (data === undefined && !wantedPictures.has(src)) {
+      wantedPictures.add(src);
+      if (!picturesTimer && !askingPictures) picturesTimer = setTimeout(askPictures, 0);
+    }
+    return undefined;
+  };
   /** "l" loaded, "f" failed, "-" loading or none. @param {string | null | undefined} src @param {number} size */
   const imageStatus = (src, size) => {
     if (!src) return "-";
     const image = imageOf(sized(src, size * 2));
+    if (image === undefined) return pictures.get(sized(src, size * 2)) === null ? "f" : "-";
     drawnImages.push(image);
     const status = Images.State(image).status;
     return status === "loaded" ? "l" : status === "failed" ? "f" : "-";
@@ -1109,6 +1161,7 @@ module.exports = plugin.defineWindow((ctx) => {
     );
     if (!src) return tile;
     const image = imageOf(sized(src, size * 2));
+    if (image === undefined) return tile;
     drawnImages.push(image);
     if (Images.State(image).status !== "loaded") return tile;
     return ui.image({ key, image, w: size, h: size, radius: Math.round(size / 4), fit: "cover", placeholder: "surface-2", shrink: false }, tile);
@@ -1509,6 +1562,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const nodes = [];
     images.forEach((img, i) => {
       const image = imageOf(img.src);
+      if (image === undefined) return;
       drawnImages.push(image);
       const state = Images.State(image);
       if (state.status !== "loaded") return;
@@ -1736,7 +1790,7 @@ module.exports = plugin.defineWindow((ctx) => {
   ctx.AddSettingsPage({
     id: PAGE_ID,
     icon: "extensions",
-    title: "OpenDock",
+    title: t("pageTitle"),
     description: t("pageDescription"),
     render: (view) => {
       start();

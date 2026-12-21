@@ -70,6 +70,11 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
       IsLive: () => true,
       RpcAsync: async (id: string, method: string, input: unknown) => {
         calls.push(`${id}.${method}`);
+        // Pictures come back as data URLs from the server part; here each is its URL behind "data:".
+        if (method === 'images') {
+          const urls = (input as { urls: string[] }).urls;
+          return { ok: true, status: 200, text: '', json: { output: { images: Object.fromEntries(urls.map((u) => [u, `data:${u}`])), failed: [] } } };
+        }
         return { ok: true, status: 200, text: '', json: { output: rpc(method, input) } };
       },
       RequestAsync: async () => ({ ok: true, status: 200, text: '', json: {} }),
@@ -195,8 +200,10 @@ test('gui list: sorts, filters by OpenCode version and category, switches to car
   propsOf(render(), 'segmented', 'layout').onChange({ value: 'grid' });
   assert.equal(propsOf(render(), 'box', 'results-grid')?.cols, 2, 'cards in two columns');
   assert.deepEqual({ ...(stored.get('prefs') as object) }, { sort: 'updated', layout: 'grid' });
+  assert.equal(nodesOf(render(), 'image').length, 0, 'a letter tile while the avatar is on its way');
+  await tick();
   const avatar = nodesOf(render(), 'image').map((n) => n.args[0] as { image: string })[0];
-  assert.equal(avatar?.image, 'https://avatars.githubusercontent.com/u/1?v=4&s=72', 'GitHub avatars are asked at twice the size');
+  assert.equal(avatar?.image, 'data:https://avatars.githubusercontent.com/u/1?v=4&s=72', 'GitHub avatars come through the server, at twice the size');
 });
 
 const readmeHtml = `<h1>Git Thing</h1>
@@ -230,13 +237,15 @@ test('gui plugin page: README as Markdown, facts, versions and links; the owner 
   await tick();
   propsOf(render(), 'row', 'p:opencode-git-thing').onPress();
   await tick();
+  render();
+  await tick();
   const page = render();
   const md = nodesOf(page, 'markdown').map((n) => (n.args[0] as { source: string }).source).join('\n\n');
   assert.match(md, /^# Git Thing/);
   assert.match(md, /Writes \*\*commit\*\* messages with `git`\. See \[the docs\]\(https:\/\/example\.com\/docs\) or usage\./);
   assert.doesNotMatch(md, /shields/, 'a paragraph of images is not Markdown');
   assert.ok(
-    nodesOf(page, 'image').some((n) => (n.args[0] as { image?: string }).image === 'https://img.shields.io/badge/a-b.svg'),
+    nodesOf(page, 'image').some((n) => (n.args[0] as { image?: string }).image === 'data:https://img.shields.io/badge/a-b.svg'),
     'it is drawn as an image',
   );
   assert.match(md, /- one\n- two \*items\*/);
