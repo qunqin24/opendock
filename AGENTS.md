@@ -127,7 +127,8 @@ snapshot and admin/API routes return 503.
   `.opencode/opencode.jsonc`; the TUI part (`src/tui.ts`) adds `/market` and
   `/market-installed` and updates through OpenCode's own plugin API; the
   Desktop part (`gui/`, Psychoscript: `plugin.toml` + plain `init.js`, OpenCode
-  2.6+) adds Settings › OpenDock over the same RPC. Test it
+  2.6+) adds Settings › Plugin Market over the same RPC (avatars and README
+  images come through its `images` method: Desktop does not fetch them). Test it
   against a real OpenCode only with throwaway `XDG_CONFIG_HOME`,
   `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME` directories and
   `opencode serve --port <free port>` or `opencode --standalone`: the

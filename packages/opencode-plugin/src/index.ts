@@ -3,7 +3,8 @@
  *
  * - the `opendock` RPC (rpc.ts) that the TUI and the Desktop page (gui/) call
  *   to browse and to install and remove plugins on this machine (updates go
- *   through OpenCode's own plugin API, from those clients);
+ *   through OpenCode's own plugin API, from those clients), and that fetches
+ *   the Desktop page's pictures (images.ts);
  * - agent tools `opendock_search`, `opendock_plugin`, `opendock_install` and
  *   `opendock_remove`, so you can ask for "a plugin that commits for me".
  *   Installing and removing ask for permission first.
@@ -15,6 +16,7 @@ import { Plugin } from '@opencode/plugin';
 import { Market, MarketError, type LoadedPlugin, type Scope } from './service.ts';
 import { compact, detectLocale, OpenDock, OpenDockError, type CatalogEntry, type Locale } from './opendock.ts';
 import { Market as MarketRpc } from './rpc.ts';
+import { ImageFetcher } from './images.ts';
 
 const scopeOf = (v: unknown): Scope => (v === 'project' ? 'project' : 'global');
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -48,6 +50,7 @@ export default Plugin.define({
       },
     });
 
+    const pictures = new ImageFetcher();
     const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
     await ctx.rpc.register(MarketRpc, {
@@ -74,6 +77,10 @@ export default Plugin.define({
         } catch (err) {
           return call.error('unavailable', message(err), { message: message(err) });
         }
+      },
+      images: async (input, call) => {
+        const { urls } = input as { urls: string[] };
+        return (await pictures.fetch(Array.isArray(urls) ? urls : [], call.signal)) as never;
       },
       installed: async () => ({ plugins: (await market.installed()) as never[] }),
       install: async (input, call) => {
