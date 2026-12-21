@@ -125,7 +125,9 @@ snapshot and admin/API routes return 503.
   (`src/rpc.ts`) and the agent tools, installs global plugins with
   `opencode plugin add|remove` and project ones by editing
   `.opencode/opencode.jsonc`; the TUI part (`src/tui.ts`) adds `/market` and
-  `/market-installed` and updates through OpenCode's own plugin API. Test it
+  `/market-installed` and updates through OpenCode's own plugin API; the
+  Desktop part (`gui/`, Psychoscript: `plugin.toml` + plain `init.js`, OpenCode
+  2.6+) adds Settings › OpenDock over the same RPC. Test it
   against a real OpenCode only with throwaway `XDG_CONFIG_HOME`,
   `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME` directories and
   `opencode serve --port <free port>` or `opencode --standalone`: the

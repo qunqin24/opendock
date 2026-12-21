@@ -2,7 +2,8 @@
 
 The [OpenDock](https://www.opendock.net) plugin market inside OpenCode: browse
 every OpenCode plugin on OpenDock, install it, update it and remove it without
-leaving OpenCode or editing a config file. Or ask the agent to find one.
+leaving OpenCode or editing a config file, in the terminal or in OpenCode
+Desktop's Settings. Or ask the agent to find one.
 
 Needs OpenCode 2 (tested with 2.6).
 
@@ -12,7 +13,9 @@ Needs OpenCode 2 (tested with 2.6).
 opencode plugin add opencode-opendock
 ```
 
-Then restart OpenCode.
+Then restart OpenCode. OpenCode Desktop asks once whether to enable the
+OpenDock page and lets it "send actions and mutations to OpenCode servers"
+(`server-write`): that is how the page installs, updates and removes plugins.
 
 ## Use
 
@@ -20,9 +23,10 @@ Then restart OpenCode.
 |---|---|
 | `/market` | Browse and search every plugin. Words after the command start a search (`/market git commit`). Enter opens a plugin: install it for all projects or only this one, update it, remove it. `ctrl+o` shows what is installed, `ctrl+r` reloads the catalog. |
 | `/market-installed` | What is installed, which plugins have an update (`ctrl+u` updates all), and removing the ones you no longer use. |
+| OpenCode Desktop: Settings › OpenDock | Search, filter by category or "Installed", open a plugin (description, stars, downloads, health, OpenCode 2 support), install it for all projects or only the project of the last session or draft you had open, update it, remove it. "Browse OpenDock plugins" in the command palette and `/market [words]` in the composer open it. |
 | Ask the agent | "Find me a plugin that writes commit messages." The agent has `opendock_search`, `opendock_plugin`, `opendock_install` and `opendock_remove`; installing and removing ask for your permission first. |
 
-Both commands are also in the command palette (`ctrl+p`), under OpenDock.
+Both terminal commands are also in the command palette (`ctrl+p`), under OpenDock.
 
 - **All projects** runs `opencode plugin add`, which writes the global
   `opencode.json` (or `cli.json` for a plugin that only has a TUI part).
@@ -64,17 +68,21 @@ The catalog comes from OpenDock's public, read-only API (no key):
 | `GET /api/v1/author?login=&locale=` | One author: GitHub profile, totals and every plugin they publish |
 | `GET /api/v1/categories?locale=` | Categories and how many plugins each has |
 
-The package has three parts: `src/index.ts` (server: RPC and agent tools),
-`src/tui.ts` (the `/market` dialogs) and `src/rpc.ts` (the contract between
-them). OpenCode provides `@opencode/plugin` at run time; the dependency is
-there for its types.
+The package has four parts: `src/index.ts` (server: RPC and agent tools),
+`src/tui.ts` (the `/market` dialogs), `gui/` (the Desktop Settings page) and
+`src/rpc.ts` (the contract between the server part and the other two).
+OpenCode provides `@opencode/plugin` at run time; the dependency is there for
+its types.
 Tests: `node --test packages/opencode-plugin/test/*.test.ts` from the
 repository root.
 
-OpenCode Desktop 2.6 runs GUI plugins on Psychoscript (`plugin.toml`) and no
-longer loads the Electron bundle that 0.1.x shipped, so this version has no
-Desktop Settings page. `/market` in the terminal and the agent tools (also in
-Desktop sessions) work as before.
+The Desktop page is a Psychoscript GUI plugin (`./gui-experimental` →
+`gui/plugin.toml`, plain JavaScript in `gui/init.js`, no build), which OpenCode
+Desktop runs since 2.6; Psychoscript is still experimental, so the page is
+deliberately slim: one list and one detail view, no README, author pages,
+card layout or remembered sort. It calls the server part's `opendock` RPC and
+OpenCode's own plugin check and update. Type-check it with
+`tsc --noEmit -p gui` (part of `pnpm check`).
 
 ## License
 

@@ -1,9 +1,9 @@
 /**
  * OpenDock market, server part. Runs in the OpenCode server:
  *
- * - the `opendock` RPC (rpc.ts) that the TUI calls to browse and to install,
- *   and remove plugins on this machine (updates go through OpenCode's own
- *   plugin API, from the TUI);
+ * - the `opendock` RPC (rpc.ts) that the TUI and the Desktop page (gui/) call
+ *   to browse and to install and remove plugins on this machine (updates go
+ *   through OpenCode's own plugin API, from those clients);
  * - agent tools `opendock_search`, `opendock_plugin`, `opendock_install` and
  *   `opendock_remove`, so you can ask for "a plugin that commits for me".
  *   Installing and removing ask for permission first.
