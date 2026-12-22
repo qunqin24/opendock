@@ -19,6 +19,12 @@ type Context = Parameters<Parameters<typeof Plugin.define>[0]['setup']>[0];
 /** How many rows a search shows; the catalog has thousands. */
 const MAX_ROWS = 200;
 
+/**
+ * OpenCode answers an update before it has reloaded the plugin, and lists the old version for a few
+ * seconds more: how often to look again, and how many times before giving up (ten seconds).
+ */
+const RELOAD_WAIT = { everyMs: 500, tries: 20 };
+
 /** The message from an RPC error (declared errors carry it in `data.message`) or any other error. */
 function errorText(err: unknown): string {
   const e = err as { data?: { message?: string }; message?: string } | null;
@@ -35,6 +41,8 @@ export default Plugin.define({
     // The server part is loaded per project: every call names the TUI's current one.
     const at = () => ({ location: context.location });
     let catalog: Catalog | null = null;
+    // The tests shorten the wait.
+    const reloadWait = { ...RELOAD_WAIT, ...(context.options.reloadWait as Partial<typeof RELOAD_WAIT> | undefined) };
 
     const toast = (message: string, variant: 'info' | 'success' | 'error' = 'info') =>
       context.ui.toast.show({ title: 'OpenDock', message, variant, duration: variant === 'error' ? 6000 : 3000 });
@@ -154,7 +162,7 @@ export default Plugin.define({
           await install(p, choice === 'install-global' ? 'global' : 'project');
           return detail(name, back);
         case 'update':
-          await update(mine ? [mine.target] : []);
+          if (mine) await update([mine]);
           return detail(name, back);
         case 'remove':
           if (mine && (await remove(mine))) return back();
@@ -199,26 +207,73 @@ export default Plugin.define({
       }
     }
 
-    async function update(targets: string[]) {
-      toast(t('updating'));
+    /**
+     * Waits until the installed list has another version of each of these, looking again when OpenCode
+     * says it reloaded plugins and every so often besides. False when the old one is still listed.
+     */
+    async function reloaded(before: InstalledPlugin[]): Promise<boolean> {
+      let heard = false;
+      let wake = () => {};
+      const off = context.data.on('plugin.updated', () => {
+        heard = true;
+        wake();
+      });
       try {
-        // OpenCode's own plugin API on the server this TUI is attached to; it takes configured targets, none for all outdated.
-        await context.client.plugin.update({ location: context.location, targets });
-        toast(t('updated'), 'success');
-      } catch (err) {
-        await context.ui.dialog.alert({ title: t('failed'), message: errorText(err) });
+        for (let i = 0; i < reloadWait.tries; i++) {
+          heard = false;
+          const now = await loadInstalled();
+          // While it reloads, a plugin can be missing or have no version yet.
+          if (before.every((p) => (now.get(p.name)?.version ?? p.version) !== p.version)) return true;
+          // An event during the look above: what it read may be from before the reload.
+          if (heard) continue;
+          await new Promise<void>((resolve) => {
+            const timer = setTimeout(resolve, reloadWait.everyMs);
+            wake = () => {
+              clearTimeout(timer);
+              resolve();
+            };
+          });
+        }
+        return false;
+      } finally {
+        off();
       }
     }
 
-    async function showInstalled(): Promise<void> {
-      toast(t('checking'));
-      const installed = [...(await loadInstalled(true)).values()];
+    async function update(outdated: InstalledPlugin[]) {
+      // Every target by name: OpenCode 2.6 answers an empty list at once and updates nothing.
+      const targets = outdated.map((p) => p.target);
+      if (!targets.length) {
+        toast(t('upToDate'));
+        return;
+      }
+      toast(t('updating'));
+      try {
+        // OpenCode's own plugin API on the server this TUI is attached to; it takes configured targets.
+        await context.client.plugin.update({ location: context.location, targets });
+      } catch (err) {
+        await context.ui.dialog.alert({ title: t('failed'), message: errorText(err) });
+        return;
+      }
+      if (await reloaded(outdated)) toast(t('updated'), 'success');
+      else toast(t('notReloaded'));
+    }
+
+    async function showInstalled(check = true): Promise<void> {
+      if (check) toast(t('checking'));
+      const installed = [...(await loadInstalled(check)).values()];
       if (!installed.length) {
         await context.ui.dialog.alert({ title: t('installedListTitle'), message: t('noInstalled') });
         return;
       }
       const data = await loadCatalog();
       const listed = new Set(data?.plugins.map((p) => p.name) ?? []);
+      // An action leaves the dialog open: redraw only if the user has not left it meanwhile.
+      let open = true;
+      const updateAll = async () => {
+        await update(installed.filter((p) => p.outdated));
+        if (open) await showInstalled(false);
+      };
       const chosen = await context.ui.dialog.select<string>({
         title: t('installedListTitle'),
         options: installed.map((p) => ({
@@ -233,8 +288,9 @@ export default Plugin.define({
             .filter(Boolean)
             .join(' · '),
         })),
-        actions: [{ bind: 'ctrl+u', title: t('updateAll'), selection: 'none', onTrigger: () => void update([]) }],
+        actions: [{ bind: 'ctrl+u', title: t('updateAll'), selection: 'none', onTrigger: () => void updateAll() }],
       });
+      open = false;
       if (!chosen) return;
       if (listed.has(chosen)) return detail(chosen, showInstalled);
       const mine = installed.find((p) => p.name === chosen);
