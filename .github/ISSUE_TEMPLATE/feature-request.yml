@@ -1,0 +1,29 @@
+name: Feature request / 功能建议
+description: An idea for the website, the OpenCode plugin or the API / 对网站、OpenCode 插件或 API 的建议
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it for? / 针对哪一部分
+      options:
+        - Website / 网站
+        - OpenCode plugin (opencode-opendock) / OpenCode 插件
+        - Public API / 公开 API
+        - Other / 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do? / 你想做什么
+      description: The problem or situation behind the idea. / 这个建议要解决的问题或使用场景。
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see? / 希望怎样实现

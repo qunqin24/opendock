@@ -1,13 +1,19 @@
-name: 数据纠错
-description: 分类错误、星标/下载量异常、标题或描述需要人工修正
-title: "[纠错] "
-labels: [data]
+name: Data correction / 数据纠错
+description: Wrong category, stars, downloads, title or description / 分类、星标、下载量、标题或描述有误
+title: "[Data] "
 body:
+  - type: markdown
+    attributes:
+      value: |
+        The forms on the site are quicker and need no account: [wrong data](https://www.opendock.net/submit?type=report), [another category](https://www.opendock.net/submit?type=category).
+
+        网站上的表单更快，也不需要账号：[数据错误](https://www.opendock.net/submit?type=report)、[修改分类](https://www.opendock.net/submit?type=category)。
+
   - type: input
     id: package
     attributes:
-      label: 包名
-      description: npm 上的完整包名
+      label: Package / 包名
+      description: The full npm name. / npm 上的完整包名。
       placeholder: opencode-your-plugin
     validations:
       required: true
@@ -15,27 +21,29 @@ body:
   - type: dropdown
     id: kind
     attributes:
-      label: 问题类型
+      label: What is wrong? / 问题类型
       options:
-        - 分类错误
-        - 星标 / 下载量异常（如 monorepo 虚高）
-        - 标题或描述修正
-        - 申请首页精选
-        - 其他
+        - Category / 分类错误
+        - Stars or downloads / 星标或下载量异常
+        - Title or description / 标题或描述
+        - OpenCode version support / 支持的 OpenCode 版本
+        - Install instructions / 安装方式
+        - Suggest as featured / 申请首页精选
+        - Other / 其他
     validations:
       required: true
 
   - type: textarea
     id: expected
     attributes:
-      label: 期望的修改
-      description: 写清楚应该改成什么。分类修改请注明期望的分类名；精选申请请简述理由
-      placeholder: 例如：分类应从 tools 改为 memory
+      label: What should it say? / 期望的修改
+      description: For a category, name the one you expect; for featured, say why. / 分类请写明期望的分类名；精选请简述理由。
+      placeholder: The category should be Memory, not Tools / 分类应从「工具」改为「记忆」
     validations:
       required: true
 
   - type: textarea
     id: context
     attributes:
-      label: 补充说明
-      description: 可选。相关链接、截图等
+      label: Anything else / 补充说明
+      description: Links or screenshots. / 相关链接、截图等。
