@@ -324,3 +324,27 @@ test('gui installed page: both scopes, versions, check for updates, update all a
   await tick();
   assert.equal(removed.length, 1, 'remove asks the server part after the confirmation');
 });
+
+test('gui installed page: a plugin opens in place, and back returns to the installed list, not the market', async () => {
+  const mine = [{ name: 'opencode-git-thing', target: 'opencode-git-thing', version: '1.0.0', outdated: false, status: 'active', error: null, project: false }];
+  const detail = { ...catalog.plugins[0], category: { id: 'git', name: 'Git' }, url: 'https://www.opendock.net/x', healthLabel: '健康', healthReasons: [], install: null, recentVersions: [], readme: null };
+  const { added, render, renderInstalled } = await loadPage((method) => (method === 'catalog' ? catalog : method === 'plugin' ? detail : { plugins: mine }));
+  render();
+  await tick();
+  renderInstalled();
+  await tick();
+  propsOf(renderInstalled(), 'row', 'i:global:opencode-git-thing').onPress();
+  await tick();
+  assert.equal(added.opened, undefined, 'stays on the installed page');
+  const back = propsOf(renderInstalled(), 'button', 'back');
+  assert.equal(back?.text, '已安装插件', 'back says where it goes');
+  assert.equal(propsOf(render(), 'button', 'back'), undefined, 'the market keeps its own list');
+
+  renderInstalled(); // the page on screen
+  back.onPress();
+  assert.ok(propsOf(renderInstalled(), 'row', 'i:global:opencode-git-thing'), 'the installed list again');
+
+  propsOf(render(), 'row', 'p:opencode-git-thing').onPress();
+  await tick();
+  assert.equal(propsOf(render(), 'button', 'back')?.text, '全部插件', 'from the market, back is the market');
+});
