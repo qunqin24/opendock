@@ -1,0 +1,37 @@
+# How opencode-opendock works
+
+The catalog comes from OpenDock's public, read-only API (no key):
+
+| Endpoint | |
+|---|---|
+| `GET /api/v1/catalog?locale=` | Every plugin, compact, in ranking order. The plugin keeps it with its ETag and revalidates it every ten minutes. |
+| `GET /api/v1/plugin?name=&locale=&readme=` | One plugin in full, with how to install it; `readme=1` adds the README rendered as HTML |
+| `GET /api/v1/search?q=&category=&compat=&sort=&limit=&locale=` | Ranked search, as on the site |
+| `GET /api/v1/author?login=&locale=` | One author: GitHub profile, totals and every plugin they publish |
+| `GET /api/v1/categories?locale=` | Categories and how many plugins each has |
+
+The package has four parts: `src/index.ts` (server: RPC and agent tools),
+`src/tui.ts` (the `/market` dialogs), `gui/` (the Desktop Settings page) and
+`src/rpc.ts` (the contract between the server part and the other two).
+OpenCode provides `@opencode/plugin` at run time; the dependency is there for
+its types.
+Tests: `node --test packages/opencode-plugin/test/*.test.ts` from the
+repository root.
+
+The Desktop page is a Psychoscript GUI plugin (`./gui-experimental` →
+`gui/plugin.toml`, plain JavaScript in `gui/init.js`, no build), which OpenCode
+Desktop runs since 2.6 (Psychoscript is still experimental). It calls the
+server part's `opendock` RPC and OpenCode's own plugin check and update, and
+draws a plugin's README from the HTML the site already sanitizes, converted to
+Markdown (paragraphs of images, such as badges, are drawn as images).
+OpenCode Desktop does not fetch a remote image for a package plugin, so
+avatars and README images come from the server part's `images` RPC as data
+URLs (`src/images.ts`: public https images only, at most 4 MB each). Its own
+icons are in `gui/icons/`. Type-check it with
+`tsc --noEmit -p gui` (part of `pnpm check`).
+
+## Screenshots
+
+The pictures in this folder (`market`, `plugin`, `installed`, `terminal`, each in `.en` and `.zh`) are used by
+the two READMEs. They link to them by absolute URL, because npm and OpenCode Desktop show the README too.
+Take new ones when a page changes noticeably, from an OpenCode with throwaway XDG directories.

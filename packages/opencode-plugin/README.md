@@ -1,50 +1,96 @@
-# opencode-opendock
+# OpenDock for OpenCode
 
-The [OpenDock](https://www.opendock.net) plugin market inside OpenCode: browse
-every OpenCode plugin on OpenDock, install it, update it and remove it without
-leaving OpenCode or editing a config file, in the terminal or in OpenCode
-Desktop's Settings. Or ask the agent to find one.
+English · [简体中文](https://github.com/qunqin24/opendock/blob/HEAD/packages/opencode-plugin/README.zh-CN.md)
 
-Needs OpenCode 2 (tested with 2.6).
+A plugin market inside OpenCode. Browse every plugin listed on
+[OpenDock](https://www.opendock.net), install one with a click, and update or
+remove it later, without leaving OpenCode or editing a config file. It works in
+OpenCode Desktop, in the terminal, and by asking the agent.
+
+![The Plugin Market page in OpenCode Desktop's settings, with search, filters and an Install button on every plugin](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/market.en.png)
 
 ## Install
+
+Needs OpenCode 2 (tested with 2.6). Run this in a terminal, not inside OpenCode:
 
 ```sh
 opencode plugin add opencode-opendock
 ```
 
-Then restart OpenCode. OpenCode Desktop asks once whether to enable the
-OpenDock page and lets it "send actions and mutations to OpenCode servers"
-(`server-write`): that is how the page installs, updates and removes plugins.
+Then restart OpenCode. OpenCode Desktop asks once whether to enable OpenDock:
+choose **Enable**. The permission it lists, "Send actions and mutations to
+OpenCode servers", is how the page installs, updates and removes plugins.
 
-## Use
+## In OpenCode Desktop
 
-| In OpenCode | What it does |
+Open **Settings**. Two new pages are in the sidebar.
+
+### Plugin Market
+
+Find a plugin and install it.
+
+- **Search** by name or by what a plugin does, and filter by category, OpenCode
+  version, or what you have installed.
+- **Sort** by ranking, downloads, stars, last update or name, as a list or as cards.
+- **Open a plugin** to read its README, see its stars, downloads, health and
+  recent versions, and go to its author's other plugins.
+- **Install** it for all projects, or only for the project you have open.
+
+![A plugin's page: README, facts, recent versions and the install button](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/plugin.en.png)
+
+### Installed plugins
+
+See every npm plugin this OpenCode loads and its version. Check for updates,
+update one or all of them, or remove what you no longer use. A plugin that failed
+to load shows its error here.
+
+![The Installed plugins page, with versions, a Check for updates button and a Remove button on each plugin](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/installed.en.png)
+
+You can also type `/market` or `/market-installed` in the composer to open these pages.
+
+## In the terminal
+
+| Type | What you get |
 |---|---|
-| `/market` | Browse and search every plugin. Words after the command start a search (`/market git commit`). Enter opens a plugin: install it for all projects or only this one, update it, remove it. `ctrl+o` shows what is installed, `ctrl+r` reloads the catalog. |
-| `/market-installed` | What is installed, which plugins have an update (`ctrl+u` updates all), and removing the ones you no longer use. |
-| OpenCode Desktop: Settings › Plugin Market (插件市场) | Search; filter by installed or outdated plugins, category and OpenCode version; sort by rank, downloads, stars, last update or name; a list or cards (both remembered). Open a plugin for its README, facts, recent versions and links, or its author's page. Install it for all projects or only the project of the last session or draft you had open, update one or all, remove it. "Browse OpenDock plugins" in the command palette and `/market [words]` in the composer open it. |
-| OpenCode Desktop: Settings › Installed plugins (已安装插件) | Every npm plugin this OpenCode loads, for all projects and for the open project: its version and the newer one, failed plugins with their error. Check for updates, update one or all, remove. `/market-installed` opens it. |
-| Ask the agent | "Find me a plugin that writes commit messages." The agent has `opendock_search`, `opendock_plugin`, `opendock_install` and `opendock_remove`; installing and removing ask for your permission first. |
+| `/market` | Every plugin, in ranking order |
+| `/market git` | Plugins that match your words |
+| `/market-installed` | What is installed and what has an update |
 
-Both terminal commands are also in the command palette (`ctrl+p`), under OpenDock.
+Press Enter on a plugin to see what it does and install, update or remove it.
 
-- **All projects** runs `opencode plugin add`, which writes the global
-  `opencode.json` (or `cli.json` for a plugin that only has a TUI part).
-- **Only this project** adds the package to `.opencode/opencode.jsonc` in the
-  project, keeping its comments and formatting.
-- Plugins written only for OpenCode 1 do not load in OpenCode 2. The market
-  lists them but does not install them.
-- Installs run where the OpenCode server runs (the server part does the work),
-  so they also work when the terminal is attached to a remote server.
-- The descriptions are in your language when OpenDock has them (English,
-  简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português,
-  Русский), taken from `LANG`. The plugin's own words are English or Chinese.
+![Searching with /market git in the terminal, then a plugin with its install options](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/terminal.en.png)
+
+In the plugin list, `ctrl+o` switches to installed plugins and `ctrl+r` reloads the
+catalog. In the installed list, `ctrl+u` updates everything. Both commands are also in
+the command palette (`ctrl+p`), under OpenDock.
+
+## Ask the agent
+
+Say what you need in a normal message:
+
+> Find me a plugin that writes commit messages.
+
+The agent searches OpenDock and tells you what it found. It asks for your
+permission before it installs or removes anything.
+
+## Good to know
+
+- **All projects or one project.** "All projects" writes to your global OpenCode
+  config. "This project only" adds the plugin to `.opencode/opencode.jsonc` in the
+  project and keeps your comments and formatting.
+- **OpenCode 1 plugins.** Plugins written only for OpenCode 1 do not load in
+  OpenCode 2. The market lists them but does not install them.
+- **Remote servers.** Plugins are installed where the OpenCode server runs, so this
+  also works when your terminal is attached to a remote one.
+- **Languages.** Plugin descriptions come in English, 简体中文, 繁體中文, 日本語,
+  한국어, Español, Français, Deutsch, Português and Русский, when OpenDock has a
+  translation. The terminal follows your system language.
 
 ## Options
 
+Optional. To set them, write the plugin in `~/.config/opencode/opencode.json` like this:
+
 ```jsonc
-// ~/.config/opencode/opencode.json
 {
   "plugins": [
     { "package": "opencode-opendock", "options": { "locale": "ja" } }
@@ -57,38 +103,16 @@ Both terminal commands are also in the command palette (`ctrl+p`), under OpenDoc
 | `locale` | from `OPENDOCK_LOCALE`, `LC_ALL`, `LANG` | Language of descriptions and category names |
 | `site` | `https://www.opendock.net` | Another OpenDock instance |
 
-## How it works
+## Uninstall
 
-The catalog comes from OpenDock's public, read-only API (no key):
+```sh
+opencode plugin remove opencode-opendock
+```
 
-| Endpoint | |
-|---|---|
-| `GET /api/v1/catalog?locale=` | Every plugin, compact, in ranking order. The plugin keeps it with its ETag and revalidates it every ten minutes. |
-| `GET /api/v1/plugin?name=&locale=&readme=` | One plugin in full, with how to install it; `readme=1` adds the README rendered as HTML |
-| `GET /api/v1/search?q=&category=&compat=&sort=&limit=&locale=` | Ranked search, as on the site |
-| `GET /api/v1/author?login=&locale=` | One author: GitHub profile, totals and every plugin they publish |
-| `GET /api/v1/categories?locale=` | Categories and how many plugins each has |
+Plugins you installed with it stay installed.
 
-The package has four parts: `src/index.ts` (server: RPC and agent tools),
-`src/tui.ts` (the `/market` dialogs), `gui/` (the Desktop Settings page) and
-`src/rpc.ts` (the contract between the server part and the other two).
-OpenCode provides `@opencode/plugin` at run time; the dependency is there for
-its types.
-Tests: `node --test packages/opencode-plugin/test/*.test.ts` from the
-repository root.
+## More
 
-The Desktop page is a Psychoscript GUI plugin (`./gui-experimental` →
-`gui/plugin.toml`, plain JavaScript in `gui/init.js`, no build), which OpenCode
-Desktop runs since 2.6 (Psychoscript is still experimental). It calls the
-server part's `opendock` RPC and OpenCode's own plugin check and update, and
-draws a plugin's README from the HTML the site already sanitizes, converted to
-Markdown (paragraphs of images, such as badges, are drawn as images).
-OpenCode Desktop does not fetch a remote image for a package plugin, so
-avatars and README images come from the server part's `images` RPC as data
-URLs (`src/images.ts`: public https images only, at most 4 MB each). Its own
-icons are in `gui/icons/`. Type-check it with
-`tsc --noEmit -p gui` (part of `pnpm check`).
-
-## License
-
-MIT
+- [Report a problem](https://github.com/qunqin24/opendock/issues)
+- [How it works and how to develop it](https://github.com/qunqin24/opendock/blob/HEAD/packages/opencode-plugin/docs/development.md)
+- MIT license

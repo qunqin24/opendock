@@ -450,13 +450,28 @@ export function getTrending(limit = 8): Plugin[] {
     .slice(0, limit);
 }
 
+/**
+ * A README file of the snapshot, or null. The crawler records where it lives in
+ * the repository on the first line (`<!-- opendock:source docs/README.zh-CN.md -->`)
+ * unless it is the root README; `dir` is that folder.
+ */
+function readReadme(file: string): { markdown: string; dir: string } | null {
+  let text: string;
+  try {
+    text = fs.readFileSync(path.join(dataDir(), 'readme', `${file}.md`), 'utf8');
+  } catch {
+    return null;
+  }
+  const source = text.match(/^<!-- opendock:source (.+?) -->\n/);
+  return {
+    markdown: source ? text.slice(source[0].length) : text,
+    dir: source ? path.posix.dirname(source[1]).replace(/^\.$/, '') : '',
+  };
+}
+
 /** The crawled README; a submission's README only until the crawl has one (it goes stale). */
 export function getReadme(slug: string): string | null {
-  try {
-    return fs.readFileSync(path.join(dataDir(), 'readme', `${slug}.md`), 'utf8');
-  } catch {
-    return extraReadmes.get(slug) ?? null;
-  }
+  return readReadme(slug)?.markdown ?? extraReadmes.get(slug) ?? null;
 }
 
 /**
@@ -487,28 +502,18 @@ const README_FILES: Partial<Record<Locale, { lang: string; label: string }[]>> =
  * The README in the reader's language when the repository ships one
  * (`README.zh-CN.md`, `README.ja.md` and friends, saved as
  * `<slug>@<lang>.md`), else the main one. `dir` is the folder the file sits
- * in on GitHub, which relative image and link paths are resolved against: the
- * crawler records the source path on the first line
- * (`<!-- opendock:source docs/README.zh-CN.md -->`). `language` names the
- * translation in its own words when `translated` is true.
+ * in on GitHub, which relative image and link paths are resolved against.
+ * `language` names the translation in its own words when `translated` is true.
  */
 export function getLocalizedReadme(slug: string, locale: Locale): { markdown: string; translated: boolean; dir: string; language: string } | null {
   for (const { lang, label } of README_FILES[locale] ?? []) {
-    try {
-      const text = fs.readFileSync(path.join(dataDir(), 'readme', `${slug}@${lang}.md`), 'utf8');
-      const source = text.match(/^<!-- opendock:source (.+?) -->\n/);
-      return {
-        markdown: source ? text.slice(source[0].length) : text,
-        translated: true,
-        dir: source ? path.posix.dirname(source[1]).replace(/^\.$/, '') : '',
-        language: label,
-      };
-    } catch {
-      /* try the next language, then the main README */
-    }
+    const found = readReadme(`${slug}@${lang}`);
+    if (found) return { ...found, translated: true, language: label };
   }
-  const markdown = getReadme(slug);
-  return markdown ? { markdown, translated: false, dir: '', language: '' } : null;
+  const main = readReadme(slug);
+  if (main) return { ...main, translated: false, language: '' };
+  const submitted = extraReadmes.get(slug);
+  return submitted ? { markdown: submitted, translated: false, dir: '', language: '' } : null;
 }
 
 /** Published versions, newest first. */
