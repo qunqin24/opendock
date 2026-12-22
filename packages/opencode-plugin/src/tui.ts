@@ -11,11 +11,7 @@ import { messages } from './i18n.ts';
 import { compact, detectLocale, searchCatalog, type Catalog, type CatalogEntry, type PluginDetail } from './opendock.ts';
 import { Market } from './rpc.ts';
 import { clip, wrap } from './text.ts';
-import { readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
-import path from 'node:path';
-import { parse } from 'jsonc-parser';
-import { isPackageSpec, packageName } from './install.ts';
+import { isPackageSpec, terminalPlugins } from './install.ts';
 import { isTuiOnly, type InstalledPlugin, type Scope } from './service.ts';
 
 type Context = Parameters<Parameters<typeof Plugin.define>[0]['setup']>[0];
@@ -65,21 +61,12 @@ export default Plugin.define({
       } catch {
         // the server part is not loaded; still show the TUI-only ones below
       }
-      for (const p of await cliPlugins()) if (!found.has(p.name)) found.set(p.name, p);
+      // This terminal's own cli.json, which is another file than the server's when that is on another machine.
+      for (const { name, spec } of await terminalPlugins()) {
+        if (found.has(name) || !isPackageSpec(spec)) continue;
+        found.set(name, { name, target: spec, version: null, outdated: false, status: 'configured', error: null, project: false, cli: true });
+      }
       return found;
-    }
-
-    /**
-     * Packages in this machine's cli.json: TUI-only plugins, which the terminal loads itself, so the
-     * server's plugin list does not have them.
-     */
-    async function cliPlugins(): Promise<InstalledPlugin[]> {
-      const file = path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config'), 'opencode', 'cli.json');
-      const config = parse(await readFile(file, 'utf8').catch(() => '{}')) as { plugins?: unknown[] } | undefined;
-      return (Array.isArray(config?.plugins) ? config.plugins : [])
-        .map((e) => (typeof e === 'string' ? e : typeof e === 'object' && e && 'package' in e ? String((e as { package: unknown }).package) : ''))
-        .filter((spec) => isPackageSpec(spec))
-        .map((spec) => ({ name: packageName(spec), target: spec, version: null, outdated: false, status: 'configured' as const, error: null, project: false, cli: true }));
     }
 
     function row(p: CatalogEntry, installed: Map<string, InstalledPlugin>, categoryNames: Record<string, string>) {
@@ -199,7 +186,7 @@ export default Plugin.define({
     }
 
     async function remove(p: InstalledPlugin): Promise<boolean> {
-      const ok = await context.ui.dialog.confirm({ title: t('confirmRemoveTitle', { name: p.name }), message: t('confirmRemoveMessage') });
+      const ok = await context.ui.dialog.confirm({ title: t('confirmRemoveTitle', { name: p.name }), message: [t('confirmRemoveMessage'), p.file].filter(Boolean).join('\n') });
       if (!ok) return false;
       toast(t('removing', { name: p.name }));
       try {

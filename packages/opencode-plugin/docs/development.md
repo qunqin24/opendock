@@ -18,6 +18,13 @@ its types.
 Tests: `node --test packages/opencode-plugin/test/*.test.ts` from the
 repository root.
 
+What counts as installed (`Market.installed()` in `src/service.ts`): the packages
+OpenCode lists, plus those only a config file has: still being downloaded, or
+terminal-only plugins, which OpenCode keeps in `cli.json` and the terminal loads
+itself. A plugin belongs to the project when a config in the opened folder or
+any folder above it lists it, which is where OpenCode looks. A config file that
+does not parse is never edited; the error names the file and line.
+
 The Desktop page is a Psychoscript GUI plugin (`./gui-experimental` →
 `gui/plugin.toml`, plain JavaScript in `gui/init.js`, no build), which OpenCode
 Desktop runs since 2.6 (Psychoscript is still experimental). It calls the
@@ -26,7 +33,7 @@ draws a plugin's README from the HTML the site already sanitizes, converted to
 Markdown (paragraphs of images, such as badges, are drawn as images).
 OpenCode Desktop does not fetch a remote image for a package plugin, so
 avatars and README images come from the server part's `images` RPC as data
-URLs (`src/images.ts`: public https images only, at most 4 MB each). Small ones
+URLs (`src/images.ts`: public https images only, each redirect checked too, at most 4 MB each). Small ones
 (up to 256 KB: avatars, badges) are kept in memory and in
 `$XDG_CACHE_HOME/opencode-opendock/images` (`~/.cache/…`); after a week one is still
 shown and fetched again, after a month it is dropped. Its own

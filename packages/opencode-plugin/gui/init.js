@@ -26,7 +26,8 @@ const ui = require("@opencode/ui");
  *   name: string | null; bio: string | null; company: string | null; location: string | null; website: string | null;
  *   stars: number; downloadsMonth: number; plugins: CatalogEntry[] }} AuthorDetail
  * @typedef {{ name: string; target: string; version: string | null; outdated: boolean;
- *   status: "active" | "failed" | "configured"; error: string | null; project: boolean }} InstalledPlugin
+ *   status: "active" | "failed" | "configured"; error: string | null; project: boolean;
+ *   file?: string; cli?: boolean }} InstalledPlugin
  * @typedef {"all" | "installed" | "updates"} Filter
  * @typedef {"all" | "v2" | "v1" | "desktop"} Compat
  * @typedef {"score" | "downloads" | "stars" | "updated" | "name"} Sort
@@ -112,6 +113,7 @@ const EN = {
   tagUpdate: "Update available",
   tagFailed: "Failed to load",
   tagPending: "Waiting to install",
+  tagTerminal: "Terminal only",
   tagProject: "This project",
   tagNotListed: "Not on OpenDock",
   tagDeprecated: "Deprecated",
@@ -127,7 +129,7 @@ const EN = {
   update: "Update",
   remove: "Remove",
   removeProject: "Remove from this project",
-  tuiOnly: "Only has a terminal part, which loads from the global cli.json: install it for all projects.",
+  tuiOnly: "Only has a terminal part: it works when you run OpenCode in a terminal and changes nothing in this app. Installs for all projects.",
   author: "Author",
   about: "About",
   status: "Status",
@@ -243,6 +245,7 @@ const ZH = {
   tagUpdate: "有更新",
   tagFailed: "加载失败",
   tagPending: "等待安装",
+  tagTerminal: "仅终端",
   tagProject: "当前项目",
   tagNotListed: "不在 OpenDock 上",
   tagDeprecated: "已弃用",
@@ -258,7 +261,7 @@ const ZH = {
   update: "更新",
   remove: "卸载",
   removeProject: "从当前项目卸载",
-  tuiOnly: "只有终端部分，从全局 cli.json 加载：请安装到所有项目。",
+  tuiOnly: "只有终端部分：在终端里运行 OpenCode 时才起作用，对桌面版没有影响。只能安装到所有项目。",
   author: "作者",
   about: "概况",
   status: "状态",
@@ -369,6 +372,7 @@ const ZH_TW = {
   tagUpdate: "有更新",
   tagFailed: "載入失敗",
   tagPending: "等待安裝",
+  tagTerminal: "僅終端",
   tagProject: "目前專案",
   tagNotListed: "不在 OpenDock 上",
   tagDeprecated: "已棄用",
@@ -383,7 +387,7 @@ const ZH_TW = {
   update: "更新",
   remove: "移除",
   removeProject: "從目前專案移除",
-  tuiOnly: "只有終端部分，從全域 cli.json 載入：請安裝到所有專案。",
+  tuiOnly: "只有終端部分：在終端裡執行 OpenCode 時才有作用，對桌面版沒有影響。只能安裝到所有專案。",
   about: "概況",
   status: "狀態",
   versions: "最近版本",
@@ -1079,7 +1083,8 @@ module.exports = plugin.defineWindow((ctx) => {
   async function remove(mine) {
     const ok = await Dialog.ConfirmAsync({
       title: t("confirmRemoveTitle", { name: mine.name }),
-      body: t("confirmRemoveBody"),
+      // Which file it goes from: a folder above the open one shares it with its other folders.
+      body: [t("confirmRemoveBody"), mine.file].filter(Boolean).join("\n"),
       confirmLabel: t("remove"),
       destructive: true,
     });
@@ -1116,10 +1121,12 @@ module.exports = plugin.defineWindow((ctx) => {
     changed.Fire();
   });
   // OpenCode reloads its plugins a moment after a config change (an install or removal from here, the
-  // terminal or the agent): list them again once it has.
-  Server.OnEvent("config.updated").Connect(() => {
-    if (started) relistSoon();
-  });
+  // terminal or the agent), and again when one has finished downloading: list them again once it has.
+  for (const type of ["config.updated", "plugin.updated"]) {
+    Server.OnEvent(type).Connect(() => {
+      if (started) relistSoon();
+    });
+  }
   // A failed first load: try again when the window comes back.
   ctx.FocusChanged.Connect((gained) => {
     if (gained && started && !catalog && !loading) void loadCatalog().then(loadInstalled);
@@ -1224,12 +1231,13 @@ module.exports = plugin.defineWindow((ctx) => {
     if (p.official) out.push(ui.badge({ key: "tag-official", text: t("tagOfficial"), variant: "accent" }));
     if (mine) {
       if (mine.status === "failed") out.push(ui.badge({ key: "tag-failed", text: t("tagFailed"), variant: "danger" }));
-      else if (mine.status === "configured") out.push(ui.badge({ key: "tag-pending", text: t("tagPending"), variant: "neutral" }));
+      else if (mine.status === "configured" && !mine.cli) out.push(ui.badge({ key: "tag-pending", text: t("tagPending"), variant: "neutral" }));
       else if (mine.outdated) out.push(ui.badge({ key: "tag-update", text: t("tagUpdate"), variant: "accent" }));
       else out.push(ui.badge({ key: "tag-installed", text: t("tagInstalled"), variant: "success" }));
       if (mine.project && !grouped) out.push(ui.badge({ key: "tag-project", text: t("tagProject"), variant: "subtle" }));
       if (!byName.has(p.name) && catalog) out.push(ui.badge({ key: "tag-unlisted", text: t("tagNotListed"), variant: "subtle" }));
     }
+    if (tuiOnly(p) || mine?.cli) out.push(ui.badge({ key: "tag-terminal", text: t("tagTerminal"), variant: "subtle" }));
     if (p.installable === "no") out.push(ui.badge({ key: "tag-v1", text: t("v1Only"), variant: "warning" }));
     if (p.deprecated) out.push(ui.badge({ key: "tag-deprecated", text: t("tagDeprecated"), variant: "warning" }));
     else if (p.archived) out.push(ui.badge({ key: "tag-archived", text: t("tagArchived"), variant: "subtle" }));
@@ -1696,9 +1704,11 @@ module.exports = plugin.defineWindow((ctx) => {
 
     const compatText = p.installable === "yes" ? t("compatYes") : p.installable === "unknown" ? t("compatUnknown") : t("compatNo");
     if (p.installable !== "yes") nodes.push(ui.text(compatText, { size: 13, color: "status-warning", wrap: true }, { key: "compat-warning" }));
+    if (tuiOnly(p)) nodes.push(ui.text(t("tuiOnly"), { size: 13, color: "status-warning", wrap: true }, { key: "terminal-only" }));
 
     const installedState = mine
-      ? [mine.version ?? mine.target, mine.project ? t("scopeProject") : t("scopeGlobal"), mine.status === "failed" ? `${t("failedToLoad")}: ${mine.error ?? ""}` : mine.status === "configured" ? t("pending") : ""]
+      // Without a version, the pinned part of the spec; the name alone says nothing and does not fit.
+      ? [mine.version ?? mine.target.slice(mine.name.length + 1), mine.project ? t("scopeProject") : t("scopeGlobal"), mine.status === "failed" ? `${t("failedToLoad")}: ${mine.error ?? ""}` : mine.status === "configured" && !mine.cli ? t("pending") : ""]
           .filter(Boolean)
           .join(" · ")
       : null;
@@ -1950,7 +1960,7 @@ module.exports = plugin.defineWindow((ctx) => {
     }
     const groups = /** @type {const} */ ([
       ["global", t("groupGlobal"), all.filter((p) => !p.project)],
-      ["project", t("groupProject", { project: project ? baseName(project.directory) : "" }), all.filter((p) => p.project)],
+      ["project", project ? t("groupProject", { project: baseName(project.directory) }) : t("tagProject"), all.filter((p) => p.project)],
     ]);
     for (const [id, title, list] of groups) {
       if (!list.length) continue;

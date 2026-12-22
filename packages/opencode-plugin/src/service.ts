@@ -4,7 +4,19 @@
  * Everything that touches OpenCode's config happens here, on the
  * machine the OpenCode server runs on.
  */
-import { addToProject, isPackageSpec, packageName, projectPlugins, removeFromProject, runOpencode, type RunResult } from './install.ts';
+import {
+  addToProject,
+  globalPlugins,
+  isPackageSpec,
+  MarketError,
+  packageName,
+  projectPlugins,
+  removeFromProject,
+  runOpencode,
+  terminalPlugins,
+  type ConfiguredPlugin,
+  type RunResult,
+} from './install.ts';
 import { OpenDockError, type Locale, type OpenDock, type PluginDetail } from './opendock.ts';
 
 export type Scope = 'global' | 'project';
@@ -23,15 +35,18 @@ export interface InstalledPlugin {
   target: string;
   version: string | null;
   outdated: boolean;
+  /** `configured`: in the config, not loaded (yet). */
   status: 'active' | 'failed' | 'configured';
   error: string | null;
   /** Listed in this project's config (otherwise in the global one, or both). */
   project: boolean;
+  /** The project config file that lists it: the opened folder's, or one of a folder above. */
+  file?: string;
   /** From cli.json: a TUI-only plugin the terminal loads itself. */
   cli?: boolean;
 }
 
-export class MarketError extends Error {}
+export { MarketError };
 
 /**
  * A package with only a TUI part goes in cli.json, which has no per-project
@@ -66,9 +81,13 @@ export class Market {
   }
 
   async installed(): Promise<InstalledPlugin[]> {
-    const loaded = await this.deps.listLoaded();
-    const project = await projectPlugins(this.deps.directory).catch(() => []);
-    const inProject = new Set(project.map((p) => p.name));
+    const [loaded, project, global, terminal] = await Promise.all([
+      this.deps.listLoaded(),
+      projectPlugins(this.deps.directory),
+      globalPlugins(),
+      terminalPlugins(),
+    ]);
+    const inProject = new Map(project.map((p) => [p.name, p.file]));
     const out = new Map<string, InstalledPlugin>();
     for (const p of loaded) {
       if (p.source.type !== 'package' || !p.source.target) continue;
@@ -81,14 +100,17 @@ export class Market {
         status: p.state.status,
         error: p.state.status === 'failed' ? p.state.error : null,
         project: inProject.has(name),
+        ...(inProject.has(name) ? { file: inProject.get(name) } : {}),
       });
     }
-    // Listed in the project but not (yet) loaded: OpenCode is still installing it, or it failed to install.
-    for (const p of project) {
-      if (!out.has(p.name) && isPackageSpec(p.name)) {
-        out.set(p.name, { name: p.name, target: p.name, version: null, outdated: false, status: 'configured', error: null, project: true });
-      }
-    }
+    // In a config but not in OpenCode's list: it is still being downloaded, or only the terminal loads it.
+    const waiting = (p: ConfiguredPlugin, more: Partial<InstalledPlugin>) => {
+      if (out.has(p.name) || !isPackageSpec(p.spec)) return;
+      out.set(p.name, { name: p.name, target: p.spec, version: null, outdated: false, status: 'configured', error: null, project: false, ...more });
+    };
+    for (const p of project) waiting(p, { project: true, file: p.file });
+    for (const p of global) waiting(p, {});
+    for (const p of terminal) waiting(p, { cli: true });
     return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
