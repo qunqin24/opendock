@@ -179,10 +179,25 @@ export default Plugin.define({
       }
     }
 
+    /** What to think about before installing this one. */
+    function warnings(p: PluginDetail): string[] {
+      const reasons: string[] = [];
+      if (p.installable === 'unknown') reasons.push(t('warnUnknown'));
+      // OpenDock's reasons for a poor rating already say "deprecated" and "archived": do not say them twice.
+      if (p.health === 'danger' && p.healthReasons.length) reasons.push(`${p.healthLabel}: ${p.healthReasons.join('; ')}`);
+      else {
+        if (p.deprecated) reasons.push(t('warnDeprecated'));
+        if (p.archived) reasons.push(t('warnArchived'));
+        if (p.health === 'danger') reasons.push(p.healthLabel);
+      }
+      return reasons;
+    }
+
     async function install(p: PluginDetail, scope: Scope) {
-      if (p.installable === 'unknown') {
-        const ok = await context.ui.dialog.confirm({ title: t('unknownTitle'), message: t('unknownMessage', { name: p.name }) });
-        if (!ok) return;
+      const reasons = warnings(p);
+      if (reasons.length) {
+        const message = [t('warnIntro', { name: p.name }), ...reasons.map((r) => `• ${r}`), t('warnAsk')].join('\n');
+        if (!(await context.ui.dialog.confirm({ title: t('warnTitle'), message }))) return;
       }
       toast(t('installing', { name: p.name }));
       try {
