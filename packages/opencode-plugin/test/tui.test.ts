@@ -269,6 +269,16 @@ test('removal names the project file before doing it', async () => {
   assert.deepEqual(ui.only('remove'), [{ name: 'pkg', target: 'pkg', scope: 'project' }]);
 });
 
+test('a removal waits until OpenCode no longer lists the plugin', async () => {
+  // Two looks to draw the list and the plugin; then still loaded, in no config, twice.
+  const ui = await market({ list: (call) => (call < 2 ? [installed({ project: true })] : call < 4 ? [installed({ unlisted: true })] : []) });
+  (await openPlugin(ui)).answer('remove');
+  (await ui.next()).answer(true);
+  await ui.next();
+  assert.ok(ui.asked() >= 5);
+  assert.match(ui.toasts.at(-1)!, /removed/i);
+});
+
 test('an update waits for the new version before redrawing', async () => {
   const old = installed({ outdated: true });
   // Asked twice to draw the list and the plugin; after the update OpenCode still lists the old version twice.

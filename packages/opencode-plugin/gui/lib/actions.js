@@ -20,6 +20,7 @@ function createActions(app, resume) {
     resume.begin(change);
     try {
       await work();
+      await resume.settled(change);
       resume.end();
     } catch (error) {
       resume.end(messageOf(error));

@@ -214,6 +214,11 @@ export default Plugin.define({
       toast(t('removing', { name: p.name }));
       try {
         await rpc().remove({ name: p.name, target: p.target, scope: p.project ? 'project' : 'global' }, at());
+        // OpenCode lists it until it has reloaded; removed from one scope, it can stay in the other.
+        await reloaded((now) => {
+          const left = now.get(p.name);
+          return !left || (p.project ? !left.project && !left.unlisted : left.project);
+        });
         toast(t('removed', { name: p.name }), 'success');
         return true;
       } catch (err) {
@@ -223,10 +228,10 @@ export default Plugin.define({
     }
 
     /**
-     * Waits until the installed list has another version of each of these, looking again when OpenCode
-     * says it reloaded plugins and every so often besides. False when the old one is still listed.
+     * Waits until the installed list shows a change, looking again when OpenCode says it reloaded
+     * plugins and every so often besides. False when it still does not.
      */
-    async function reloaded(before: InstalledPlugin[]): Promise<boolean> {
+    async function reloaded(done: (now: Map<string, InstalledPlugin>) => boolean): Promise<boolean> {
       let heard = false;
       let wake = () => {};
       const off = context.data.on('plugin.updated', () => {
@@ -237,8 +242,7 @@ export default Plugin.define({
         for (let i = 0; i < reloadWait.tries; i++) {
           heard = false;
           const now = await loadInstalled();
-          // While it reloads, a plugin can be missing or have no version yet.
-          if (before.every((p) => (now.get(p.name)?.version ?? p.version) !== p.version)) return true;
+          if (done(now)) return true;
           // An event during the look above: what it read may be from before the reload.
           if (heard) continue;
           await new Promise<void>((resolve) => {
@@ -270,7 +274,9 @@ export default Plugin.define({
         await context.ui.dialog.alert({ title: t('failed'), message: errorText(err) });
         return;
       }
-      if (await reloaded(outdated)) toast(t('updated'), 'success');
+      // While it reloads, a plugin can be missing or have no version yet.
+      const updated = (now: Map<string, InstalledPlugin>) => outdated.every((p) => (now.get(p.name)?.version ?? p.version) !== p.version);
+      if (await reloaded(updated)) toast(t('updated'), 'success');
       else toast(t('notReloaded'));
     }
 
