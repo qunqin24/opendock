@@ -64,6 +64,7 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   );
   const added: { page?: any; pages: any[]; commands: any[]; opened?: string; command?: any } = { pages: [], commands: [] };
   const calls: string[] = [];
+  const asked: string[][] = [];
   const stored = new Map<string, unknown>();
   const services: Record<string, unknown> = {
     Server: {
@@ -73,6 +74,7 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
         // Pictures come back as data URLs from the server part; here each is its URL behind "data:".
         if (method === 'images') {
           const urls = (input as { urls: string[] }).urls;
+          asked.push([...urls]);
           return { ok: true, status: 200, text: '', json: { output: { images: Object.fromEntries(urls.map((u) => [u, `data:${u}`])), failed: [] } } };
         }
         return { ok: true, status: 200, text: '', json: { output: rpc(method, input) } };
@@ -124,7 +126,7 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   const view = { Memo: (_k: string, _v: unknown, build: () => unknown) => build() };
   const render = () => added.page.render(view, {}) as Node;
   const renderInstalled = () => added.pages.find((p) => p.id === 'installed').render(view, {}) as Node;
-  return { added, calls, render, renderInstalled, stored };
+  return { added, asked, calls, render, renderInstalled, stored };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
@@ -208,7 +210,7 @@ test('gui list: sorts, filters by OpenCode version and category, switches to car
   assert.equal(nodesOf(render(), 'image').length, 0, 'a letter tile while the avatar is on its way');
   await tick();
   const avatar = nodesOf(render(), 'image').map((n) => n.args[0] as { image: string })[0];
-  assert.equal(avatar?.image, 'data:https://avatars.githubusercontent.com/u/1?v=4&s=72', 'GitHub avatars come through the server, at twice the size');
+  assert.equal(avatar?.image, 'data:https://avatars.githubusercontent.com/u/1?v=4&s=128', 'GitHub avatars come through the server, in one size for every page');
 });
 
 const readmeHtml = `<h1>Git Thing</h1>
@@ -347,4 +349,26 @@ test('gui installed page: a plugin opens in place, and back returns to the insta
   propsOf(render(), 'row', 'p:opencode-git-thing').onPress();
   await tick();
   assert.equal(propsOf(render(), 'button', 'back')?.text, '全部插件', 'from the market, back is the market');
+});
+
+test('gui: an avatar is asked for once across pages, the next page\'s come early, and README pictures are asked for apart', async () => {
+  const at = (n: number) => `https://avatars.githubusercontent.com/u/${n}?v=4`;
+  const plugins = Array.from({ length: 100 }, (_, i) => ({ ...catalog.plugins[0], name: `p-${i}`, avatar: at(i), score: 1000 - i }));
+  const detail = { ...plugins[0], category: { id: 'git', name: 'Git' }, url: 'https://www.opendock.net/x', healthLabel: '健康', healthReasons: [], install: null, recentVersions: [], readme: { html: '<p><img src="https://example.com/large.png"></p>', language: null } };
+  const { calls, render, asked } = await loadPage((method) => (method === 'catalog' ? { ...catalog, plugins } : method === 'plugin' ? detail : { plugins: [] }));
+  render();
+  await tick();
+  render();
+  await tick();
+  const avatars = asked.flat();
+  const shown = nodesOf(render(), 'row').filter((n) => String((n.args[1] as any)?.key ?? '').startsWith('p:')).length;
+  assert.ok(shown > 0 && avatars.length > shown, 'more than the page on screen');
+  assert.equal(new Set(avatars).size, avatars.length, 'each once');
+
+  const before = calls.filter((c) => c.endsWith('.images')).length;
+  propsOf(render(), 'row', 'p:p-0').onPress();
+  await tick();
+  render();
+  await tick();
+  assert.deepEqual(asked.slice(before).flat(), ['https://example.com/large.png'], 'the details page asks only for the README picture');
 });

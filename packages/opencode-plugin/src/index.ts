@@ -16,7 +16,10 @@ import { Plugin } from '@opencode/plugin';
 import { Market, MarketError, type LoadedPlugin, type Scope } from './service.ts';
 import { compact, detectLocale, OpenDock, OpenDockError, type CatalogEntry, type Locale } from './opendock.ts';
 import { Market as MarketRpc } from './rpc.ts';
-import { ImageFetcher } from './images.ts';
+import { ImageFetcher, imageCacheDir } from './images.ts';
+
+/** One for every project: OpenCode sets the plugin up once per project it opens. */
+const pictures = new ImageFetcher(globalThis.fetch, imageCacheDir());
 
 const scopeOf = (v: unknown): Scope => (v === 'project' ? 'project' : 'global');
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -50,7 +53,6 @@ export default Plugin.define({
       },
     });
 
-    const pictures = new ImageFetcher();
     const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
     await ctx.rpc.register(MarketRpc, {

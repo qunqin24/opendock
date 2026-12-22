@@ -26,7 +26,10 @@ draws a plugin's README from the HTML the site already sanitizes, converted to
 Markdown (paragraphs of images, such as badges, are drawn as images).
 OpenCode Desktop does not fetch a remote image for a package plugin, so
 avatars and README images come from the server part's `images` RPC as data
-URLs (`src/images.ts`: public https images only, at most 4 MB each). Its own
+URLs (`src/images.ts`: public https images only, at most 4 MB each). Small ones
+(up to 256 KB: avatars, badges) are kept in memory and in
+`$XDG_CACHE_HOME/opencode-opendock/images` (`~/.cache/…`); after a week one is still
+shown and fetched again, after a month it is dropped. Its own
 icons are in `gui/icons/`. Type-check it with
 `tsc --noEmit -p gui` (part of `pnpm check`).
 

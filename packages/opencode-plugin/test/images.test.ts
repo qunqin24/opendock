@@ -2,6 +2,9 @@
 // images: only public https images come back, as data URLs, and nothing else is fetched.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, readdir, rm, utimes } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { allowedImageUrl, ImageFetcher } from '../src/images.ts';
 
 test('images: only public https addresses are fetched', () => {
@@ -39,4 +42,39 @@ test('images: images come back as data URLs, the rest as failed, and small ones 
 
   await fetcher.fetch(['https://example.com/a.png']);
   assert.equal(fetched.filter((u) => u === 'https://example.com/a.png').length, 1, 'the second ask is answered from memory');
+});
+
+test('images: small ones are kept on disk for the next run, and an old one is shown while it is fetched again', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'opendock-images-'));
+  try {
+    let fetches = 0;
+    const answering = (byte: number, bytes = 1) => (async () => {
+      fetches++;
+      return new Response(new Uint8Array(bytes).fill(byte), { headers: { 'content-type': 'image/png' } });
+    }) as unknown as typeof fetch;
+    const url = 'https://example.com/a.png';
+    await new ImageFetcher(answering(1), dir).fetch([url]);
+    const files = await readdir(dir);
+    assert.equal(files.length, 1, 'one file, nothing partial left');
+
+    const again = await new ImageFetcher(answering(2), dir).fetch([url]);
+    assert.equal(again.images[url], 'data:image/png;base64,AQ==', 'a new run reads it from disk');
+    assert.equal(fetches, 1);
+
+    const old = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+    await utimes(path.join(dir, files[0]), old, old);
+    const stale = await new ImageFetcher(answering(2), dir).fetch([url]);
+    assert.equal(stale.images[url], 'data:image/png;base64,AQ==', 'the old one at once');
+    let latest = '';
+    for (let i = 0; i < 50 && latest !== 'data:image/png;base64,Ag=='; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+      latest = (await new ImageFetcher(answering(3), dir).fetch([url])).images[url];
+    }
+    assert.equal(latest, 'data:image/png;base64,Ag==', 'then the new one');
+
+    await new ImageFetcher(answering(1, 300 * 1024), dir).fetch(['https://example.com/large.png']);
+    assert.equal((await readdir(dir)).length, 1, 'large pictures are not kept');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
