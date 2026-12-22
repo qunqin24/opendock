@@ -28,10 +28,24 @@ function createActions(app, resume) {
     }
   }
 
-  /** @param {Pick<CatalogEntry, "name" | "installable">} p @param {"global" | "project"} scope */
+  /** Everything to know before installing this one, a line each. @param {CatalogEntry | PluginDetail} p */
+  function warnings(p) {
+    const lines = [];
+    if (p.installable === "unknown") lines.push(t("unknownBody"));
+    if (p.deprecated) lines.push(t("warnDeprecated"));
+    if (p.archived) lines.push(t("warnArchived"));
+    // Deprecated and archived are why OpenDock rates such a plugin "danger": said above already.
+    if (p.health === "danger" && !p.deprecated && !p.archived) {
+      lines.push(t("warnHealth"), ...("healthReasons" in p ? p.healthReasons : []));
+    }
+    return lines;
+  }
+
+  /** @param {CatalogEntry | PluginDetail} p @param {"global" | "project"} scope */
   async function install(p, scope) {
-    if (p.installable === "unknown") {
-      const ok = await Dialog.ConfirmAsync({ title: t("unknownTitle", { name: p.name }), body: t("unknownBody"), confirmLabel: t("install") });
+    const lines = warnings(p);
+    if (lines.length) {
+      const ok = await Dialog.ConfirmAsync({ title: t("warnTitle", { name: p.name }), body: lines.join("\n"), confirmLabel: t("install") });
       if (!ok) return;
     }
     await run({ kind: "install", names: [p.name], scope }, () => rpc("install", { name: p.name, scope }, WRITE_TIMEOUT_S));

@@ -79,7 +79,7 @@ const propsOf = (tree: unknown, type: string, key: string): any =>
     .find((a) => a && typeof a === 'object' && (a as { key?: string }).key === key);
 
 /** `memory` outlives a script, as the Store's does a reload: pass the same map to load the page again. */
-type Host = { now?: () => number; unfetched?: Set<string>; stored?: Map<string, unknown> };
+type Host = { now?: () => number; unfetched?: Set<string>; stored?: Map<string, unknown>; menu?: string };
 async function loadPage(rpc: (method: string, input: unknown) => unknown, locale = 'zh-CN', memory = new Map<string, unknown>(), host_: Host = {}) {
   const signal = () => ({ Connect() {} });
   const ui = new Proxy(
@@ -90,6 +90,8 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   const calls: string[] = [];
   const asked: string[][] = [];
   const toasts: { title: string; variant?: string; actions?: { label: string; run?: () => void }[]; dismissed: boolean; description?: string }[] = [];
+  const dialogs: { title: string; body?: string }[] = [];
+  let agreed = true;
   const toast = (spec: { title: string; variant?: string }) => {
     const shown = { ...spec, dismissed: false };
     toasts.push(shown);
@@ -119,13 +121,13 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     Sessions: { Routed: () => ({ directory: '/work/app', serverId: 'local' }), RoutedChanged: signal() },
     I18n: { Locale: () => ({ id: locale.split('-')[0], tag: locale }), Changed: signal() },
     Toast: { Show: toast, Success: (title: string) => toast({ title, variant: 'success' }), Error: (title: string, description: string) => toast({ title: `${title}: ${description}`, variant: 'error' }) },
-    Dialog: { ConfirmAsync: async () => true },
+    Dialog: { ConfirmAsync: async (spec: { title: string; body?: string }) => (dialogs.push(spec), agreed) },
     Layout: { OpenSettings: (id: string) => (added.opened = id) },
     System: { OpenExternal() {} },
     Composer: { Active: () => false, Directory: () => '' },
     Servers: { Current: () => 'local' },
     App: {},
-    Menu: { OpenAsync: async () => null },
+    Menu: { OpenAsync: async () => host_.menu ?? null },
     Images: { Load: (src: string) => src, State: () => ({ status: 'loaded', width: 80, height: 20 }) },
     Store: {
       Value: (name: string, initial: unknown) => ({
@@ -172,7 +174,8 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   const dispose = () => disposing.forEach((fn) => fn('reload'));
   const gainFocus = () => focus.forEach((fn) => fn(true));
   const runLater = () => later.splice(0).forEach((fn) => fn());
-  return { added, asked, calls, render, renderInstalled, stored, toasts, dispose, gainFocus, runLater };
+  const answer = (yes: boolean) => (agreed = yes);
+  return { added, asked, calls, render, renderInstalled, stored, toasts, dialogs, answer, dispose, gainFocus, runLater };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
@@ -645,4 +648,60 @@ test('gui: updates are told once a day and once per new version, without loading
   assert.equal((await open()).toasts.length, 0, 'the same versions are not told again');
   latest = '3.0.0';
   assert.equal((await open()).toasts.length, 1, 'a newer one is');
+});
+
+test('gui: one confirmation names every reason to think twice, from the list and from the plugin page', async () => {
+  const risky = { ...three.plugins[0], name: 'a-old', installable: 'unknown', deprecated: true, archived: true, health: 'danger' };
+  const stale = { ...three.plugins[0], name: 'b-stale', health: 'danger' };
+  const fine = { ...three.plugins[0], name: 'c-fine' };
+  const detail = { ...stale, category: { id: 'git', name: 'Git' }, url: 'https://od.test/b', license: null, healthLabel: '', healthReasons: ['超过一年未更新'], install: { spec: 'b-stale', compatibility: 'yes' }, readme: null };
+  const installs: string[] = [];
+  const page = await loadPage((method, input) => {
+    if (method === 'install') return (installs.push((input as { name: string }).name), {});
+    return method === 'catalog' ? { ...three, plugins: [risky, stale, fine] } : method === 'plugin' ? detail : { plugins: [] };
+  }, 'zh-CN', new Map(), { menu: 'global' });
+  page.render();
+  await tick();
+  const press = async (name: string) => {
+    propsOf(page.render(), 'button', `p:${name}-install`).onPress();
+    await tick();
+  };
+  page.answer(false);
+  await press('a-old');
+  assert.equal(page.dialogs.length, 1);
+  assert.equal(page.dialogs[0].title, '仍然安装 a-old？');
+  assert.equal(page.dialogs[0].body, '它没有声明支持 OpenCode 2，装上后可能加载失败。\n作者已在 npm 上将它标记为弃用。\n它的源码仓库已归档，问题不会再修。');
+  assert.deepEqual(installs, [], 'cancelled');
+
+  propsOf(page.render(), 'row', 'p:b-stale').onPress();
+  await tick();
+  propsOf(page.render(), 'button', 'install-global').onPress();
+  await tick();
+  assert.equal(page.dialogs[1].body, 'OpenDock 认为它的维护状况很差。\n超过一年未更新');
+  propsOf(page.render(), 'button', 'back').onPress();
+
+  page.answer(true);
+  await press('c-fine');
+  assert.equal(page.dialogs.length, 2, 'nothing to warn about, no dialog');
+  assert.deepEqual(installs, ['c-fine']);
+});
+
+test('gui: terminal-only plugins are not called up to date', async () => {
+  const tui = { name: 'pkg-tui', target: 'pkg-tui', version: null, outdated: false, status: 'configured', error: null, project: false, cli: true };
+  const other = { name: 'a-top', target: 'a-top', version: '1.0.0', outdated: false, status: 'active', error: null, project: false };
+  for (const [mine, said] of [
+    [[tui], '已安装 1 个 · 仅终端的插件不检查更新'],
+    [[tui, other], '已安装 2 个 · 其余已是最新 · 仅终端的插件不检查更新'],
+    [[other], '已安装 1 个 · 全部已是最新'],
+  ] as const) {
+    const { render, renderInstalled } = await loadPage((method) => (method === 'catalog' ? three : { plugins: mine }));
+    render();
+    await tick();
+    renderInstalled();
+    await tick();
+    assert.ok(texts(renderInstalled()).includes(said), said);
+    propsOf(render(), 'select', 'filter').onChange({ value: 'updates' });
+    await tick();
+    assert.ok(texts(render()).includes(mine.some((p) => p === tui) ? '没有发现更新。仅终端的插件不检查更新。' : '已安装的插件都是最新版。'));
+  }
 });

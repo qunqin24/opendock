@@ -68,9 +68,12 @@ function createInstalledPage(app, pictures, actions, rows) {
   function installedView() {
     const all = [...state.installed.values()].sort(installedOrder);
     const outdated = all.filter((p) => p.outdated && p.status !== "failed");
+    // A terminal-only plugin's version is not known here: nothing says it is up to date.
+    const terminal = all.filter((p) => p.cli).length;
+    const current = terminal === 0 ? t("upToDate") : terminal === all.length ? t("terminalUnchecked") : t("upToDateButTerminal");
     const summary = [
       all.length === 1 ? t("installedSummaryOne") : t("installedSummary", { n: all.length }),
-      outdated.length === 0 ? t("upToDate") : outdated.length === 1 ? t("updatesSummaryOne") : t("updatesSummary", { n: outdated.length }),
+      outdated.length === 0 ? current : outdated.length === 1 ? t("updatesSummaryOne") : t("updatesSummary", { n: outdated.length }),
     ].join(" · ");
     /** @type {UiNode[]} */
     const nodes = [

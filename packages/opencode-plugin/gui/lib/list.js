@@ -139,7 +139,7 @@ function createList(app, pictures, actions, rows) {
     const empty = words
       ? t("noneSearch", { query: words })
       : state.filter === "updates"
-        ? t("noneUpdates")
+        ? t([...state.installed.values()].some((p) => p.cli) ? "noneUpdatesTerminal" : "noneUpdates")
         : state.filter === "installed" && !state.category && state.compat === "all"
           ? t("noneInstalled")
           : t("noneFilter");
