@@ -2,7 +2,8 @@
 // Psychoscript host: it adds the page and the command, loads the catalog over the RPC and draws it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
 
@@ -26,8 +27,29 @@ test('gui manifest: exported, published, and versioned with the package', async 
   assert.equal(manifest.version, pkg.version, 'release-please bumps both (extra-files)');
   assert.match(String(manifest.contract), /^\d+\.\d+$/);
   assert.deepEqual(manifest.capabilities, ['server-write']);
-  for (const file of ['gui/plugin.toml', `gui/${manifest.entry}`, 'gui/icons/cards.svg']) assert.ok(pkg.files.includes(file), `${file} is published`);
+  // Every module the entry reaches, and every module in lib/: one left out of `files` breaks the published page.
+  const modules = new Set<string>();
+  const visit = (file: string) => {
+    if (modules.has(file)) return;
+    modules.add(file);
+    for (const [, id] of readFileSync(path.join(root, file), 'utf8').matchAll(/(?<![\w.@])require\("(\.[^"]*)"\)/g)) {
+      visit(path.posix.join(path.posix.dirname(file), id));
+    }
+  };
+  visit(`gui/${manifest.entry}`);
+  for (const name of await readdir(path.join(root, 'gui/lib'))) assert.ok(modules.has(`gui/lib/${name}`), `gui/lib/${name} is required from the entry`);
+  for (const file of ['gui/plugin.toml', 'gui/icons/cards.svg', ...modules]) assert.ok(pkg.files.includes(file), `${file} is published`);
 });
+
+/** Loads a module of gui/ as the host does: CommonJS, local modules by relative path, one instance each. */
+function requireGui(context: vm.Context, host: Record<string, unknown>, file: string, loaded = new Map<string, unknown>()): unknown {
+  if (loaded.has(file)) return loaded.get(file);
+  const module = { exports: {} as unknown };
+  const require = (id: string) => (id in host ? host[id] : requireGui(context, host, path.join(path.dirname(file), id), loaded));
+  vm.runInContext(`(function (module, require) {${readFileSync(file, 'utf8')}\n})`, context, { filename: file })(module, require);
+  loaded.set(file, module.exports);
+  return module.exports;
+}
 
 type Node = { type: string; args: unknown[] };
 const texts = (node: unknown): string[] => {
@@ -56,7 +78,6 @@ const propsOf = (tree: unknown, type: string, key: string): any =>
     .find((a) => a && typeof a === 'object' && (a as { key?: string }).key === key);
 
 async function loadPage(rpc: (method: string, input: unknown) => unknown, locale = 'zh-CN') {
-  const source = await readFile(path.join(root, 'gui/init.js'), 'utf8');
   const signal = () => ({ Connect() {} });
   const ui = new Proxy(
     { each: (items: unknown[], _k: unknown, _v: unknown, build: (i: unknown, n: number) => unknown) => items.map(build) },
@@ -119,10 +140,9 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
       added.command ??= spec;
     },
   };
-  const module = { exports: undefined as unknown };
-  const require = (id: string) => (id === '@opencode/plugin' ? { defineWindow: (setup: unknown) => setup } : ui);
-  vm.runInNewContext(source, { module, require, setTimeout, clearTimeout, console });
-  (module.exports as (c: typeof ctx) => void)(ctx);
+  const context = vm.createContext({ setTimeout, clearTimeout, console });
+  const host = { '@opencode/plugin': { defineWindow: (setup: unknown) => setup }, '@opencode/ui': ui };
+  (requireGui(context, host, path.join(root, 'gui/init.js')) as (c: typeof ctx) => void)(ctx);
   const view = { Memo: (_k: string, _v: unknown, build: () => unknown) => build() };
   const render = () => added.page.render(view, {}) as Node;
   const renderInstalled = () => added.pages.find((p) => p.id === 'installed').render(view, {}) as Node;

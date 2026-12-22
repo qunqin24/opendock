@@ -26,8 +26,12 @@ any folder above it lists it, which is where OpenCode looks. A config file that
 does not parse is never edited; the error names the file and line.
 
 The Desktop page is a Psychoscript GUI plugin (`./gui-experimental` →
-`gui/plugin.toml`, plain JavaScript in `gui/init.js`, no build), which OpenCode
-Desktop runs since 2.6 (Psychoscript is still experimental). It calls the
+`gui/plugin.toml`, plain JavaScript, no build), which OpenCode
+Desktop runs since 2.6 (Psychoscript is still experimental). `gui/init.js` is the
+entry; `gui/lib/` holds the rest, loaded with `require("./…")`: `state.js` (host services, what is
+known, loading), `actions.js`, `pictures.js`, the pages (`list.js`, `plugin-page.js`, `author-page.js`,
+`installed-page.js`, sharing `rows.js`), and the plain helpers (`format.js`, `readme.js`, `strings.js`,
+`styles.js`). A new module also goes into `files` in `package.json`; a test checks it. It calls the
 server part's `opendock` RPC and OpenCode's own plugin check and update, and
 draws a plugin's README from the HTML the site already sanitizes, converted to
 Markdown (paragraphs of images, such as badges, are drawn as images).
