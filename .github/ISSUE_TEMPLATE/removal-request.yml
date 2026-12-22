@@ -1,13 +1,12 @@
-name: 下架 / 黑名单请求
-description: 要求停止收录某个包，或举报恶意、侵权的包
-title: "[下架] "
-labels: [removal]
+name: Removal request / 下架请求
+description: Stop listing a package, or report a malicious or infringing one / 要求停止收录某个包，或举报恶意、侵权的包
+title: "[Removal] "
 body:
   - type: input
     id: package
     attributes:
-      label: 包名
-      description: npm 上的完整包名
+      label: Package / 包名
+      description: The full npm name. / npm 上的完整包名。
       placeholder: opencode-your-plugin
     validations:
       required: true
@@ -15,26 +14,26 @@ body:
   - type: dropdown
     id: reason
     attributes:
-      label: 原因
+      label: Reason / 原因
       options:
-        - 我是作者，要求下架自己的包
-        - 恶意软件 / 钓鱼
-        - 侵权
-        - 其他
+        - I am the author and want my package removed / 我是作者，要求下架自己的包
+        - Malware or phishing / 恶意软件或钓鱼
+        - Infringement / 侵权
+        - Other / 其他
     validations:
       required: true
 
   - type: textarea
     id: detail
     attributes:
-      label: 说明
-      description: 作者下架请说明如何验证身份（如包仓库链接）；举报请给出证据
+      label: Details / 说明
+      description: Authors, say how we can verify it is you (such as the package's repository); for a report, add evidence. / 作者请说明如何验证身份（如包的仓库链接）；举报请给出证据。
     validations:
       required: true
 
   - type: markdown
     attributes:
       value: |
-        ---
-        提示：如果你只是想下架**自己的**包，从 package.json 的 keywords 里移除
-        `opencode-plugin` 即可，次日抓取后就会自动消失，无需提 issue。
+        If npm search found your package (you did not submit it on the site), you can also remove `opencode-plugin` and `opencode-plugins` from the keywords in package.json and publish a new version: it drops off after a later daily sync, no issue needed.
+
+        如果你的包是通过 npm 关键词自动收录的（不是在网站上提交的），也可以从 package.json 的 keywords 里移除 `opencode-plugin` 和 `opencode-plugins` 并发布新版本，之后的每日同步会自动移除，无需提 issue。

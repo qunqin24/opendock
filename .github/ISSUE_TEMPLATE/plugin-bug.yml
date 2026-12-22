@@ -1,0 +1,64 @@
+name: OpenCode plugin bug / OpenCode 插件 Bug
+description: The market inside OpenCode (opencode-opendock) — Desktop pages, /market, or the agent tools / OpenCode 里的插件市场出了问题
+title: "[Plugin] "
+labels: [bug]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen? / 问题出在哪里
+      multiple: true
+      options:
+        - OpenCode Desktop / 桌面版
+        - Terminal (/market) / 终端
+        - Agent tools (opendock_search, opendock_install, …) / 智能体工具
+    validations:
+      required: true
+
+  - type: input
+    id: opencode-version
+    attributes:
+      label: OpenCode version / OpenCode 版本
+      description: "Desktop: Settings › About. Terminal: `opencode --version`. / 桌面版看「设置 › 关于」，终端运行 `opencode --version`。"
+      placeholder: "2.6.6"
+    validations:
+      required: true
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: opencode-opendock version / 插件版本
+      description: "Shown by `/market-installed`. / 用 `/market-installed` 查看。"
+      placeholder: "0.1.1"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system / 操作系统
+      placeholder: macOS 26, Windows 11, Ubuntu 26.04
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / 发生了什么，期望是什么
+      description: Steps to reproduce and a screenshot help. / 附上复现步骤和截图会更快。
+    validations:
+      required: true
+
+  - type: input
+    id: package
+    attributes:
+      label: Plugin involved / 涉及的插件
+      description: If it happens with one plugin only, its npm name. / 如果只在某个插件上出现，填它的 npm 包名。
+      placeholder: opencode-some-plugin
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or logs / 报错或日志
+      description: Remove tokens, keys and private paths first. / 请先删掉令牌、密钥和隐私路径。
+      render: text
