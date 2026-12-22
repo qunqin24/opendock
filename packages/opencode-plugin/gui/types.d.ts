@@ -18,7 +18,7 @@ export type AuthorDetail = { login: string; avatar: string | null; github: boole
   stars: number; downloadsMonth: number; plugins: CatalogEntry[] };
 export type InstalledPlugin = { name: string; target: string; version: string | null; outdated: boolean;
   status: "active" | "failed" | "configured"; error: string | null; project: boolean;
-  file?: string; cli?: boolean };
+  file?: string; cli?: boolean; unlisted?: boolean };
 export type Filter = "all" | "installed" | "updates";
 export type Compat = "all" | "v2" | "v1" | "desktop";
 export type Sort = "score" | "downloads" | "stars" | "updated" | "name";

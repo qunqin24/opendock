@@ -12,6 +12,9 @@ const RECENT_MS = 2 * 60_000;
 /** A success toast younger than this may have gone with the old script: it is shown again. */
 const SAID_MS = 5000;
 const POLL_MS = 3000;
+/** OpenCode takes about half a second to unload a plugin, a few to load a new version. */
+const SETTLE_MS = 30_000;
+const SETTLE_POLL_MS = 300;
 
 /** @param {App} app */
 function createResume(app) {
@@ -89,9 +92,24 @@ function createResume(app) {
       });
     }
     const mine = state.installed.get(c.names[0]);
-    const listed = !!mine && (c.scope === "project" ? mine.project : true);
-    // Removed for all projects: a project that lists it itself keeps it.
-    return c.kind === "install" ? listed : !mine || (c.scope === "global" && mine.project);
+    if (c.kind === "install") return !!mine && (c.scope === "project" ? mine.project : true);
+    // Removed from one scope, it can stay in the other. OpenCode still lists it until it has reloaded.
+    return !mine || (c.scope === "global" ? mine.project : !mine.project && !mine.unlisted);
+  }
+
+  /**
+   * Waits until what is installed shows the change, so that nothing is called done while the list
+   * still says otherwise. Throws when it never does.
+   * @param {Change} c
+   */
+  async function settled(c) {
+    const deadline = Date.now() + SETTLE_MS;
+    for (;;) {
+      await loadInstalled();
+      if (happened(c)) return;
+      if (Date.now() > deadline) throw new Error(t("unconfirmed", { name: c.names.join(", ") }));
+      await new Promise((resolve) => setTimeout(() => resolve(undefined), SETTLE_POLL_MS));
+    }
   }
 
   /** The script that asked is gone and its answer with it: watch what is installed instead. @param {number} deadline */
@@ -137,7 +155,7 @@ function createResume(app) {
   });
 
   restore();
-  return { begin, end };
+  return { begin, end, settled };
 }
 
 module.exports = createResume;

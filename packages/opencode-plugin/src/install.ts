@@ -13,7 +13,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { applyEdits, findNodeAtLocation, modify, parseTree, printParseErrorCode, type Node, type ParseError } from 'jsonc-parser';
+import { applyEdits, createScanner, findNodeAtLocation, modify, parseTree, printParseErrorCode, type Node, type ParseError } from 'jsonc-parser';
 
 /** "@scope/pkg@1.2.0" → "@scope/pkg", "pkg@latest" → "pkg"; Git and path specs are returned as given. */
 export function packageName(spec: string): string {
@@ -133,6 +133,15 @@ function readPlugins(text: string): { items: Node[]; isList: boolean; problem: s
 
 const cannotEdit = (file: string, problem: string) => new MarketError(`${file} was not changed: ${problem}. Fix the file, then try again.`);
 
+/**
+ * Throws unless an edited config still parses and lists exactly these packages: a config OpenCode
+ * cannot read takes every plugin in it down. Called before anything is written.
+ */
+function checkEdit(file: string, text: string, names: (string | null)[]) {
+  const after = readPlugins(text);
+  if (after.problem || after.items.map(entryName).join('\n') !== names.join('\n')) throw cannotEdit(file, 'the edit would have broken it');
+}
+
 /** The plugins these config files list; a file that cannot be read lists none. */
 async function pluginsIn(files: string[]): Promise<ConfiguredPlugin[]> {
   const found: ConfiguredPlugin[] = [];
@@ -196,8 +205,28 @@ export async function addToProject(directory: string, spec: string): Promise<str
         : isList
           ? modify(text, ['plugins', -1], spec, { ...FORMAT, isArrayInsertion: true })
           : modify(text, ['plugins'], [spec], FORMAT);
-  await writeFile(file, applyEdits(text, edits));
+  const names = items.map(entryName);
+  const edited = applyEdits(text, edits);
+  checkEdit(file, edited, index >= 0 ? names : [...names, packageName(spec)]);
+  await writeFile(file, edited);
   return file;
+}
+
+/**
+ * The text without the list's item at `index`. The last of several is cut out here: jsonc-parser's
+ * `modify` expects a line break before the `]`, and leaves half of the item in a list on one line.
+ */
+function withoutItem(text: string, items: Node[], index: number): string {
+  if (index === 0 || index < items.length - 1) return applyEdits(text, modify(text, ['plugins', index], undefined, FORMAT));
+  const item = items[index];
+  const before = items[index - 1].offset + items[index - 1].length;
+  const scanner = createScanner(text, true);
+  scanner.setPosition(before);
+  scanner.scan(); // the comma between the two, whatever comments are around it
+  const comma = scanner.getTokenOffset();
+  // From the end of what stays before the item: its line goes with it.
+  const start = before + text.slice(before, item.offset).trimEnd().length;
+  return text.slice(0, comma) + text.slice(comma + 1, Math.max(comma + 1, start)) + text.slice(item.offset + item.length);
 }
 
 /**
@@ -211,15 +240,18 @@ export async function removeFromProject(directory: string, name: string): Promis
   for (const file of projectConfigFiles(directory)) {
     const before = await readFile(file, 'utf8').catch(() => '');
     let text = before;
+    const names = readPlugins(before).items.map(entryName).filter((n) => n !== wanted);
     // Remove from the end so earlier indexes stay valid.
     for (;;) {
       const { items, problem } = readPlugins(text);
       const index = items.map(entryName).lastIndexOf(wanted);
       if (index < 0) break;
       if (problem) throw cannotEdit(file, problem);
-      text = applyEdits(text, modify(text, ['plugins', index], undefined, FORMAT));
+      text = withoutItem(text, items, index);
     }
-    if (text !== before) changed.push({ file, text });
+    if (text === before) continue;
+    checkEdit(file, text, names);
+    changed.push({ file, text });
   }
   for (const { file, text } of changed) await writeFile(file, text);
   return changed.map((c) => c.file);

@@ -547,6 +547,38 @@ test('gui: a success just said is said again after a reload, and a page opened l
   assert.equal(propsOf(later.render(), 'button', 'back'), undefined);
 });
 
+test('gui: a removal is not called done while OpenCode still lists the plugin', async () => {
+  const one = { name: 'a-top', target: 'a-top', version: '1.0.0', outdated: false, status: 'active', error: null, project: true, file: '/work/app/.opencode/opencode.jsonc' };
+  let mine: object[] = [one];
+  // As OpenCode does: gone from the config at once, from its list only when it has reloaded.
+  const rpc = (method: string) => (method === 'catalog' ? three : method === 'remove' ? ((mine = [{ ...one, project: false, file: undefined, unlisted: true }]), {}) : { plugins: mine });
+  const page = await loadPage(rpc);
+  page.renderInstalled();
+  await tick();
+  propsOf(page.renderInstalled(), 'button', 'remove').onPress();
+  await tick();
+  assert.deepEqual(page.toasts.map((t) => [t.variant, t.dismissed]), [['loading', false]]);
+  mine = [];
+  await new Promise((r) => setTimeout(r, 400));
+  assert.deepEqual(page.toasts.map((t) => t.title), ['正在卸载 a-top…', '已卸载 a-top']);
+  assert.ok(page.toasts[0].dismissed);
+  assert.ok(!texts(page.renderInstalled()).join('\n').includes('a-top'));
+});
+
+test('gui: a removal OpenCode never shows is said to be unconfirmed', async () => {
+  let now = Date.parse('2026-01-01T00:00:00Z');
+  const mine = [{ name: 'a-top', target: 'a-top', version: '1.0.0', outdated: false, status: 'active', error: null, project: false }];
+  const page = await loadPage((method) => (method === 'catalog' ? three : { plugins: mine }), 'zh-CN', new Map(), { now: () => now });
+  page.renderInstalled();
+  await tick();
+  propsOf(page.renderInstalled(), 'button', 'remove').onPress();
+  await tick();
+  now += 31_000;
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(page.toasts.at(-1)?.variant, 'error');
+  assert.match(page.toasts.at(-1)!.title, /无法确认对 a-top 的更改/);
+});
+
 test('gui: a catalog left open for half an hour is asked for again quietly, and kept when that fails', async () => {
   let now = Date.parse('2026-01-01T00:00:00Z');
   let answer: 'old' | 'new' | 'down' = 'old';

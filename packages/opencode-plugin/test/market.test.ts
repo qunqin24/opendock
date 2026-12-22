@@ -138,6 +138,32 @@ test('project config: add keeps comments, replaces the same package, remove take
   assert.deepEqual(await removeFromProject(dir, 'not-there'), []);
 });
 
+test('project config: removing leaves a config that still parses, however the list is written', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'opendock-market-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'opencode.jsonc');
+  for (const [before, after] of [
+    ['{ "plugins": ["keep", "gone"] }', '{ "plugins": ["keep"] }'],
+    ['{"plugins":["keep","gone"]}', '{"plugins":["keep"]}'],
+    ['{ "plugins": ["keep", "gone",] }', '{ "plugins": ["keep",] }'],
+    // Not the last one: jsonc-parser takes it out, and breaks the lines as it does.
+    ['{ "plugins": ["gone", "keep", "gone@1.0.0"] }', '{\n  "plugins": [\n    "keep"\n  ]\n}'],
+    ['{ "plugins": ["keep", { "package": "gone", "options": { "x": [1, 2] } }] }', '{ "plugins": ["keep"] }'],
+    ['{ "plugins": ["gone"] }', '{\n  "plugins": []\n}'],
+    ['{\n  "plugins": [\n    "keep", // mine, "all"\n    "gone"\n  ]\n}', '{\n  "plugins": [\n    "keep" // mine, "all"\n  ]\n}'],
+    ['{\r\n  "plugins": [\r\n    "keep",\r\n    "gone"\r\n  ]\r\n}', '{\r\n  "plugins": [\r\n    "keep"\r\n  ]\r\n}'],
+  ]) {
+    await writeFile(file, before);
+    assert.deepEqual(await removeFromProject(dir, 'gone'), [file]);
+    assert.equal(await readFile(file, 'utf8'), after);
+  }
+  // The bracket would end up inside the comment: refused, not written.
+  const risky = '{ "plugins": ["keep", // mine\n  "gone"] }';
+  await writeFile(file, risky);
+  await assert.rejects(removeFromProject(dir, 'gone'), /was not changed/);
+  assert.equal(await readFile(file, 'utf8'), risky);
+});
+
 test('project config: a subfolder has what the folders above list, and removing takes it from there', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'opendock-market-'));
   t.after(() => rm(dir, { recursive: true, force: true }));

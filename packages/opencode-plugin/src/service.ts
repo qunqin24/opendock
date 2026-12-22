@@ -42,6 +42,8 @@ export interface InstalledPlugin {
   project: boolean;
   /** The project config file that lists it: the opened folder's, or one of a folder above. */
   file?: string;
+  /** Loaded, but in no config the market reads: just removed and not unloaded yet, or listed elsewhere. */
+  unlisted?: boolean;
   /** From cli.json: a TUI-only plugin the terminal loads itself. */
   cli?: boolean;
 }
@@ -88,6 +90,7 @@ export class Market {
       terminalPlugins(),
     ]);
     const inProject = new Map(project.map((p) => [p.name, p.file]));
+    const inGlobal = new Set(global.map((p) => p.name));
     const out = new Map<string, InstalledPlugin>();
     for (const p of loaded) {
       if (p.source.type !== 'package' || !p.source.target) continue;
@@ -100,7 +103,7 @@ export class Market {
         status: p.state.status,
         error: p.state.status === 'failed' ? p.state.error : null,
         project: inProject.has(name),
-        ...(inProject.has(name) ? { file: inProject.get(name) } : {}),
+        ...(inProject.has(name) ? { file: inProject.get(name) } : inGlobal.has(name) ? {} : { unlisted: true }),
       });
     }
     // In a config but not in OpenCode's list: it is still being downloaded, or only the terminal loads it.
