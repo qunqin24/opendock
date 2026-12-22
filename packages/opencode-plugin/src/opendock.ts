@@ -105,7 +105,8 @@ export function detectLocale(preferred?: unknown, env: Record<string, string | u
     if (tag === 'c' || tag === 'posix') continue;
     const exact = LOCALES.find((l) => l.toLowerCase() === tag);
     if (exact) return exact;
-    if (tag.startsWith('zh')) return /tw|hk|mo|hant/.test(tag) ? 'zh-TW' : 'zh';
+    // "zht" is how OpenCode names traditional Chinese.
+    if (tag.startsWith('zh')) return /tw|hk|mo|hant|zht/.test(tag) ? 'zh-TW' : 'zh';
     if (tag.startsWith('pt')) return 'pt-BR';
     const base = LOCALES.find((l) => l === tag.split('-')[0]);
     if (base) return base;

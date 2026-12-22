@@ -30,7 +30,7 @@ function detectLocale(candidates) {
     if (tag === "c" || tag === "posix") continue;
     const exact = LOCALES.find((l) => l.toLowerCase() === tag);
     if (exact) return exact;
-    if (tag === "zht" || tag.startsWith("zh")) return /tw|hk|mo|hant|zht/.test(tag) ? "zh-TW" : "zh";
+    if (tag.startsWith("zh")) return /tw|hk|mo|hant|zht/.test(tag) ? "zh-TW" : "zh";
     if (tag.startsWith("pt")) return "pt-BR";
     const base = LOCALES.find((l) => l === tag.split("-")[0]);
     if (base) return base;

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
+import { compact, detectLocale, searchCatalog } from '../src/opendock.ts';
 
 const root = path.join(import.meta.dirname, '..');
 
@@ -416,4 +417,39 @@ test('gui: an avatar is asked for once across pages, the next page\'s come early
   render();
   await tick();
   assert.deepEqual(asked.slice(before).flat(), ['https://example.com/large.png'], 'the details page asks only for the README picture');
+});
+
+// gui/lib/format.js is CommonJS for the Desktop host and src/opendock.ts is a TypeScript module for Node:
+// no one file serves both, so the copies are held to the same answers.
+test('gui and src agree on the language, the counts and the search', () => {
+  const gui = requireGui(vm.createContext({}), {}, path.join(root, 'gui/lib/format.js')) as {
+    detectLocale: (candidates: unknown[]) => string;
+    compact: (n: number | null | undefined) => string;
+    searchCatalog: (plugins: unknown[], query: string, names: Record<string, string>) => { name: string }[];
+  };
+  const tags = ['en', 'en-US', 'zh', 'zh-CN', 'zh_CN.UTF-8', 'zh-Hant', 'zh-Hant-TW', 'zh-HK', 'zht', 'zh-MO', 'pt', 'pt_BR', 'de-DE', 'fr_CA', 'ja', 'ko-KR', 'es-419', 'ru_RU.KOI8-R', 'C', 'POSIX', 'C.UTF-8', 'nl', '', '  '];
+  for (const tag of [...tags, undefined, 7]) assert.equal(gui.detectLocale([tag]), detectLocale(tag, {}), `locale of ${String(tag)}`);
+  // A tag that says nothing is passed over for the next one.
+  assert.equal(gui.detectLocale(['C', 'de']), detectLocale('C', { LANG: 'de' }));
+
+  for (const n of [null, undefined, 0, 7, 999, 1000, 1049, 9999, 10_000, 12_345, 999_999, 1_000_000, 1_250_000, 217_000_000]) {
+    assert.equal(gui.compact(n), compact(n), `count ${n}`);
+  }
+
+  const entry = (name: string, more: object) => ({ name, title: name, description: null, keywords: [], category: 'git', owner: null, score: 0, ...more });
+  const plugins = [
+    entry('opencode-git', { title: 'Git', score: 10 }),
+    entry('git', { score: 1 }),
+    entry('commit-helper', { description: 'Writes git commit messages', keywords: ['conventional'], score: 90 }),
+    entry('Café-Theme', { title: 'Café', category: 'ui', owner: 'Zoë', score: 50 }),
+    entry('@scope/other', { description: 'nothing here', category: 'unknown-id', score: 99 }),
+  ];
+  const names = { git: 'Version control', ui: 'UI & Themes' };
+  for (const query of ['', '  ', 'git', 'GIT commit', 'cafe', 'café', 'zoe', 'themes', 'version', 'conventional', 'unknown-id', 'scope other', 'nomatch']) {
+    assert.deepEqual(
+      [...gui.searchCatalog(plugins, query, names).map((p) => p.name)],
+      searchCatalog(plugins as never, query, names).map((p) => p.name),
+      `search “${query}”`,
+    );
+  }
 });
