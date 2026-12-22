@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { findReadmeVariants, guessLang, normalizeLang, repoPath } from '../lib/readme-langs.mjs';
+import { findReadmeVariants, guessLang, normalizeLang, packageDir, repoPath } from '../lib/readme-langs.mjs';
 
 test('normalizeLang maps the codes repos use onto one key', () => {
   assert.equal(normalizeLang('zh_CN'), 'zh-CN');
@@ -36,6 +36,20 @@ test('findReadmeVariants reads markdown, HTML and reference links, first per lan
     { lang: 'ja', path: 'docs/README.ja.md' },
     { lang: 'ko', path: 'README.ko-KR.md' },
   ]);
+});
+
+test('findReadmeVariants resolves links from the folder of a package README', () => {
+  assert.deepEqual(findReadmeVariants('[简体中文](README.zh-CN.md) [日本語](../../docs/README.ja.md)', 'o/r', 10, 'packages/plugin'), [
+    { lang: 'zh-CN', path: 'packages/plugin/README.zh-CN.md' },
+    { lang: 'ja', path: 'docs/README.ja.md' },
+  ]);
+});
+
+test('packageDir normalizes repository.directory and rejects the root and paths outside it', () => {
+  assert.equal(packageDir('packages/plugin'), 'packages/plugin');
+  assert.equal(packageDir('./packages/plugin/'), 'packages/plugin');
+  assert.equal(packageDir('/plugin'), 'plugin');
+  for (const none of [null, undefined, '', '.', './', '/', '../other', 'a/../../b', { a: 1 }]) assert.equal(packageDir(none), null);
 });
 
 test('guessLang tells a Chinese README from an English one despite code blocks', () => {

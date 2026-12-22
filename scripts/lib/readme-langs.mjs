@@ -120,13 +120,25 @@ function hrefs(markdown) {
 }
 
 /**
- * Translated READMEs this one links to, first link per language wins:
- * `[{ lang: 'zh-CN', path: 'README.zh-CN.md' }, …]`.
+ * The folder a package says it lives in (`repository.directory`), relative to
+ * the repository root, or null for the root itself and for anything that
+ * climbs out of it.
  */
-export function findReadmeVariants(markdown, repoSlug, max = 10) {
+export function packageDir(directory) {
+  if (typeof directory !== 'string') return null;
+  const parts = directory.trim().split('/').filter((part) => part && part !== '.');
+  return parts.length && !parts.includes('..') ? parts.join('/') : null;
+}
+
+/**
+ * Translated READMEs this one links to, first link per language wins:
+ * `[{ lang: 'zh-CN', path: 'README.zh-CN.md' }, …]`. `baseDir` is the folder
+ * the README sits in ('' for the root), which its relative links start from.
+ */
+export function findReadmeVariants(markdown, repoSlug, max = 10, baseDir = '') {
   const found = new Map();
   for (const href of hrefs(markdown)) {
-    const path = repoPath(href, repoSlug);
+    const path = repoPath(href, repoSlug, baseDir);
     if (!path) continue;
     const m = path.split('/').pop().match(VARIANT_FILE);
     const lang = m && normalizeLang(m[1]);

@@ -38,7 +38,7 @@ import { computeScore, healthSignals, credibleStars } from './lib/score.mjs';
 import { BingTranslator } from './lib/translate.mjs';
 import { TRANSLATABLE_FILE, TranslationCache, translatableByLocale, translateDescriptions, formatStats } from './lib/descriptions.mjs';
 import { DESCRIPTION_LOCALES } from './lib/description-locales.mjs';
-import { findReadmeVariants, guessLang } from './lib/readme-langs.mjs';
+import { findReadmeVariants, guessLang, packageDir } from './lib/readme-langs.mjs';
 import { CODE_CHECK_REVISION, detectCompat, detectCompatFromTarball, detectSurfaces, isCodeFile, recentVersions } from './lib/compat.mjs';
 import { fetchNpmTarball, readmeFromFiles, tarballFiles } from './lib/npm-readme.mjs';
 import { CACHE_DIR, SNAPSHOT_DIR, STATE_DIR } from './lib/paths.mjs';
@@ -224,6 +224,45 @@ async function fetchRepos(slugs, cache) {
 }
 
 /**
+ * The README in a package's own folder (`repository.directory`), for packages
+ * published from a monorepo: the one at the root is about the whole
+ * repository. Returns Map<package name, { path, text }>.
+ */
+async function fetchPackageReadmes(records, repoOf, cache) {
+  const BATCH = 25;
+  const wanted = records.flatMap((r) => {
+    const dir = packageDir(r.directory);
+    const slug = dir && repoOf(r)?.nameWithOwner;
+    return slug ? [{ name: r.name, dir, slug, key: `${slug.toLowerCase()}:${dir}` }] : [];
+  });
+  const pending = [...new Map(wanted.filter((w) => cache.get(w.key) === undefined).map((w) => [w.key, w])).values()];
+
+  for (let i = 0; i < pending.length; i += BATCH) {
+    const batch = pending.slice(i, i + BATCH);
+    const blob = (alias, file) => `${alias}: object(expression: ${JSON.stringify(`HEAD:${file}`)}) { ... on Blob { text } }`;
+    const { data } = await graphqlBatch(batch.map(({ slug, dir }, n) => {
+      const [owner, repo] = slug.split('/');
+      return `  r${n}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(repo)}) { ${blob('upper', `${dir}/README.md`)} ${blob('lower', `${dir}/readme.md`)} }`;
+    }));
+    batch.forEach(({ key, dir }, n) => {
+      const repo = data[`r${n}`];
+      if (!repo) return; // the repo failed this time; ask again next run
+      const file = repo.upper?.text ? 'README.md' : 'readme.md';
+      const text = repo.upper?.text ?? repo.lower?.text ?? null;
+      cache.set(key, text && { path: `${dir}/${file}`, text });
+    });
+    process.stdout.write(`\r  package readmes ${Math.min(i + BATCH, pending.length)}/${pending.length}`);
+  }
+  if (pending.length) process.stdout.write('\n');
+  await cache.save();
+
+  return new Map(wanted.flatMap(({ name, key }) => {
+    const found = cache.get(key);
+    return found && found.text.length > README_MIN ? [[name, found]] : [];
+  }));
+}
+
+/**
  * Translated READMEs that a plugin's README links to ("English · 简体中文").
  * A second, smaller GraphQL pass: the paths are only known once the main
  * README is in hand. Returns Map<slug, [{ lang, text }]>.
@@ -234,7 +273,8 @@ async function fetchReadmeVariants(plugins, cache) {
   for (const p of plugins) {
     if (!p.hasReadme || !p.repoSlug) continue;
     const own = guessLang(p.readme);
-    const variants = findReadmeVariants(p.readme, p.repoSlug).filter((v) => v.lang !== own);
+    const baseDir = p.readmePath ? path.posix.dirname(p.readmePath) : '';
+    const variants = findReadmeVariants(p.readme, p.repoSlug, 10, baseDir).filter((v) => v.lang !== own);
     if (variants.length) wanted.push({ p, variants });
   }
 
@@ -470,6 +510,7 @@ async function main() {
       versions: doc.versions ?? [],
       tarball: doc.tarball ?? null,
       gh: parseGitHub(repoUrl),
+      directory: doc.repoDirectory ?? null,
     };
   });
 
@@ -477,14 +518,26 @@ async function main() {
   log(`fetching ${slugs.length} GitHub repos…`);
   const repos = await fetchRepos(slugs, repoCache);
   const repoOf = (r) => (r.gh ? repos.get(`${r.gh.owner}/${r.gh.repo}`.toLowerCase()) : null);
+
+  // Best effort: without it a package falls back to the README at the root.
+  let packageReadmes = new Map();
+  try {
+    log('fetching READMEs from package folders…');
+    packageReadmes = await fetchPackageReadmes(records, repoOf, await cache('package-readmes.json', 20));
+    log(`  ${packageReadmes.size} found`);
+  } catch (err) {
+    log(`  package readmes skipped: ${err?.message ?? err}`);
+  }
   const githubReadme = (r) => {
+    const own = packageReadmes.get(r.name);
+    if (own) return own.text;
     const repo = repoOf(r);
     return repo?.readme?.text ?? repo?.readmeLower?.text ?? null;
   };
 
   // One tarball download serves two needs:
   // - a README for packages without a usable one on GitHub (no repo field,
-  //   private repo, README inside a monorepo folder);
+  //   private repo, a monorepo folder the manifest does not name);
   // - the plugin API (V1/V2) read from the published code, for packages whose
   //   manifest names none. The code is only read as text, never run.
   // A published version never changes, so both are cached by name@version
@@ -569,6 +622,8 @@ async function main() {
     const fromGitHub = githubReadme(r);
     const fromNpm = npmReadmes.get(r.name) ?? null;
     const readme = fromNpm && fromNpm.length > (fromGitHub?.length ?? 0) ? fromNpm : fromGitHub;
+    // Where it sits in the repo when that is not the root.
+    const readmePath = readme === fromGitHub ? (packageReadmes.get(r.name)?.path ?? null) : null;
     const stars = repo?.stargazerCount ?? 0;
 
     if (stars > 0) {
@@ -606,6 +661,8 @@ async function main() {
       ...(monthly.has(r.name) ? {} : { downloadsMonthUnknown: true }),
       ...(weekly.has(r.name) ? {} : { downloadsWeekUnknown: true }),
       readme,
+      // Transient, like readme: written into the README file and removed from the snapshot.
+      readmePath,
       hasReadme: Boolean(readme && readme.length > README_MIN),
       featured: featured.has(r.name),
       opencode: target,
@@ -778,17 +835,21 @@ async function main() {
   let variantCount = 0;
   await mapLimit(kept, 20, async (p) => {
     if (!p.hasReadme) return;
-    await writeFile(path.join(README_DIR, `${p.slug}.md`), p.readme);
+    // First line: where the file lives in the repo (none for the root README), so the
+    // site resolves its relative links and images from that folder (lib/data.ts readReadme).
+    const sourced = (file, text) => (file ? `<!-- opendock:source ${file} -->\n${text}` : text);
+    await writeFile(path.join(README_DIR, `${p.slug}.md`), sourced(p.readmePath, p.readme));
     // `@` never appears in a slug, so these can't collide with a plugin's own file.
     for (const v of variants.get(p.slug) ?? []) {
-      // First line: where the file lives in the repo, so the site resolves its
-      // relative links and images from that folder (lib/data.ts getLocalizedReadme).
-      await writeFile(path.join(README_DIR, `${p.slug}@${v.lang}.md`), `<!-- opendock:source ${v.path} -->\n${v.text}`);
+      await writeFile(path.join(README_DIR, `${p.slug}@${v.lang}.md`), sourced(v.path, v.text));
       variantCount++;
     }
     readmeCount++;
   });
-  for (const p of kept) delete p.readme;
+  for (const p of kept) {
+    delete p.readme;
+    delete p.readmePath;
+  }
 
   await rm(DETAILS_DIR, { recursive: true, force: true });
   await mkdir(DETAILS_DIR, { recursive: true });

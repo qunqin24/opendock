@@ -60,6 +60,13 @@ snapshot and admin/API routes return 503.
   next to `server()` is OpenCode's documented dual shape); such answers carry
   `opencodeFromCode: true`. A release older than V2 with no answer either
   way is guessed V1 (`opencodeInferred: true`).
+- **READMEs** — a package that names its folder (`repository.directory`) gets
+  the README from that folder, not the repository's; otherwise the root README,
+  or the npm tarball's when that is longer. A file that does not come from the
+  root starts with `<!-- opendock:source <path> -->`, which the site strips and
+  resolves relative links and images from (`readReadme` in `lib/data.ts`). The
+  plugin's own READMEs (`packages/opencode-plugin/README.md` + `.zh-CN.md`) are
+  for users; how it works is in its `docs/development.md`.
 - **Translated descriptions** — Bing's web translator (unofficial, rate
   limited, never fails the run; `scripts/lib/translate.mjs`) fills
   `descriptionZh` and, for the other site languages
