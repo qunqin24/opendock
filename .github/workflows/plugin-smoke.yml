@@ -1,0 +1,49 @@
+# The OpenCode plugin in a real OpenCode: does the server part load, and do its
+# install and removal work. Only when the plugin or this file changes.
+name: OpenCode plugin smoke test
+
+on:
+  pull_request:
+    paths:
+      - 'packages/opencode-plugin/**'
+      - '.github/workflows/plugin-smoke.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/opencode-plugin/**'
+      - '.github/workflows/plugin-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Plugin in a real OpenCode
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The version the plugin's types are from; raise the two together.
+      OPENCODE_VERSION: 2.6.6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      # The plugin's own dependencies: OpenCode loads it from the checkout.
+      - run: pnpm install --frozen-lockfile --filter opencode-opendock
+      # OpenCode's npm package, one of the ways https://opencode.ai/v2/docs gives.
+      - name: Install OpenCode
+        run: |
+          npm install --global "@opencode/cli@$OPENCODE_VERSION"
+          opencode --version
+      - run: node packages/opencode-plugin/scripts/smoke.mjs
