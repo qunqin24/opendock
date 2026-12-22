@@ -33,7 +33,7 @@ opencode plugin add opencode-opendock
 
 ### 已安装插件
 
-列出这个 OpenCode 加载的所有 npm 插件和版本。可以检查更新，更新一个或全部更新，也可以卸载不再用的。加载失败的插件会在这里显示错误原因。
+列出这个 OpenCode 加载的所有 npm 插件和版本。可以检查更新，更新一个或全部更新，也可以卸载不再用的。加载失败的插件会在这里显示错误原因。有新版本时会弹出提醒，最多一天一次。
 
 ![“已安装插件”页：显示版本，有“检查更新”按钮，每个插件都能卸载](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/installed.zh.png)
 
