@@ -5,27 +5,25 @@ const { WRITE_TIMEOUT_S, tuiOnly, messageOf, baseName } = require("./format.js")
 /** @typedef {import('../types').PluginDetail} PluginDetail */
 /** @typedef {ReturnType<typeof import("./state.js")>} App */
 
-/** @param {App} app */
-function createActions(app) {
-  const { Server, Toast, Dialog, Menu, changed, t, state, where, failureOf, rpc, loadInstalled, relistSoon, openPlugin } = app;
+/** @typedef {import('../types').Change} Change */
+/** @typedef {ReturnType<typeof import("./resume.js")>} Resume */
+
+/** @param {App} app @param {Resume} resume */
+function createActions(app, resume) {
+  const { Server, Dialog, Menu, t, state, where, failureOf, rpc, loadInstalled, relistSoon, openPlugin } = app;
 
   /**
-   * Runs one change with a toast that says what is happening, then lists what is installed again.
-   * @param {string} name @param {string} doing @param {string} done @param {() => Promise<unknown>} work
+   * Runs one change, said by resume's toasts, then lists what is installed again.
+   * @param {Change} change @param {() => Promise<unknown>} work
    */
-  async function run(name, doing, done, work) {
-    state.busy = name;
-    changed.Fire();
-    const toast = Toast.Show({ variant: "loading", title: doing, persistent: true });
+  async function run(change, work) {
+    resume.begin(change);
     try {
       await work();
-      toast.Dismiss();
-      Toast.Success(done);
+      resume.end();
     } catch (error) {
-      toast.Dismiss();
-      Toast.Error(t("failed"), messageOf(error));
+      resume.end(messageOf(error));
     } finally {
-      state.busy = undefined;
       await loadInstalled();
     }
   }
@@ -36,7 +34,7 @@ function createActions(app) {
       const ok = await Dialog.ConfirmAsync({ title: t("unknownTitle", { name: p.name }), body: t("unknownBody"), confirmLabel: t("install") });
       if (!ok) return;
     }
-    await run(p.name, t("installing", { name: p.name }), t("installedToast", { name: p.name }), () => rpc("install", { name: p.name, scope }, WRITE_TIMEOUT_S));
+    await run({ kind: "install", names: [p.name], scope }, () => rpc("install", { name: p.name, scope }, WRITE_TIMEOUT_S));
   }
 
   /** @param {InstalledPlugin} mine */
@@ -49,26 +47,21 @@ function createActions(app) {
       destructive: true,
     });
     if (!ok) return;
-    await run(mine.name, t("removing", { name: mine.name }), t("removed", { name: mine.name }), () =>
-      rpc("remove", { name: mine.name, target: mine.target, scope: mine.project ? "project" : "global" }, WRITE_TIMEOUT_S),
-    );
+    const scope = mine.project ? "project" : "global";
+    await run({ kind: "remove", names: [mine.name], scope }, () => rpc("remove", { name: mine.name, target: mine.target, scope }, WRITE_TIMEOUT_S));
   }
 
   /** OpenCode's own plugin update (`POST /api/plugin/update`), as the TUI's `client.plugin.update`. @param {InstalledPlugin[]} plugins */
   async function update(plugins) {
-    const one = plugins.length === 1 ? plugins[0].name : undefined;
-    await run(
-      one ?? "*",
-      one ? t("updating", { name: one }) : t("updatingAll"),
-      one ? t("updated_", { name: one }) : t("updatedAll"),
-      async () => {
-        if (!Server.IsLive()) throw new Error(t("noServer"));
-        const res = await Server.RequestAsync("POST", "/api/plugin/update", { targets: plugins.map((p) => p.target) }, where(WRITE_TIMEOUT_S));
-        if (!res.ok) throw new Error(failureOf(res));
-        // An update changes no config, so no config.updated follows: OpenCode reloads the plugin on its own.
-        relistSoon();
-      },
-    );
+    const names = plugins.map((p) => p.name);
+    const versions = Object.fromEntries(plugins.map((p) => [p.name, p.version]));
+    await run({ kind: "update", names, versions }, async () => {
+      if (!Server.IsLive()) throw new Error(t("noServer"));
+      const res = await Server.RequestAsync("POST", "/api/plugin/update", { targets: plugins.map((p) => p.target) }, where(WRITE_TIMEOUT_S));
+      if (!res.ok) throw new Error(failureOf(res));
+      // An update changes no config, so no config.updated follows: OpenCode reloads the plugin on its own.
+      relistSoon();
+    });
   }
 
   /** Install choices: every project, or only the open one (when there is one and the plugin can). @param {CatalogEntry | PluginDetail} p @param {string} key */

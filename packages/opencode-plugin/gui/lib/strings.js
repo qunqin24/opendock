@@ -127,6 +127,7 @@ const EN = {
   updated_: "Updated {name}",
   updatingAll: "Updating plugins…",
   updatedAll: "Plugins updated",
+  unconfirmed: "Could not confirm the change to {name}. Installed plugins shows what there is now.",
   failed: "Failed",
   noServer: "No OpenCode server is available",
 };
@@ -259,6 +260,7 @@ const ZH = {
   updated_: "已更新 {name}",
   updatingAll: "正在更新插件…",
   updatedAll: "插件已更新",
+  unconfirmed: "无法确认对 {name} 的更改是否完成，请到“已安装插件”里查看现状。",
   failed: "失败",
   noServer: "没有可用的 OpenCode 服务器",
 };
@@ -377,6 +379,7 @@ const ZH_TW = {
   updated_: "已更新 {name}",
   updatingAll: "正在更新外掛…",
   updatedAll: "外掛已更新",
+  unconfirmed: "無法確認對 {name} 的變更是否完成，請到「已安裝外掛」查看現況。",
   failed: "失敗",
   noServer: "沒有可用的 OpenCode 伺服器",
 };

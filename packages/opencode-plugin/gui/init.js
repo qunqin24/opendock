@@ -11,6 +11,7 @@ const { PAGE_ID, INSTALLED_PAGE_ID } = require("./lib/format.js");
 const createState = require("./lib/state.js");
 const createPictures = require("./lib/pictures.js");
 const createActions = require("./lib/actions.js");
+const createResume = require("./lib/resume.js");
 const createRows = require("./lib/rows.js");
 const createList = require("./lib/list.js");
 const createPluginPage = require("./lib/plugin-page.js");
@@ -21,7 +22,8 @@ module.exports = plugin.defineWindow((ctx) => {
   const app = createState(ctx);
   const { Layout, changed, query, prefs, locale, t, state, stacks, remember, start, loadCatalog, checkUpdates, openList } = app;
   const pictures = createPictures(app);
-  const actions = createActions(app);
+  // Takes up where the script before a reload left off.
+  const actions = createActions(app, createResume(app));
   const rows = createRows(app, pictures, actions);
   const { listView } = createList(app, pictures, actions, rows);
   const { pluginView } = createPluginPage(app, pictures, actions, rows);

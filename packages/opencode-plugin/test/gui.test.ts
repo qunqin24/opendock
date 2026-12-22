@@ -78,7 +78,8 @@ const propsOf = (tree: unknown, type: string, key: string): any =>
     .flatMap((n) => n.args)
     .find((a) => a && typeof a === 'object' && (a as { key?: string }).key === key);
 
-async function loadPage(rpc: (method: string, input: unknown) => unknown, locale = 'zh-CN') {
+/** `memory` outlives a script, as the Store's does a reload: pass the same map to load the page again. */
+async function loadPage(rpc: (method: string, input: unknown) => unknown, locale = 'zh-CN', memory = new Map<string, unknown>()) {
   const signal = () => ({ Connect() {} });
   const ui = new Proxy(
     { each: (items: unknown[], _k: unknown, _v: unknown, build: (i: unknown, n: number) => unknown) => items.map(build) },
@@ -87,6 +88,13 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   const added: { page?: any; pages: any[]; commands: any[]; opened?: string; command?: any } = { pages: [], commands: [] };
   const calls: string[] = [];
   const asked: string[][] = [];
+  const toasts: { title: string; variant?: string; actions?: { label: string; run?: () => void }[]; dismissed: boolean; description?: string }[] = [];
+  const toast = (spec: { title: string; variant?: string }) => {
+    const shown = { ...spec, dismissed: false };
+    toasts.push(shown);
+    return { Dismiss: () => (shown.dismissed = true) };
+  };
+  const disposing: ((reason: string) => void)[] = [];
   const stored = new Map<string, unknown>();
   const services: Record<string, unknown> = {
     Server: {
@@ -106,7 +114,7 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     },
     Sessions: { Routed: () => ({ directory: '/work/app', serverId: 'local' }), RoutedChanged: signal() },
     I18n: { Locale: () => ({ id: locale.split('-')[0], tag: locale }), Changed: signal() },
-    Toast: { Show: () => ({ Dismiss() {} }), Success() {}, Error() {} },
+    Toast: { Show: toast, Success: (title: string) => toast({ title, variant: 'success' }), Error: (title: string, description: string) => toast({ title: `${title}: ${description}`, variant: 'error' }) },
     Dialog: { ConfirmAsync: async () => true },
     Layout: { OpenSettings: (id: string) => (added.opened = id) },
     System: { OpenExternal() {} },
@@ -122,6 +130,11 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
         Version: () => stored.size,
         Changed: signal(),
       }),
+      Memory: (name: string, initial: unknown) => ({
+        Get: () => (memory.has(name) ? memory.get(name) : initial),
+        // The host keeps plain data: what comes back is a copy.
+        Set: (v: unknown) => memory.set(name, structuredClone(JSON.parse(JSON.stringify(v)))),
+      }),
     },
   };
   let version = 0;
@@ -132,6 +145,7 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     CreateSignal: () => ({ Fire: () => version++, Version: () => version, Connect() {} }),
     CreateEditor: () => ({ Text: () => text, SetText: (t: string) => (text = t), Version: () => text }),
     FocusChanged: signal(),
+    Disposing: { Connect: (fn: (reason: string) => void) => disposing.push(fn) },
     AddSettingsPage: (spec: any) => {
       added.pages.push(spec);
       added.page ??= spec;
@@ -147,7 +161,8 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   const view = { Memo: (_k: string, _v: unknown, build: () => unknown) => build() };
   const render = () => added.page.render(view, {}) as Node;
   const renderInstalled = () => added.pages.find((p) => p.id === 'installed').render(view, {}) as Node;
-  return { added, asked, calls, render, renderInstalled, stored };
+  const dispose = () => disposing.forEach((fn) => fn('reload'));
+  return { added, asked, calls, render, renderInstalled, stored, toasts, dispose };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
@@ -452,4 +467,69 @@ test('gui and src agree on the language, the counts and the search', () => {
       `search “${query}”`,
     );
   }
+});
+
+/** An install that never answers: the reload it causes takes the script before the answer. */
+const never = new Promise<never>(() => {});
+
+test('gui: a reload in the middle of an install comes back to the same place and says how it ended', async () => {
+  const memory = new Map<string, unknown>();
+  const installed: object[] = [];
+  const detail = { ...three.plugins[0], avatar: null, category: { id: 'git', name: 'Git' }, url: 'https://od.test/a', license: null, healthLabel: '', healthReasons: [], install: { spec: 'a-top', compatibility: 'yes' }, readme: null };
+  const rpc = (method: string) => (method === 'catalog' ? three : method === 'plugin' ? detail : method === 'install' ? never : { plugins: installed });
+  const before = await loadPage(rpc, 'zh-CN', memory);
+  before.render();
+  await tick();
+  propsOf(before.render(), 'select', 'category').onChange({ value: 'git' });
+  before.added.command.run('a-top');
+  propsOf(before.render(), 'select', 'category').onChange({ value: 'git' });
+  propsOf(before.render(), 'row', 'p:a-top').onPress();
+  await tick();
+  propsOf(before.render(), 'button', 'install-global').onPress();
+  await tick();
+  assert.deepEqual(before.toasts.map((t) => [t.variant, t.title]), [['loading', '正在安装 a-top…']]);
+  before.dispose();
+  assert.ok(before.toasts[0].dismissed, 'no loading toast is left behind');
+
+  const after = await loadPage(rpc, 'zh-CN', memory);
+  after.render();
+  await tick();
+  assert.equal(propsOf(after.render(), 'button', 'back')?.text, '全部插件', 'the plugin is still open');
+  assert.equal(propsOf(after.render(), 'button', 'install-global')?.disabled, true, 'the change is still under way');
+  assert.deepEqual(after.toasts.map((t) => t.variant), ['loading']);
+  installed.push({ name: 'a-top', target: 'a-top', version: '1.0.0', outdated: false, status: 'active', error: null, project: false });
+  await new Promise((r) => setTimeout(r, 3100));
+  assert.ok(after.toasts[0].dismissed);
+  assert.equal(after.toasts[1]?.title, '已安装 a-top');
+  propsOf(after.render(), 'button', 'back').onPress();
+  assert.equal(propsOf(after.render(), 'select', 'category').value, 'git', 'the filter and the words are kept');
+  assert.deepEqual(names(after.render()), ['a-top']);
+});
+
+test('gui: a success just said is said again after a reload, and a page opened later starts clean', async () => {
+  const memory = new Map<string, unknown>();
+  let mine = [{ name: 'a-top', target: 'a-top', version: '1.0.0', outdated: false, status: 'active', error: null, project: false }];
+  const rpc = (method: string) => (method === 'catalog' ? three : method === 'remove' ? ((mine = []), {}) : { plugins: mine });
+  const before = await loadPage(rpc, 'zh-CN', memory);
+  before.render();
+  await tick();
+  before.renderInstalled();
+  await tick();
+  propsOf(before.renderInstalled(), 'button', 'remove').onPress();
+  await tick();
+  before.dispose();
+  assert.ok(before.toasts.every((t) => t.dismissed), 'one toast, not two, where the host keeps them');
+
+  const after = await loadPage(rpc, 'zh-CN', memory);
+  assert.deepEqual(after.toasts.map((t) => t.title), ['已卸载 a-top']);
+  assert.equal(memory.get('resume'), null, 'taken up once');
+
+  // Kept too long ago to be about this change: the page opens as usual.
+  memory.set('resume', { at: Date.now() - 180_000, place: { at: 'market', market: [{ kind: 'plugin', name: 'a-top' }], installed: [], filter: 'installed', category: 'ui', compat: 'v1', page: 3, words: 'x' }, change: null, said: 'old' });
+  const later = await loadPage(rpc, 'zh-CN', memory);
+  later.render();
+  await tick();
+  assert.equal(later.toasts.length, 0);
+  assert.equal(propsOf(later.render(), 'select', 'category').value, '');
+  assert.equal(propsOf(later.render(), 'button', 'back'), undefined);
 });

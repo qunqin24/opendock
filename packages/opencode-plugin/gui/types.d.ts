@@ -26,3 +26,8 @@ export type Layout = "list" | "grid";
 export type View = { kind: "plugin"; name: string } | { kind: "author"; login: string };
 export type ReadmeImage = { src: string; alt: string; href: string | null; width: number | null; height: number | null };
 export type ReadmePart = { markdown: string } | { images: ReadmeImage[] };
+/** A change to what is installed: `versions` is what an update started from. */
+export type Change = { kind: "install" | "remove" | "update"; names: string[]; scope?: "global" | "project"; versions?: Record<string, string | null> };
+/** What is on screen, to come back to after a reload. */
+export type Place = { at: "market" | "installed"; market: View[]; installed: View[]; filter: Filter; category: string; compat: Compat; page: number; words: string };
+export type Resume = { at: number; place: Place; change: Change | null; said: string | null };

@@ -30,6 +30,7 @@
     "gui/lib/pictures.js",
     "gui/lib/plugin-page.js",
     "gui/lib/readme.js",
+    "gui/lib/resume.js",
     "gui/lib/rows.js",
     "gui/lib/state.js",
     "gui/lib/strings.js",

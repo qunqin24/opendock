@@ -230,6 +230,8 @@ function createState(ctx) {
     if (state.started) return;
     state.started = true;
     void loadCatalog().then(checkUpdates);
+    // Pages restored after a reload.
+    for (const view of [...stacks.market, ...stacks.installed]) void (view.kind === "plugin" ? loadDetail(view.name) : loadAuthor(view.login));
   }
 
   /** @param {View} view */
@@ -288,7 +290,7 @@ function createState(ctx) {
     if (state.started && show !== "all") void checkUpdates();
   }
 
-  return { ctx, Server, Toast, Dialog, Layout, System, Menu, Images, changed, query, prefs, sort, layout, setPrefs, locale, t, countText, state, remember, where, failureOf, rpc, stacks, details, authors, failures, readmes, loadCatalog, loadInstalled, checkUpdates, relistSoon, detailKey, authorKey, loadDetail, loadAuthor, start, openPlugin, openAuthor, back, backLabel, openList };
+  return { ctx, Store, Server, Toast, Dialog, Layout, System, Menu, Images, changed, query, prefs, sort, layout, setPrefs, locale, t, countText, state, remember, where, failureOf, rpc, stacks, details, authors, failures, readmes, loadCatalog, loadInstalled, checkUpdates, relistSoon, detailKey, authorKey, loadDetail, loadAuthor, start, openPlugin, openAuthor, back, backLabel, openList };
 }
 
 module.exports = createState;
