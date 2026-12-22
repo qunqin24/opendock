@@ -2,9 +2,7 @@
 
 [English](https://github.com/qunqin24/opendock/blob/HEAD/packages/opencode-plugin/README.md) · 简体中文
 
-装上它，OpenCode 里就多了一个插件市场：浏览
-[OpenDock](https://www.opendock.net/zh) 收录的所有插件，点一下就能安装，以后更新、卸载也在这里，
-不用离开 OpenCode，也不用改配置文件。桌面版和终端都能用，也可以直接让智能体帮你找。
+装上它，OpenCode 里就多了一个插件市场：浏览[OpenDock](https://www.opendock.net/zh) 收录的所有插件，点一下就能安装，以后更新、卸载也在这里，不用离开 OpenCode，也不用改配置文件。桌面版和终端都能用，也可以直接让智能体帮你找。
 
 ![OpenCode 桌面版设置里的“插件市场”页：可以搜索、筛选，每个插件都有安装按钮](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/market.zh.png)
 
@@ -16,8 +14,7 @@
 opencode plugin add opencode-opendock
 ```
 
-然后重启 OpenCode。桌面版会问一次要不要启用 OpenDock，点**启用**就行。它列出的权限
-“Send actions and mutations to OpenCode servers”，就是用来安装、更新和卸载插件的。
+然后重启 OpenCode。桌面版会问一次要不要启用 OpenDock，点**启用**就行。它列出的权限“Send actions and mutations to OpenCode servers”，就是用来安装、更新和卸载插件的。
 
 ## 在 OpenCode 桌面版里
 
@@ -36,8 +33,7 @@ opencode plugin add opencode-opendock
 
 ### 已安装插件
 
-列出这个 OpenCode 加载的所有 npm 插件和版本。可以检查更新，更新一个或全部更新，也可以卸载不再用的。
-加载失败的插件会在这里显示错误原因。
+列出这个 OpenCode 加载的所有 npm 插件和版本。可以检查更新，更新一个或全部更新，也可以卸载不再用的。加载失败的插件会在这里显示错误原因。
 
 ![“已安装插件”页：显示版本，有“检查更新”按钮，每个插件都能卸载](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/installed.zh.png)
 
@@ -55,8 +51,7 @@ opencode plugin add opencode-opendock
 
 ![在终端里用 /market git 搜索，再打开一个插件选择安装方式](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/terminal.zh.png)
 
-在插件列表里，`ctrl+o` 切换到已安装插件，`ctrl+r` 重新加载目录；在已安装列表里，`ctrl+u` 全部更新。
-这两个命令也在命令面板（`ctrl+p`）的 OpenDock 分组里。
+在插件列表里，`ctrl+o` 切换到已安装插件，`ctrl+r` 重新加载目录；在已安装列表里，`ctrl+u` 全部更新。这两个命令也在命令面板（`ctrl+p`）的 OpenDock 分组里。
 
 ## 让智能体帮你找
 
@@ -68,12 +63,10 @@ opencode plugin add opencode-opendock
 
 ## 说明
 
-- **所有项目，还是当前项目**：“所有项目”会写进全局的 OpenCode 配置；“只安装到当前项目”会写进项目里的
-  `.opencode/opencode.jsonc`，保留原有的注释和格式。
+- **所有项目，还是当前项目**：“所有项目”会写进全局的 OpenCode 配置；“只安装到当前项目”会写进项目里的`.opencode/opencode.jsonc`，保留原有的注释和格式。
 - **OpenCode 1 的插件**：只支持 OpenCode 1 的插件在 OpenCode 2 里无法加载。市场里能看到它们，但不会帮你安装。
 - **远程服务器**：插件装在 OpenCode 服务端所在的机器上，所以终端连的是远程服务器时也能用。
-- **语言**：插件简介有英语、简体中文、繁体中文、日语、韩语、西班牙语、法语、德语、葡萄牙语和俄语（有译文时）。
-  终端里跟随系统语言。
+- **语言**：插件简介有英语、简体中文、繁体中文、日语、韩语、西班牙语、法语、德语、葡萄牙语和俄语（有译文时）。终端里跟随系统语言。
 
 ## 选项
 
