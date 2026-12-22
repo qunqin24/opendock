@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.9.0](https://github.com/qunqin24/opendock/compare/v0.8.0...v0.9.0) (2026-12-22)
+
+
+### Features
+
+* **opencode-plugin:** add an Installed plugins page to OpenCode Desktop ([#103](https://github.com/qunqin24/opendock/issues/103)) ([354da52](https://github.com/qunqin24/opendock/commit/354da5297061968b715c42a35be5a446955fd910))
+* **opencode-plugin:** bring back a slim OpenCode Desktop Settings page on Psychoscript ([#100](https://github.com/qunqin24/opendock/issues/100)) ([ccbc537](https://github.com/qunqin24/opendock/commit/ccbc53708f5565b17e10c71110a2f0299feeca55))
+* **web:** give paginated listings real URLs, 404s and canonical tags ([#95](https://github.com/qunqin24/opendock/issues/95)) ([fd9f392](https://github.com/qunqin24/opendock/commit/fd9f392aa2098988ad5245a0b9a424fcb7d4139c))
+
+
+### Bug Fixes
+
+* **crawler:** show a monorepo package's own README, and rewrite the plugin's with screenshots ([#105](https://github.com/qunqin24/opendock/issues/105)) ([206a4d6](https://github.com/qunqin24/opendock/commit/206a4d6b5d029e30752cfc691bc4792fd317c4e7))
+* **opencode-plugin:** make Update all work in the terminal, warn before risky installs, and test in a real OpenCode ([#109](https://github.com/qunqin24/opendock/issues/109)) ([ab7aea6](https://github.com/qunqin24/opendock/commit/ab7aea629f4323415939378fe72ae8b5c0bc6265))
+* **opencode-plugin:** show avatars in OpenCode Desktop and call the page Plugin Market ([#102](https://github.com/qunqin24/opendock/issues/102)) ([d102865](https://github.com/qunqin24/opendock/commit/d1028651aead97f1b3f15d758d730ae7a04026b4))
+* **opencode-plugin:** support OpenCode 2.6 ([#97](https://github.com/qunqin24/opendock/issues/97)) ([6fbcb8d](https://github.com/qunqin24/opendock/commit/6fbcb8d613f3a7b1c42b7dd1d81cc6da23a59a4f))
+* **web:** describe the plugin's two OpenCode Desktop pages on /market ([#112](https://github.com/qunqin24/opendock/issues/112)) ([a9f48c5](https://github.com/qunqin24/opendock/commit/a9f48c5fda2c5132a02b7b6ce1b66554c4b19753))
+
+
+### Build and Deployment
+
+* **deps:** bump the minor-and-patch group across 1 directory with 27 updates ([#99](https://github.com/qunqin24/opendock/issues/99)) ([50fc7f8](https://github.com/qunqin24/opendock/commit/50fc7f84eea6ab9731e7a7cee7d7dc691b5f271e))
+
 ## [0.8.0](https://github.com/qunqin24/opendock/compare/v0.7.1...v0.8.0) (2026-12-19)
 
 
