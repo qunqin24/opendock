@@ -327,6 +327,31 @@ test('gui installed page: both scopes, versions, check for updates, update all a
   assert.equal(removed.length, 1, 'remove asks the server part after the confirmation');
 });
 
+test('gui: a terminal-only plugin shows as installed, and says it changes nothing in the app', async () => {
+  const mine = [
+    { name: 'pkg-tui', target: 'pkg-tui', version: null, outdated: false, status: 'configured', error: null, project: false, cli: true },
+    { name: 'opencode-git-thing', target: 'opencode-git-thing', version: null, outdated: false, status: 'configured', error: null, project: false },
+  ];
+  const tui = { ...catalog.plugins[0], name: 'pkg-tui', title: 'Pkg TUI', surfaces: ['tui'] };
+  const { render, added } = await loadPage((method) => {
+    if (method === 'catalog') return { ...catalog, plugins: [tui, catalog.plugins[0]] };
+    if (method === 'plugin') return { ...tui, category: catalog.categories[0], url: 'https://od.test/p', license: null, healthLabel: '', healthReasons: [], install: { spec: 'pkg-tui', compatibility: 'yes' } };
+    return { plugins: mine };
+  });
+  render();
+  await tick();
+  await tick();
+  const row = (name: string) => nodesOf(render(), 'row').find((n) => n.args.some((a) => (a as { key?: string })?.key === `p:${name}`));
+  const terminal = texts(row('pkg-tui'));
+  assert.ok(terminal.includes('已安装') && terminal.includes('仅终端') && !terminal.includes('等待安装'), terminal.join(' '));
+  assert.ok(texts(row('opencode-git-thing')).includes('等待安装'), 'one still downloading says so');
+
+  (row('pkg-tui')!.args.find((a) => (a as { onPress?: () => void })?.onPress) as { onPress: () => void }).onPress();
+  await tick();
+  assert.match(texts(render()).join('\n'), /对桌面版没有影响/);
+  assert.ok(added.pages.length);
+});
+
 test('gui installed page: a plugin opens in place, and back returns to the installed list, not the market', async () => {
   const mine = [{ name: 'opencode-git-thing', target: 'opencode-git-thing', version: '1.0.0', outdated: false, status: 'active', error: null, project: false }];
   const detail = { ...catalog.plugins[0], category: { id: 'git', name: 'Git' }, url: 'https://www.opendock.net/x', healthLabel: '健康', healthReasons: [], install: null, recentVersions: [], readme: null };

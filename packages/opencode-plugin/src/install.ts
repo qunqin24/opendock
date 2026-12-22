@@ -11,8 +11,9 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
-import { applyEdits, findNodeAtLocation, modify, parseTree, type Node } from 'jsonc-parser';
+import { applyEdits, findNodeAtLocation, modify, parseTree, printParseErrorCode, type Node, type ParseError } from 'jsonc-parser';
 
 /** "@scope/pkg@1.2.0" → "@scope/pkg", "pkg@latest" → "pkg"; Git and path specs are returned as given. */
 export function packageName(spec: string): string {
@@ -82,92 +83,144 @@ export function runOpencode(
   });
 }
 
-// ------------------------------------------------------------------ project config
+// ------------------------------------------------------------------ config files
 
-const PROJECT_FILES = ['.opencode/opencode.jsonc', '.opencode/opencode.json', 'opencode.jsonc', 'opencode.json'];
+const FILES = ['opencode.jsonc', 'opencode.json'];
 const FORMAT = { formattingOptions: { insertSpaces: true, tabSize: 2, eol: '\n' } };
 
-/** Package name of one `plugins` entry: a string spec or `{ "package": spec, "options": … }`. */
-function entryName(node: Node): string | null {
-  if (node.type === 'string') return packageName(String(node.value));
+/** Something the user can act on, said as is. */
+export class MarketError extends Error {}
+
+/** One entry of a `plugins` list, and the file it is in. */
+export interface ConfiguredPlugin {
+  name: string;
+  /** As written: "pkg" or "pkg@1.2.0". */
+  spec: string;
+  file: string;
+}
+
+/** Where OpenCode keeps the config for every project (opencode.json, cli.json). */
+export const globalConfigDir = () => path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config'), 'opencode');
+
+/** The spec of one `plugins` entry: a string, or `{ "package": spec, "options": … }`. */
+function entrySpec(node: Node): string | null {
+  if (node.type === 'string') return String(node.value);
   if (node.type === 'object') {
     const pkg = findNodeAtLocation(node, ['package']);
-    if (pkg?.type === 'string') return packageName(String(pkg.value));
+    if (pkg?.type === 'string') return String(pkg.value);
   }
   return null;
 }
+const entryName = (node: Node) => {
+  const spec = entrySpec(node);
+  return spec === null ? null : packageName(spec);
+};
 
-/** The project config files that exist, in OpenCode's precedence (highest first). */
-export function projectConfigFiles(directory: string): string[] {
-  return PROJECT_FILES.map((f) => path.join(directory, f)).filter((f) => existsSync(f));
+/** The items of a config's `plugins` list, and why the text cannot be edited safely (null when it can). */
+function readPlugins(text: string): { items: Node[]; isList: boolean; problem: string | null } {
+  const errors: ParseError[] = [];
+  const tree = parseTree(text, errors, { allowTrailingComma: true, allowEmptyContent: true });
+  const list = tree && findNodeAtLocation(tree, ['plugins']);
+  const isList = list?.type === 'array';
+  let problem: string | null = null;
+  if (errors.length) {
+    const line = text.slice(0, errors[0].offset).split('\n').length;
+    problem = `it is not valid JSON (line ${line}: ${printParseErrorCode(errors[0].error)})`;
+  } else if (tree && tree.type !== 'object') problem = 'it is not a JSON object';
+  else if (list && !isList) problem = 'its "plugins" is not a list';
+  return { items: isList ? (list.children ?? []) : [], isList, problem };
 }
 
-/** Specs this project's config lists, with the file each comes from. */
-export async function projectPlugins(directory: string): Promise<{ name: string; file: string }[]> {
-  const found: { name: string; file: string }[] = [];
-  for (const file of projectConfigFiles(directory)) {
-    const tree = parseTree(await readFile(file, 'utf8'));
-    const list = tree && findNodeAtLocation(tree, ['plugins']);
-    for (const item of list?.type === 'array' ? (list.children ?? []) : []) {
-      const name = entryName(item);
-      if (name && !name.startsWith('-')) found.push({ name, file });
+const cannotEdit = (file: string, problem: string) => new MarketError(`${file} was not changed: ${problem}. Fix the file, then try again.`);
+
+/** The plugins these config files list; a file that cannot be read lists none. */
+async function pluginsIn(files: string[]): Promise<ConfiguredPlugin[]> {
+  const found: ConfiguredPlugin[] = [];
+  for (const file of files) {
+    const text = await readFile(file, 'utf8').catch(() => '');
+    for (const item of readPlugins(text).items) {
+      const spec = entrySpec(item);
+      if (spec && !spec.startsWith('-')) found.push({ name: packageName(spec), spec, file });
     }
   }
   return found;
 }
 
 /**
+ * The project config files that exist, nearest first. OpenCode reads them
+ * from the opened folder and from every folder above it (past the Git root
+ * too), so a subfolder also has what its project lists.
+ */
+export function projectConfigFiles(directory: string): string[] {
+  const found: string[] = [];
+  const global = globalConfigDir();
+  for (let dir = path.resolve(directory); ; dir = path.dirname(dir)) {
+    if (dir !== global) {
+      for (const f of [...FILES.map((f) => path.join(dir, '.opencode', f)), ...FILES.map((f) => path.join(dir, f))]) if (existsSync(f)) found.push(f);
+    }
+    if (dir === path.dirname(dir)) return found;
+  }
+}
+
+/** What the project's config lists, for the folder OpenCode has open. */
+export const projectPlugins = (directory: string) => pluginsIn(projectConfigFiles(directory));
+
+/** What the config for every project lists, loaded or not. */
+export const globalPlugins = () => pluginsIn(FILES.map((f) => path.join(globalConfigDir(), f)));
+
+/** Plugins with only a terminal part: OpenCode keeps them in cli.json and the terminal loads them itself. */
+export const terminalPlugins = () => pluginsIn([path.join(globalConfigDir(), 'cli.json')]);
+
+/**
  * Adds `spec` to this project's plugins (replacing an entry for the same
- * package), creating .opencode/opencode.jsonc when the project has no
+ * package), creating .opencode/opencode.jsonc when the opened folder has no
  * config there. Returns the file written.
  */
 export async function addToProject(directory: string, spec: string): Promise<string> {
-  const existing = projectConfigFiles(directory).find((f) => f.includes(`${path.sep}.opencode${path.sep}`));
+  const existing = FILES.map((f) => path.join(directory, '.opencode', f)).find((f) => existsSync(f));
   const file = existing ?? path.join(directory, '.opencode', 'opencode.jsonc');
   if (!existing) {
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, `${JSON.stringify({ $schema: 'https://opencode.ai/config.json', plugins: [spec] }, null, 2)}\n`);
     return file;
   }
-  let text = await readFile(file, 'utf8');
-  const tree = parseTree(text);
-  const list = tree && findNodeAtLocation(tree, ['plugins']);
-  const items = list?.type === 'array' ? (list.children ?? []) : [];
+  const text = await readFile(file, 'utf8');
+  const { items, isList, problem } = readPlugins(text);
+  if (problem) throw cannotEdit(file, problem);
   const index = items.findIndex((n) => entryName(n) === packageName(spec));
   const edits =
     index >= 0 && items[index].type === 'string'
       ? modify(text, ['plugins', index], spec, FORMAT)
       : index >= 0
         ? modify(text, ['plugins', index, 'package'], spec, FORMAT)
-        : list?.type === 'array'
+        : isList
           ? modify(text, ['plugins', -1], spec, { ...FORMAT, isArrayInsertion: true })
           : modify(text, ['plugins'], [spec], FORMAT);
-  text = applyEdits(text, edits);
-  await writeFile(file, text);
+  await writeFile(file, applyEdits(text, edits));
   return file;
 }
 
-/** Removes every entry for `name` from this project's config files. Returns the files changed. */
+/**
+ * Removes every entry for `name` from the project's config files, those in
+ * the folders above included: any one left would still load it. Returns the
+ * files changed; when one of them cannot be edited, none is.
+ */
 export async function removeFromProject(directory: string, name: string): Promise<string[]> {
-  const changed: string[] = [];
+  const changed: { file: string; text: string }[] = [];
   const wanted = packageName(name);
   for (const file of projectConfigFiles(directory)) {
-    let text = await readFile(file, 'utf8');
-    let removed = false;
+    const before = await readFile(file, 'utf8').catch(() => '');
+    let text = before;
     // Remove from the end so earlier indexes stay valid.
     for (;;) {
-      const tree = parseTree(text);
-      const list = tree && findNodeAtLocation(tree, ['plugins']);
-      const items = list?.type === 'array' ? (list.children ?? []) : [];
+      const { items, problem } = readPlugins(text);
       const index = items.map(entryName).lastIndexOf(wanted);
       if (index < 0) break;
+      if (problem) throw cannotEdit(file, problem);
       text = applyEdits(text, modify(text, ['plugins', index], undefined, FORMAT));
-      removed = true;
     }
-    if (removed) {
-      await writeFile(file, text);
-      changed.push(file);
-    }
+    if (text !== before) changed.push({ file, text });
   }
-  return changed;
+  for (const { file, text } of changed) await writeFile(file, text);
+  return changed.map((c) => c.file);
 }

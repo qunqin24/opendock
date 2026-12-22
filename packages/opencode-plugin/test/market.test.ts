@@ -9,6 +9,11 @@ import { compact, detectLocale, OpenDock, searchCatalog, type CatalogEntry } fro
 import { Market, MarketError, type LoadedPlugin } from '../src/service.ts';
 import { wrap } from '../src/text.ts';
 
+// The market reads the global config: never this machine's own.
+const configHome = await mkdtemp(path.join(tmpdir(), 'opendock-config-'));
+process.env.XDG_CONFIG_HOME = configHome;
+test.after(() => rm(configHome, { recursive: true, force: true }));
+
 const entry = (over: Partial<CatalogEntry>): CatalogEntry => ({
   name: 'pkg',
   slug: 'pkg',
@@ -131,6 +136,59 @@ test('project config: add keeps comments, replaces the same package, remove take
   assert.equal(files.length, 2);
   assert.deepEqual((await projectPlugins(dir)).map((p) => p.name), ['@s/pkg-b', 'pkg-c', 'other']);
   assert.deepEqual(await removeFromProject(dir, 'not-there'), []);
+});
+
+test('project config: a subfolder has what the folders above list, and removing takes it from there', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'opendock-market-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const sub = path.join(dir, 'packages', 'app');
+  await mkdir(sub, { recursive: true });
+  const above = await addToProject(dir, 'pkg-a');
+  assert.deepEqual(await projectPlugins(sub), [{ name: 'pkg-a', spec: 'pkg-a', file: above }]);
+  assert.deepEqual(await removeFromProject(sub, 'pkg-a'), [above]);
+  assert.deepEqual(await projectPlugins(sub), []);
+});
+
+test('project config: a file that cannot be edited safely is reported and left as it is', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'opendock-market-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(path.join(dir, '.opencode'));
+  const file = path.join(dir, '.opencode', 'opencode.jsonc');
+  for (const [text, why] of [
+    ['{\n  "plugins": ["pkg-a" "pkg-b"]\n}', /not valid JSON \(line 2: CommaExpected\)/],
+    ['["pkg-a"]', /not a JSON object/],
+    ['{ "plugins": "pkg-a" }', /"plugins" is not a list/],
+  ] as const) {
+    await writeFile(file, text);
+    await assert.rejects(addToProject(dir, 'pkg-c'), (err: Error) => err instanceof MarketError && why.test(err.message) && err.message.includes(file));
+    assert.equal(await readFile(file, 'utf8'), text);
+  }
+  await writeFile(file, '{ "plugins": ["pkg-a" "pkg-b"] }');
+  await assert.rejects(removeFromProject(dir, 'pkg-a'), /not valid JSON/);
+  assert.deepEqual(await removeFromProject(dir, 'elsewhere'), [], 'a broken file that does not list it is not in the way');
+
+  await writeFile(file, '');
+  await addToProject(dir, 'pkg-c');
+  assert.deepEqual((await projectPlugins(dir)).map((p) => p.name), ['pkg-c'], 'an empty file is fine');
+});
+
+test('market: lists what is still downloading and the terminal-only plugins, which OpenCode does not', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'opendock-market-'));
+  const global = path.join(configHome, 'opencode');
+  t.after(() => Promise.all([dir, global].map((d) => rm(d, { recursive: true, force: true }))));
+  await mkdir(global);
+  await writeFile(path.join(global, 'opencode.json'), JSON.stringify({ plugins: ['loaded', 'coming@1.2.0', 'file:///x/local', '-off'] }));
+  await writeFile(path.join(global, 'cli.json'), JSON.stringify({ plugins: ['pkg-tui'] }));
+  const listLoaded = async (): Promise<LoadedPlugin[]> => [{ source: { type: 'package', target: 'loaded', version: '1.0.0' }, state: { status: 'active' } }];
+  const at = (directory: string) => new Market({ opendock: {} as OpenDock, directory, locale: 'en', listLoaded });
+  const list = (await at(dir).installed()).map((p) => [p.name, p.target, p.status, p.project, p.cli ?? false]);
+  assert.deepEqual(list, [
+    ['coming', 'coming@1.2.0', 'configured', false, false],
+    ['loaded', 'loaded', 'active', false, false],
+    ['pkg-tui', 'pkg-tui', 'configured', false, true],
+  ]);
+  // OpenCode's own config folder opened as a project: its config is still the global one.
+  assert.ok((await at(global).installed()).every((p) => !p.project));
 });
 
 test('market: install and remove go through opencode plugin, only for listed OpenCode 2 packages', async (t) => {

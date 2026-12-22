@@ -17,6 +17,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 /** Most bytes one answer carries; the rest wait for the next call. */
 const BUDGET = 8 * 1024 * 1024;
 const TIMEOUT_MS = 15_000;
+const MAX_REDIRECTS = 5;
 /** Small pictures (avatars, badges) kept in memory, the newest first. */
 const CACHE_ENTRIES = 400;
 const CACHE_MAX_BYTES = 256 * 1024;
@@ -45,7 +46,7 @@ export function allowedImageUrl(raw: string): boolean {
     return false;
   }
   if (url.protocol !== 'https:' || url.username || url.password) return false;
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
   if (!host.includes('.') || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return false;
   if (/^[\d.]+$/.test(host) || host.startsWith('[')) return false;
   return true;
@@ -151,16 +152,33 @@ export class ImageFetcher {
     await Promise.all(old.map((f) => rm(f.file, { force: true })));
   }
 
-  private async download(url: string, signal?: AbortSignal): Promise<Got> {
-    const timeout = AbortSignal.timeout(TIMEOUT_MS);
-    try {
-      const res = await this.fetchImpl(url, {
-        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-        redirect: 'follow',
+  /**
+   * Follows redirects one at a time, so an address allowedImageUrl refuses is
+   * never requested: a README must not reach into the user's own network. (A
+   * public name that points there fails on its https certificate.)
+   */
+  private async follow(url: string, signal: AbortSignal): Promise<Response | null> {
+    let at = url;
+    for (let hop = 0; hop <= MAX_REDIRECTS && allowedImageUrl(at); hop++) {
+      const res = await this.fetchImpl(at, {
+        signal,
+        redirect: 'manual',
         credentials: 'omit',
         headers: { accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8' },
       });
-      if (!res.ok || (res.url && !allowedImageUrl(res.url))) return null;
+      const next = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
+      if (!next) return res;
+      await res.body?.cancel();
+      at = new URL(next, at).href;
+    }
+    return null;
+  }
+
+  private async download(url: string, signal?: AbortSignal): Promise<Got> {
+    const timeout = AbortSignal.timeout(TIMEOUT_MS);
+    try {
+      const res = await this.follow(url, signal ? AbortSignal.any([signal, timeout]) : timeout);
+      if (!res?.ok) return null;
       const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
       if (!type.startsWith('image/')) return null;
       if (Number(res.headers.get('content-length') ?? 0) > MAX_BYTES) return null;
