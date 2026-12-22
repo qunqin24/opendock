@@ -79,7 +79,8 @@ const propsOf = (tree: unknown, type: string, key: string): any =>
     .find((a) => a && typeof a === 'object' && (a as { key?: string }).key === key);
 
 /** `memory` outlives a script, as the Store's does a reload: pass the same map to load the page again. */
-async function loadPage(rpc: (method: string, input: unknown) => unknown, locale = 'zh-CN', memory = new Map<string, unknown>(), host_: { now?: () => number; unfetched?: Set<string> } = {}) {
+type Host = { now?: () => number; unfetched?: Set<string>; stored?: Map<string, unknown> };
+async function loadPage(rpc: (method: string, input: unknown) => unknown, locale = 'zh-CN', memory = new Map<string, unknown>(), host_: Host = {}) {
   const signal = () => ({ Connect() {} });
   const ui = new Proxy(
     { each: (items: unknown[], _k: unknown, _v: unknown, build: (i: unknown, n: number) => unknown) => items.map(build) },
@@ -96,7 +97,7 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   };
   const disposing: ((reason: string) => void)[] = [];
   const focus: ((gained: boolean) => void)[] = [];
-  const stored = new Map<string, unknown>();
+  const stored = host_.stored ?? new Map<string, unknown>();
   const services: Record<string, unknown> = {
     Server: {
       IsLive: () => true,
@@ -158,8 +159,11 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
       added.command ??= spec;
     },
   };
+  // Waits of ten seconds and more (the first look for updates) are held for the test to run.
+  const later: (() => void)[] = [];
+  const timeout = (fn: () => void, ms: number) => (ms >= 10_000 ? (later.push(fn), undefined) : setTimeout(fn, ms));
   // The script's clock can be moved on.
-  const context = vm.createContext({ setTimeout, clearTimeout, console, ...(host_.now ? { Date: { now: host_.now } } : {}) });
+  const context = vm.createContext({ setTimeout: timeout, clearTimeout, console, ...(host_.now ? { Date: { now: host_.now } } : {}) });
   const host = { '@opencode/plugin': { defineWindow: (setup: unknown) => setup }, '@opencode/ui': ui };
   (requireGui(context, host, path.join(root, 'gui/init.js')) as (c: typeof ctx) => void)(ctx);
   const view = { Memo: (_k: string, _v: unknown, build: () => unknown) => build() };
@@ -167,7 +171,8 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   const renderInstalled = () => added.pages.find((p) => p.id === 'installed').render(view, {}) as Node;
   const dispose = () => disposing.forEach((fn) => fn('reload'));
   const gainFocus = () => focus.forEach((fn) => fn(true));
-  return { added, asked, calls, render, renderInstalled, stored, toasts, dispose, gainFocus };
+  const runLater = () => later.splice(0).forEach((fn) => fn());
+  return { added, asked, calls, render, renderInstalled, stored, toasts, dispose, gainFocus, runLater };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
@@ -607,4 +612,37 @@ test('gui: a picture that failed is tried again after a few minutes, then less a
   await redraw(9);
   assert.equal(times(), 3);
   assert.ok(nodesOf(render(), 'image').length, 'it shows once it can be had');
+});
+
+test('gui: updates are told once a day and once per new version, without loading the catalog', async () => {
+  let now = Date.parse('2026-01-01T09:00:00Z');
+  let latest = '2.0.0';
+  const mine = [{ name: 'a-top', target: 'a-top', version: '1.0.0', outdated: true, status: 'active', error: null, project: false }];
+  const rpc = (method: string) => (method === 'plugin' ? { version: latest } : method === 'catalog' ? three : { plugins: mine });
+  const stored = new Map<string, unknown>();
+  /** A new run of the app: the Store's memory is empty, what it saved is not. */
+  const open = async () => {
+    const page = await loadPage(rpc, 'zh-CN', new Map(), { now: () => now, stored });
+    assert.equal(page.calls.length, 0, 'nothing is asked while the window starts');
+    page.runLater();
+    await tick();
+    return page;
+  };
+  const first = await open();
+  assert.ok(!first.calls.includes('opendock.catalog'));
+  assert.deepEqual(first.toasts.map((t) => t.title), ['a-top 有更新']);
+  assert.equal(first.toasts[0].actions?.[0].label, '查看');
+  first.toasts[0].actions?.[0].run?.();
+  assert.equal(first.added.opened, 'installed');
+  first.dispose();
+  assert.ok(first.toasts[0].dismissed, 'no button left that does nothing');
+
+  now += 60 * 60_000;
+  latest = '3.0.0';
+  assert.equal((await open()).toasts.length, 0, 'once a day');
+  now += 24 * 60 * 60_000;
+  latest = '2.0.0';
+  assert.equal((await open()).toasts.length, 0, 'the same versions are not told again');
+  latest = '3.0.0';
+  assert.equal((await open()).toasts.length, 1, 'a newer one is');
 });

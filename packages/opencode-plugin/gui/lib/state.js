@@ -1,7 +1,7 @@
 // The host's services, what the page knows (the catalog, what is installed, where the user is) and how
 // it is loaded from the server part.
 const { EN, ZH, ZH_TW } = require("./strings.js");
-const { PAGE_ID, RPC_TIMEOUT_S, STALE_MS, STALE_RETRY_MS, SORTS, detectLocale, messageOf, fromOlderSite } = require("./format.js");
+const { PAGE_ID, INSTALLED_PAGE_ID, RPC_TIMEOUT_S, STALE_MS, STALE_RETRY_MS, SORTS, detectLocale, messageOf, fromOlderSite } = require("./format.js");
 /** @typedef {import('../types').Catalog} Catalog */
 /** @typedef {import('../types').CatalogEntry} CatalogEntry */
 /** @typedef {import('../types').InstalledPlugin} InstalledPlugin */
@@ -326,7 +326,15 @@ function createState(ctx) {
     if (state.started && show !== "all") void checkUpdates();
   }
 
-  return { ctx, Store, Server, Toast, Dialog, Layout, System, Menu, Images, changed, query, prefs, sort, layout, setPrefs, locale, t, countText, state, remember, where, failureOf, rpc, stacks, details, authors, failures, readmes, loadCatalog, freshen, loadInstalled, checkUpdates, relistSoon, detailKey, authorKey, loadDetail, loadAuthor, start, openPlugin, openAuthor, back, backLabel, openList };
+  /** Opens the installed plugins page on its list. */
+  function openInstalled() {
+    remember();
+    stacks.installed = [];
+    changed.Fire();
+    Layout.OpenSettings(INSTALLED_PAGE_ID);
+  }
+
+  return { openInstalled, ctx, Store, Server, Toast, Dialog, Layout, System, Menu, Images, changed, query, prefs, sort, layout, setPrefs, locale, t, countText, state, remember, where, failureOf, rpc, stacks, details, authors, failures, readmes, loadCatalog, freshen, loadInstalled, checkUpdates, relistSoon, detailKey, authorKey, loadDetail, loadAuthor, start, openPlugin, openAuthor, back, backLabel, openList };
 }
 
 module.exports = createState;

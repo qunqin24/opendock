@@ -27,6 +27,7 @@
     "gui/lib/format.js",
     "gui/lib/installed-page.js",
     "gui/lib/list.js",
+    "gui/lib/notify.js",
     "gui/lib/pictures.js",
     "gui/lib/plugin-page.js",
     "gui/lib/readme.js",

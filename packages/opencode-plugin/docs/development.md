@@ -31,7 +31,7 @@ Desktop runs since 2.6 (Psychoscript is still experimental). `gui/init.js` is th
 entry; `gui/lib/` holds the rest, loaded with `require("./…")`: `state.js` (host services, what is
 known, loading), `actions.js`, `pictures.js`, the pages (`list.js`, `plugin-page.js`, `author-page.js`,
 `installed-page.js`, sharing `rows.js`), and the plain helpers (`format.js`, `readme.js`, `strings.js`,
-`styles.js`, `resume.js`). OpenCode reloads
+`styles.js`, `resume.js`, `notify.js` for the update toast). OpenCode reloads
 plugins around an install, removal or update; `resume.js` keeps the place and the change under way in the
 Store's memory, and the next run of the script takes them up. A reload stops the old script for good and
 leaves its toasts on screen, so it closes them as it goes. A new module also goes into `files` in `package.json`; a test checks it. It calls the

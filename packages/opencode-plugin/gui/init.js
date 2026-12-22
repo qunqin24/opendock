@@ -12,6 +12,7 @@ const createState = require("./lib/state.js");
 const createPictures = require("./lib/pictures.js");
 const createActions = require("./lib/actions.js");
 const createResume = require("./lib/resume.js");
+const createNotify = require("./lib/notify.js");
 const createRows = require("./lib/rows.js");
 const createList = require("./lib/list.js");
 const createPluginPage = require("./lib/plugin-page.js");
@@ -20,7 +21,8 @@ const createInstalledPage = require("./lib/installed-page.js");
 
 module.exports = plugin.defineWindow((ctx) => {
   const app = createState(ctx);
-  const { Layout, changed, query, prefs, locale, t, state, stacks, remember, start, loadCatalog, freshen, checkUpdates, openList } = app;
+  const { changed, query, prefs, locale, t, state, stacks, remember, start, loadCatalog, freshen, checkUpdates, openList } = app;
+  createNotify(app);
   const pictures = createPictures(app);
   // Takes up where the script before a reload left off.
   const actions = createActions(app, createResume(app));
@@ -103,11 +105,6 @@ module.exports = plugin.defineWindow((ctx) => {
     keywords: "opendock installed update remove plugins 已安装 更新 卸载 插件",
     group: "OpenDock",
     slash: { name: "market-installed", arguments: false },
-    run: () => {
-      remember();
-      stacks.installed = [];
-      changed.Fire();
-      Layout.OpenSettings(INSTALLED_PAGE_ID);
-    },
+    run: app.openInstalled,
   });
 });
