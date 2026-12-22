@@ -500,7 +500,7 @@
       "browse": "Alle Plugins durchsehen und durchsuchen. Wörter nach dem Befehl starten eine Suche; Enter öffnet ein Plugin, das Sie für alle Projekte oder nur für dieses installieren.",
       "installed": "Was installiert ist, welche Plugins ein Update haben, und das Entfernen der nicht mehr gebrauchten.",
       "agent": "Oder einfach fragen, etwa „Finde ein Plugin, das Commit-Nachrichten schreibt“. Der Agent sucht auf OpenDock und fragt nach, bevor er etwas installiert oder entfernt.",
-      "desktop": "Einstellungen › OpenDock: derselbe Katalog mit Suche, Kategorien, Sortierung, Listen- oder Kartenansicht und Knöpfen zum Installieren, Aktualisieren und Entfernen. Die Befehlspalette und /market öffnen ihn ebenfalls."
+      "desktop": "Die Einstellungen haben zwei neue Seiten. „Plugin Market“ ist derselbe Katalog mit Suche, Kategorien, Sortierung und Listen- oder Kartenansicht und installiert mit einem Klick. „Installed plugins“ zeigt die Versionen und aktualisiert oder entfernt Plugins. /market und /market-installed öffnen sie ebenfalls. Benötigt OpenCode Desktop 2.6; wenn es nach OpenDock fragt, wählen Sie Aktivieren."
     },
     "notesTitle": "Gut zu wissen",
     "notes": {
