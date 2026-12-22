@@ -2,7 +2,7 @@
 
 [English](https://github.com/qunqin24/opendock/blob/HEAD/packages/opencode-plugin/README.md) · 简体中文
 
-装上它，OpenCode 里就多了一个插件市场：浏览[OpenDock](https://www.opendock.net/zh) 收录的所有插件，点一下就能安装，以后更新、卸载也在这里，不用离开 OpenCode，也不用改配置文件。桌面版和终端都能用，也可以直接让智能体帮你找。
+装上它，OpenCode 里就多了一个插件市场：浏览 [OpenDock](https://www.opendock.net/zh) 收录的所有插件，点一下就能安装，以后更新、卸载也在这里，不用离开 OpenCode，也不用改配置文件。桌面版和终端都能用，也可以直接让智能体帮你找。
 
 ![OpenCode 桌面版设置里的“插件市场”页：可以搜索、筛选，每个插件都有安装按钮](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/market.zh.png)
 
