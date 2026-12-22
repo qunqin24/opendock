@@ -2,7 +2,7 @@
 // images: only public https images come back, as data URLs, and nothing else is fetched.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm, utimes } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { allowedImageUrl, ImageFetcher } from '../src/images.ts';
@@ -87,10 +87,11 @@ test('images: small ones are kept on disk for the next run, and an old one is sh
     await utimes(path.join(dir, files[0]), old, old);
     const stale = await new ImageFetcher(answering(2), dir).fetch([url]);
     assert.equal(stale.images[url], 'data:image/png;base64,AQ==', 'the old one at once');
+    // Watch the file itself: asking a fetcher while it is still old would start more downloads.
     let latest = '';
-    for (let i = 0; i < 50 && latest !== 'data:image/png;base64,Ag=='; i++) {
+    for (let i = 0; i < 500 && latest !== 'data:image/png;base64,Ag=='; i++) {
       await new Promise((r) => setTimeout(r, 10));
-      latest = (await new ImageFetcher(answering(3), dir).fetch([url])).images[url];
+      latest = await readFile(path.join(dir, files[0]), 'utf8');
     }
     assert.equal(latest, 'data:image/png;base64,Ag==', 'then the new one');
 
