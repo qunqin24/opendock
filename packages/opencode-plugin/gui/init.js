@@ -506,8 +506,10 @@ const tuiOnly = (p) => p.surfaces?.length === 1 && p.surfaces[0] === "tui";
 /** Owners that have an author page: the website's `authorSlug` rule. CI names such as "GitHub Actions" have none. @param {string | null | undefined} owner */
 const hasAuthorPage = (owner) => !!owner && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(owner);
 
-/** GitHub avatars take a size; other hosts get the URL as is. @param {string} url @param {number} px */
-const sized = (url, px) => (/^https:\/\/avatars\.githubusercontent\.com\//.test(url) ? `${url}${url.includes("?") ? "&" : "?"}s=${px}` : url);
+/** Twice the largest avatar drawn (an author's page). One size everywhere: each size is a picture of its own to download. */
+const AVATAR_PX = 128;
+/** GitHub avatars take a size; other hosts get the URL as is. @param {string} url */
+const avatarUrl = (url) => (/^https:\/\/avatars\.githubusercontent\.com\//.test(url) ? `${url}${url.includes("?") ? "&" : "?"}s=${AVATAR_PX}` : url);
 
 /** @param {unknown} error */
 const messageOf = (error) => (error instanceof Error ? error.message : String(error));
@@ -1134,18 +1136,20 @@ module.exports = plugin.defineWindow((ctx) => {
   let drawnImages = [];
   /** URL → data URL; null when it cannot be had; the URL itself when the server cannot fetch (loaded directly). @type {Map<string, string | null>} */
   const pictures = new Map();
-  /** URLs to ask the server for. @type {Set<string>} */
-  const wantedPictures = new Set();
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
-  let picturesTimer;
-  let askingPictures = false;
   const PICTURES_PER_CALL = 40;
+  // Asked for apart: an avatar does not wait for a README's large pictures.
+  /** @typedef {{ wanted: Set<string>; asking: boolean; timer: ReturnType<typeof setTimeout> | undefined }} PictureQueue */
+  /** @type {PictureQueue} */
+  const avatarQueue = { wanted: new Set(), asking: false, timer: undefined };
+  /** @type {PictureQueue} */
+  const readmeQueue = { wanted: new Set(), asking: false, timer: undefined };
 
-  async function askPictures() {
-    picturesTimer = undefined;
-    if (askingPictures || !wantedPictures.size) return;
-    askingPictures = true;
-    const urls = [...wantedPictures].slice(0, PICTURES_PER_CALL);
+  /** @param {PictureQueue} queue */
+  async function askPictures(queue) {
+    queue.timer = undefined;
+    if (queue.asking || !queue.wanted.size) return;
+    queue.asking = true;
+    const urls = [...queue.wanted].slice(0, PICTURES_PER_CALL);
     try {
       const out = /** @type {{ images?: Record<string, string>; failed?: string[] }} */ (await rpc("images", { urls }));
       if (!out.images || typeof out.images !== "object") throw new Error("no images");
@@ -1154,39 +1158,43 @@ module.exports = plugin.defineWindow((ctx) => {
         if (typeof data === "string") pictures.set(url, data);
         else if (out.failed?.includes(url)) pictures.set(url, null);
         else continue; // over the answer's budget: asked again
-        wantedPictures.delete(url);
+        queue.wanted.delete(url);
       }
     } catch {
       // An older server part, or none: let the host try them itself.
       for (const url of urls) {
         pictures.set(url, url);
-        wantedPictures.delete(url);
+        queue.wanted.delete(url);
       }
     } finally {
-      askingPictures = false;
+      queue.asking = false;
     }
     changed.Fire();
-    if (wantedPictures.size) picturesTimer = setTimeout(askPictures, 0);
+    if (queue.wanted.size) queue.timer = setTimeout(() => void askPictures(queue), 0);
+  }
+
+  /** Has the server fetch a picture, unless it is here or on its way. @param {string} src @param {PictureQueue} queue */
+  function wantPicture(src, queue) {
+    if (pictures.has(src) || queue.wanted.has(src)) return;
+    queue.wanted.add(src);
+    if (!queue.timer && !queue.asking) queue.timer = setTimeout(() => void askPictures(queue), 0);
   }
 
   // Asked again on every drawing: the same source is the same image, and an image nothing draws any more
   // may be let go by the host. Undefined while the picture is on its way or cannot be had.
-  /** @param {string} src @returns {ImageId | undefined} */
-  const imageOf = (src) => {
+  /** @param {string} src @param {PictureQueue} [queue] @returns {ImageId | undefined} */
+  const imageOf = (src, queue = readmeQueue) => {
     if (!/^https:/i.test(src)) return Images.Load(src);
     const data = pictures.get(src);
     if (data) return Images.Load(data);
-    if (data === undefined && !wantedPictures.has(src)) {
-      wantedPictures.add(src);
-      if (!picturesTimer && !askingPictures) picturesTimer = setTimeout(askPictures, 0);
-    }
+    wantPicture(src, queue);
     return undefined;
   };
-  /** "l" loaded, "f" failed, "-" loading or none. @param {string | null | undefined} src @param {number} size */
-  const imageStatus = (src, size) => {
+  /** "l" loaded, "f" failed, "-" loading or none. @param {string | null | undefined} src */
+  const avatarStatus = (src) => {
     if (!src) return "-";
-    const image = imageOf(sized(src, size * 2));
-    if (image === undefined) return pictures.get(sized(src, size * 2)) === null ? "f" : "-";
+    const image = imageOf(avatarUrl(src), avatarQueue);
+    if (image === undefined) return pictures.get(avatarUrl(src)) === null ? "f" : "-";
     drawnImages.push(image);
     const status = Images.State(image).status;
     return status === "loaded" ? "l" : status === "failed" ? "f" : "-";
@@ -1202,7 +1210,7 @@ module.exports = plugin.defineWindow((ctx) => {
       [ui.text(letter, { size: Math.round(size * 0.45), weight: "semibold", color: "avatar-text" }, { key: "letter" })],
     );
     if (!src) return tile;
-    const image = imageOf(sized(src, size * 2));
+    const image = imageOf(avatarUrl(src), avatarQueue);
     if (image === undefined) return tile;
     drawnImages.push(image);
     if (Images.State(image).status !== "loaded") return tile;
@@ -1312,7 +1320,7 @@ module.exports = plugin.defineWindow((ctx) => {
   /** A version string for `ui.each`: what a row or card draws besides the catalog entry. @param {CatalogEntry} p */
   const rowVersion = (p) => {
     const mine = installed.get(p.name);
-    return [layout(), locale(), mine ? `${mine.status}:${mine.outdated}:${mine.project}` : "-", busy ?? "", project?.directory ?? "", byName.has(p.name), imageStatus(p.avatar, 36)].join("|");
+    return [layout(), locale(), mine ? `${mine.status}:${mine.outdated}:${mine.project}` : "-", busy ?? "", project?.directory ?? "", byName.has(p.name), avatarStatus(p.avatar)].join("|");
   };
 
   /** @param {CatalogEntry} p @param {string | undefined} hideOwner */
@@ -1443,6 +1451,8 @@ module.exports = plugin.defineWindow((ctx) => {
     // Stays in range when a filter or a reload shortens the list.
     const current = Math.min(page, pages - 1);
     const visible = list.slice(current * PAGE, (current + 1) * PAGE);
+    // The next page's avatars too, after this page's own: they are there when it is opened.
+    for (const p of [...visible, ...list.slice((current + 1) * PAGE, (current + 2) * PAGE)]) if (p.avatar) wantPicture(avatarUrl(p.avatar), avatarQueue);
     const all = data.plugins;
     const outdated = [...installed.values()].filter((p) => p.outdated);
 
