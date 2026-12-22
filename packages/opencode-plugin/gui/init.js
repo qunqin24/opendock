@@ -20,7 +20,7 @@ const createInstalledPage = require("./lib/installed-page.js");
 
 module.exports = plugin.defineWindow((ctx) => {
   const app = createState(ctx);
-  const { Layout, changed, query, prefs, locale, t, state, stacks, remember, start, loadCatalog, checkUpdates, openList } = app;
+  const { Layout, changed, query, prefs, locale, t, state, stacks, remember, start, loadCatalog, freshen, checkUpdates, openList } = app;
   const pictures = createPictures(app);
   // Takes up where the script before a reload left off.
   const actions = createActions(app, createResume(app));
@@ -37,6 +37,7 @@ module.exports = plugin.defineWindow((ctx) => {
     description: t("pageDescription"),
     render: (view) => {
       start();
+      void freshen();
       const version = [changed.Version(), query.Version(), prefs.Version?.() ?? 0, locale(), pictures.version()].join(":");
       state.at = "market";
       const top = stacks.market.at(-1);
@@ -68,6 +69,7 @@ module.exports = plugin.defineWindow((ctx) => {
       state.at = "installed";
       start();
       remember();
+      void freshen();
       if (!state.checking && Date.now() - state.checkedAt > 60_000) {
         state.checkedAt = Date.now();
         void checkNow();

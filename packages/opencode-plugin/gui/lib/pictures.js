@@ -16,6 +16,22 @@ function createPictures(app) {
   /** URL → data URL; null when it cannot be had; the URL itself when the server cannot fetch (loaded directly). @type {Map<string, string | null>} */
   const pictures = new Map();
   const PICTURES_PER_CALL = 40;
+  /** A picture that could not be had is asked for again after this long, four times longer after each failure. */
+  const RETRY_MS = 3 * 60_000;
+  const RETRY_MAX_MS = 60 * 60_000;
+  /** How often each URL failed, and when last. @type {Map<string, { times: number; at: number }>} */
+  const failed = new Map();
+  /** @param {string} url */
+  const fail = (url) => failed.set(url, { times: (failed.get(url)?.times ?? 0) + 1, at: Date.now() });
+  /** Forgets a failed picture once it is time to try it again. @param {string} url */
+  function retry(url) {
+    const last = failed.get(url);
+    if (!last || Date.now() - last.at < Math.min(RETRY_MS * 4 ** (last.times - 1), RETRY_MAX_MS)) return;
+    const data = pictures.get(url);
+    // One left to the host to load (below) failed only if the host says so.
+    if (data !== null && !(data === url && Images.State(Images.Load(url)).status === "failed")) return;
+    pictures.delete(url);
+  }
   // Asked for apart: an avatar does not wait for a README's large pictures.
   /** @typedef {{ wanted: Set<string>; asking: boolean; timer: ReturnType<typeof setTimeout> | undefined }} PictureQueue */
   /** @type {PictureQueue} */
@@ -34,15 +50,20 @@ function createPictures(app) {
       if (!out.images || typeof out.images !== "object") throw new Error("no images");
       for (const url of urls) {
         const data = out.images[url];
-        if (typeof data === "string") pictures.set(url, data);
-        else if (out.failed?.includes(url)) pictures.set(url, null);
-        else continue; // over the answer's budget: asked again
+        if (typeof data === "string") {
+          pictures.set(url, data);
+          failed.delete(url);
+        } else if (out.failed?.includes(url)) {
+          pictures.set(url, null);
+          fail(url);
+        } else continue; // over the answer's budget: asked again
         queue.wanted.delete(url);
       }
     } catch {
       // An older server part, or none: let the host try them itself.
       for (const url of urls) {
         pictures.set(url, url);
+        fail(url);
         queue.wanted.delete(url);
       }
     } finally {
@@ -54,6 +75,7 @@ function createPictures(app) {
 
   /** Has the server fetch a picture, unless it is here or on its way. @param {string} src @param {PictureQueue} queue */
   function wantPicture(src, queue) {
+    retry(src);
     if (pictures.has(src) || queue.wanted.has(src)) return;
     queue.wanted.add(src);
     if (!queue.timer && !queue.asking) queue.timer = setTimeout(() => void askPictures(queue), 0);
@@ -64,6 +86,7 @@ function createPictures(app) {
   /** @param {string} src @param {PictureQueue} [queue] @returns {ImageId | undefined} */
   const imageOf = (src, queue = readmeQueue) => {
     if (!/^https:/i.test(src)) return Images.Load(src);
+    retry(src);
     const data = pictures.get(src);
     if (data) return Images.Load(data);
     wantPicture(src, queue);

@@ -1,7 +1,7 @@
 // The host's services, what the page knows (the catalog, what is installed, where the user is) and how
 // it is loaded from the server part.
 const { EN, ZH, ZH_TW } = require("./strings.js");
-const { PAGE_ID, RPC_TIMEOUT_S, SORTS, detectLocale, messageOf, fromOlderSite } = require("./format.js");
+const { PAGE_ID, RPC_TIMEOUT_S, STALE_MS, STALE_RETRY_MS, SORTS, detectLocale, messageOf, fromOlderSite } = require("./format.js");
 /** @typedef {import('../types').Catalog} Catalog */
 /** @typedef {import('../types').CatalogEntry} CatalogEntry */
 /** @typedef {import('../types').InstalledPlugin} InstalledPlugin */
@@ -144,6 +144,15 @@ function createState(ctx) {
   /** README parts, converted once per plugin answer. @type {WeakMap<object, ReadmePart[]>} */
   const readmes = new WeakMap();
 
+  /** @param {Catalog} next @param {string} wanted */
+  function showCatalog(next, wanted) {
+    state.catalog = next;
+    state.byName = new Map(next.plugins.map((p) => [p.name, p]));
+    state.catalogLocale = wanted;
+    catalogAt = Date.now();
+    changed.Fire();
+  }
+
   async function loadCatalog(refresh = false) {
     if (state.loading) return;
     state.loading = true;
@@ -151,9 +160,7 @@ function createState(ctx) {
     changed.Fire();
     const wanted = locale();
     try {
-      state.catalog = /** @type {Catalog} */ (await rpc("catalog", { locale: wanted, refresh }));
-      state.byName = new Map(state.catalog.plugins.map((p) => [p.name, p]));
-      state.catalogLocale = wanted;
+      showCatalog(/** @type {Catalog} */ (await rpc("catalog", { locale: wanted, refresh })), wanted);
       if (refresh) {
         details.clear();
         authors.clear();
@@ -164,6 +171,33 @@ function createState(ctx) {
     } finally {
       state.loading = false;
       changed.Fire();
+    }
+  }
+
+  /** When the catalog on screen was fetched (ms). */
+  let catalogAt = 0;
+  let revalidating = false;
+  /** Asks again for a catalog left open too long. No spinner and nothing moves; a failure keeps the old one. */
+  async function freshen() {
+    if (!state.catalog || state.loading || revalidating || Date.now() - catalogAt < STALE_MS) return;
+    revalidating = true;
+    const wanted = locale();
+    try {
+      const next = /** @type {Catalog} */ (await rpc("catalog", { locale: wanted }));
+      // A reload or another language came meanwhile: theirs is newer.
+      if (state.loading || wanted !== locale()) return;
+      showCatalog(next, wanted);
+      // What was read of single plugins and authors is as old: forgotten, except what is open, which is
+      // fetched again underneath and replaced only when it arrives.
+      const open = [...stacks.market, ...stacks.installed];
+      const keep = new Set(open.map((v) => (v.kind === "plugin" ? detailKey(v.name) : authorKey(v.login))));
+      for (const map of [details, authors, failures]) for (const key of map.keys()) if (!keep.has(key)) map.delete(key);
+      for (const view of open) void (view.kind === "plugin" ? loadDetail(view.name, true) : loadAuthor(view.login, true));
+      await loadInstalled();
+    } catch {
+      catalogAt = Date.now() - STALE_MS + STALE_RETRY_MS;
+    } finally {
+      revalidating = false;
     }
   }
 
@@ -199,29 +233,29 @@ function createState(ctx) {
   /** @param {string} login */
   const authorKey = (login) => `${locale()}|author|${login.toLowerCase()}`;
 
-  /** @param {string} name */
-  async function loadDetail(name) {
+  /** @param {string} name @param {boolean} [again] fetch what is here already, keeping it on failure */
+  async function loadDetail(name, again = false) {
     const key = detailKey(name);
-    if (details.has(key)) return;
+    if (details.has(key) && !again) return;
     failures.delete(key);
     try {
       details.set(key, /** @type {PluginDetail} */ (await rpc("plugin", { name, locale: locale(), readme: true })));
     } catch (error) {
-      failures.set(key, messageOf(error));
+      if (!details.has(key)) failures.set(key, messageOf(error));
     }
     changed.Fire();
   }
 
-  /** @param {string} login */
-  async function loadAuthor(login) {
+  /** @param {string} login @param {boolean} [again] */
+  async function loadAuthor(login, again = false) {
     const key = authorKey(login);
-    if (authors.has(key)) return;
+    if (authors.has(key) && !again) return;
     failures.delete(key);
     try {
       authors.set(key, /** @type {AuthorDetail} */ (await rpc("author", { login, locale: locale() })));
     } catch (error) {
       const text = messageOf(error);
-      failures.set(key, fromOlderSite(text) ? t("authorOlderSite") : text);
+      if (!authors.has(key)) failures.set(key, fromOlderSite(text) ? t("authorOlderSite") : text);
     }
     changed.Fire();
   }
@@ -271,9 +305,11 @@ function createState(ctx) {
       if (state.started) relistSoon();
     });
   }
-  // A failed first load: try again when the window comes back.
+  // Coming back to the window: a failed first load is tried again, an old catalog is asked for anew.
   ctx.FocusChanged.Connect((gained) => {
-    if (gained && state.started && !state.catalog && !state.loading) void loadCatalog().then(loadInstalled);
+    if (!gained || !state.started) return;
+    if (!state.catalog && !state.loading) void loadCatalog().then(loadInstalled);
+    else void freshen();
   });
   prefs.Changed?.Connect?.(() => changed.Fire());
 
@@ -290,7 +326,7 @@ function createState(ctx) {
     if (state.started && show !== "all") void checkUpdates();
   }
 
-  return { ctx, Store, Server, Toast, Dialog, Layout, System, Menu, Images, changed, query, prefs, sort, layout, setPrefs, locale, t, countText, state, remember, where, failureOf, rpc, stacks, details, authors, failures, readmes, loadCatalog, loadInstalled, checkUpdates, relistSoon, detailKey, authorKey, loadDetail, loadAuthor, start, openPlugin, openAuthor, back, backLabel, openList };
+  return { ctx, Store, Server, Toast, Dialog, Layout, System, Menu, Images, changed, query, prefs, sort, layout, setPrefs, locale, t, countText, state, remember, where, failureOf, rpc, stacks, details, authors, failures, readmes, loadCatalog, freshen, loadInstalled, checkUpdates, relistSoon, detailKey, authorKey, loadDetail, loadAuthor, start, openPlugin, openAuthor, back, backLabel, openList };
 }
 
 module.exports = createState;

@@ -79,7 +79,7 @@ const propsOf = (tree: unknown, type: string, key: string): any =>
     .find((a) => a && typeof a === 'object' && (a as { key?: string }).key === key);
 
 /** `memory` outlives a script, as the Store's does a reload: pass the same map to load the page again. */
-async function loadPage(rpc: (method: string, input: unknown) => unknown, locale = 'zh-CN', memory = new Map<string, unknown>()) {
+async function loadPage(rpc: (method: string, input: unknown) => unknown, locale = 'zh-CN', memory = new Map<string, unknown>(), host_: { now?: () => number; unfetched?: Set<string> } = {}) {
   const signal = () => ({ Connect() {} });
   const ui = new Proxy(
     { each: (items: unknown[], _k: unknown, _v: unknown, build: (i: unknown, n: number) => unknown) => items.map(build) },
@@ -95,6 +95,7 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     return { Dismiss: () => (shown.dismissed = true) };
   };
   const disposing: ((reason: string) => void)[] = [];
+  const focus: ((gained: boolean) => void)[] = [];
   const stored = new Map<string, unknown>();
   const services: Record<string, unknown> = {
     Server: {
@@ -105,7 +106,9 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
         if (method === 'images') {
           const urls = (input as { urls: string[] }).urls;
           asked.push([...urls]);
-          return { ok: true, status: 200, text: '', json: { output: { images: Object.fromEntries(urls.map((u) => [u, `data:${u}`])), failed: [] } } };
+          const failed = urls.filter((u) => host_.unfetched?.has(u));
+          const images = Object.fromEntries(urls.filter((u) => !failed.includes(u)).map((u) => [u, `data:${u}`]));
+          return { ok: true, status: 200, text: '', json: { output: { images, failed } } };
         }
         return { ok: true, status: 200, text: '', json: { output: rpc(method, input) } };
       },
@@ -144,7 +147,7 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     GetService: (name: string) => services[name],
     CreateSignal: () => ({ Fire: () => version++, Version: () => version, Connect() {} }),
     CreateEditor: () => ({ Text: () => text, SetText: (t: string) => (text = t), Version: () => text }),
-    FocusChanged: signal(),
+    FocusChanged: { Connect: (fn: (gained: boolean) => void) => focus.push(fn) },
     Disposing: { Connect: (fn: (reason: string) => void) => disposing.push(fn) },
     AddSettingsPage: (spec: any) => {
       added.pages.push(spec);
@@ -155,14 +158,16 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
       added.command ??= spec;
     },
   };
-  const context = vm.createContext({ setTimeout, clearTimeout, console });
+  // The script's clock can be moved on.
+  const context = vm.createContext({ setTimeout, clearTimeout, console, ...(host_.now ? { Date: { now: host_.now } } : {}) });
   const host = { '@opencode/plugin': { defineWindow: (setup: unknown) => setup }, '@opencode/ui': ui };
   (requireGui(context, host, path.join(root, 'gui/init.js')) as (c: typeof ctx) => void)(ctx);
   const view = { Memo: (_k: string, _v: unknown, build: () => unknown) => build() };
   const render = () => added.page.render(view, {}) as Node;
   const renderInstalled = () => added.pages.find((p) => p.id === 'installed').render(view, {}) as Node;
   const dispose = () => disposing.forEach((fn) => fn('reload'));
-  return { added, asked, calls, render, renderInstalled, stored, toasts, dispose };
+  const gainFocus = () => focus.forEach((fn) => fn(true));
+  return { added, asked, calls, render, renderInstalled, stored, toasts, dispose, gainFocus };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
@@ -532,4 +537,74 @@ test('gui: a success just said is said again after a reload, and a page opened l
   assert.equal(later.toasts.length, 0);
   assert.equal(propsOf(later.render(), 'select', 'category').value, '');
   assert.equal(propsOf(later.render(), 'button', 'back'), undefined);
+});
+
+test('gui: a catalog left open for half an hour is asked for again quietly, and kept when that fails', async () => {
+  let now = Date.parse('2026-01-01T00:00:00Z');
+  let answer: 'old' | 'new' | 'down' = 'old';
+  const { render, calls, gainFocus } = await loadPage((method) => {
+    if (method !== 'catalog') return { plugins: [] };
+    if (answer === 'down') throw new Error('offline');
+    return answer === 'old' ? three : { ...three, plugins: three.plugins.slice(0, 2) };
+  }, 'zh-CN', new Map(), { now: () => now });
+  const catalogs = () => calls.filter((c) => c === 'opendock.catalog').length;
+  render();
+  await tick();
+  propsOf(render(), 'select', 'category').onChange({ value: 'git' });
+  now += 29 * 60_000;
+  render();
+  gainFocus();
+  await tick();
+  assert.equal(catalogs(), 1, 'fresh enough');
+
+  now += 2 * 60_000;
+  answer = 'down';
+  render();
+  await tick();
+  render();
+  await tick();
+  assert.equal(catalogs(), 2, 'one try, not one per drawing');
+  assert.deepEqual(names(render()), ['a-top', 'b-starry'], 'the old list stays, without an error or a spinner');
+
+  now += 6 * 60_000;
+  answer = 'new';
+  gainFocus();
+  assert.deepEqual(names(render()), ['a-top', 'b-starry'], 'nothing is cleared while it loads');
+  await tick();
+  assert.equal(catalogs(), 3);
+  assert.equal(propsOf(render(), 'select', 'category').value, 'git');
+});
+
+test('gui: a picture that failed is tried again after a few minutes, then less and less often', async () => {
+  let now = Date.parse('2026-01-01T00:00:00Z');
+  const url = 'https://avatars.githubusercontent.com/u/1?v=4&s=128';
+  const unfetched = new Set([url]);
+  const { render, asked } = await loadPage((method) => (method === 'catalog' ? three : { plugins: [] }), 'zh-CN', new Map(), { now: () => now, unfetched });
+  const times = () => asked.flat().filter((u) => u === url).length;
+  /** A change on screen draws the rows again. */
+  let order = 'stars';
+  const redraw = async (minutes: number) => {
+    now += minutes * 60_000;
+    order = order === 'stars' ? 'score' : 'stars';
+    propsOf(render(), 'select', 'sort').onChange({ value: order });
+    render();
+    await tick();
+    render();
+    await tick();
+  };
+  render();
+  await tick();
+  render();
+  await tick();
+  assert.equal(times(), 1);
+  await redraw(1);
+  assert.equal(times(), 1, 'no loop');
+  await redraw(3);
+  assert.equal(times(), 2);
+  await redraw(4);
+  assert.equal(times(), 2, 'the second wait is longer');
+  unfetched.clear();
+  await redraw(9);
+  assert.equal(times(), 3);
+  assert.ok(nodesOf(render(), 'image').length, 'it shows once it can be had');
 });

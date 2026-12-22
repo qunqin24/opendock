@@ -11,6 +11,9 @@ const INSTALLED_PAGE_ID = "installed";
 /** Plugins on one page of the list; the catalog has thousands. */
 const PAGE = 50;
 const RPC_TIMEOUT_S = 30;
+/** A catalog older than this is asked for again when the page is looked at, and after a failure this much later. */
+const STALE_MS = 30 * 60_000;
+const STALE_RETRY_MS = 5 * 60_000;
 /** npm installs can take a while. */
 const WRITE_TIMEOUT_S = 180;
 /** @type {Sort[]} */
@@ -113,6 +116,6 @@ const baseName = (dir) => dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
 const external = (url) => !!url && /^(https?:|mailto:)/i.test(url);
 
 module.exports = {
-  PAGE_ID, INSTALLED_PAGE_ID, PAGE, RPC_TIMEOUT_S, WRITE_TIMEOUT_S, SORTS, COMPATS, FILTERS,
+  PAGE_ID, INSTALLED_PAGE_ID, PAGE, RPC_TIMEOUT_S, STALE_MS, STALE_RETRY_MS, WRITE_TIMEOUT_S, SORTS, COMPATS, FILTERS,
   detectLocale, compact, searchCatalog, fitsCompat, ORDER, tuiOnly, hasAuthorPage, avatarUrl, messageOf, fromOlderSite, baseName, external,
 };
