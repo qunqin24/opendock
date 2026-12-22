@@ -62,7 +62,7 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     { each: (items: unknown[], _k: unknown, _v: unknown, build: (i: unknown, n: number) => unknown) => items.map(build) },
     { get: (target, name: string) => (target as Record<string, unknown>)[name] ?? ((...args: unknown[]) => ({ type: name, args })) },
   );
-  const added: { page?: any; commands: any[]; opened?: string; command?: any } = { commands: [] };
+  const added: { page?: any; pages: any[]; commands: any[]; opened?: string; command?: any } = { pages: [], commands: [] };
   const calls: string[] = [];
   const stored = new Map<string, unknown>();
   const services: Record<string, unknown> = {
@@ -108,7 +108,10 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
     CreateSignal: () => ({ Fire: () => version++, Version: () => version, Connect() {} }),
     CreateEditor: () => ({ Text: () => text, SetText: (t: string) => (text = t), Version: () => text }),
     FocusChanged: signal(),
-    AddSettingsPage: (spec: unknown) => (added.page = spec),
+    AddSettingsPage: (spec: any) => {
+      added.pages.push(spec);
+      added.page ??= spec;
+    },
     AddCommand: (spec: any) => {
       added.commands.push(spec);
       added.command ??= spec;
@@ -120,7 +123,8 @@ async function loadPage(rpc: (method: string, input: unknown) => unknown, locale
   (module.exports as (c: typeof ctx) => void)(ctx);
   const view = { Memo: (_k: string, _v: unknown, build: () => unknown) => build() };
   const render = () => added.page.render(view, {}) as Node;
-  return { added, calls, render, stored };
+  const renderInstalled = () => added.pages.find((p) => p.id === 'installed').render(view, {}) as Node;
+  return { added, calls, render, renderInstalled, stored };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
@@ -136,6 +140,7 @@ const catalog = {
 test('gui page: adds the page and /market, loads the catalog over the RPC and draws it', async () => {
   const { added, calls, render } = await loadPage((method) => (method === 'catalog' ? catalog : { plugins: [{ name: 'old-plugin', target: 'old-plugin', outdated: true, project: false }] }));
   assert.equal(added.page.id, 'opendock');
+  assert.deepEqual(added.pages.map((p) => [p.id, p.title]), [['opendock', '插件市场'], ['installed', '已安装插件']]);
   assert.equal(added.command.slash.name, 'market');
   assert.deepEqual(added.commands.map((c) => c.slash.name), ['market', 'market-installed']);
 
@@ -271,10 +276,10 @@ test('gui installed filter: lists installed plugins, ones OpenDock does not list
     { name: 'opencode-git-thing', target: 'opencode-git-thing', version: '0.9.0', outdated: true, status: 'active', error: null, project: false },
     { name: 'private-pkg', target: 'private-pkg', version: '1.0.0', outdated: true, status: 'active', error: null, project: true },
   ];
-  const { render, added } = await loadPage((method) => (method === 'catalog' ? catalog : { plugins: mine }));
+  const { render } = await loadPage((method) => (method === 'catalog' ? catalog : { plugins: mine }));
   render();
   await tick();
-  added.commands[1].run();
+  propsOf(render(), 'select', 'filter').onChange({ value: 'installed' });
   await tick();
   const drawn = texts(render()).join('\n');
   assert.match(drawn, /opencode-git-thing/);
@@ -285,4 +290,37 @@ test('gui installed filter: lists installed plugins, ones OpenDock does not list
   propsOf(render(), 'select', 'filter').onChange({ value: 'updates' });
   await tick();
   assert.ok(propsOf(render(), 'button', 'update-all'), 'two updates: one button for both');
+});
+
+test('gui installed page: both scopes, versions, check for updates, update all and remove', async () => {
+  const mine = [
+    { name: 'opencode-git-thing', target: 'opencode-git-thing', version: '0.9.0', outdated: true, status: 'active', error: null, project: false },
+    { name: 'private-pkg', target: 'private-pkg', version: '1.0.0', outdated: true, status: 'active', error: null, project: true },
+    { name: 'broken-pkg', target: 'broken-pkg', version: '2.0.0', outdated: false, status: 'failed', error: 'Cannot find module x', project: false },
+  ];
+  const removed: unknown[] = [];
+  const { added, renderInstalled, calls } = await loadPage((method, input) => {
+    if (method === 'catalog') return catalog;
+    if (method === 'remove') return (removed.push(input), {});
+    return { plugins: mine };
+  });
+  added.commands.find((c) => c.slash.name === 'market-installed').run();
+  assert.equal(added.opened, 'installed', '/market-installed opens the installed page');
+  renderInstalled();
+  await tick();
+  await tick();
+  const page = renderInstalled();
+  const drawn = texts(page).join('\n');
+  assert.match(drawn, /已安装 3 个 · 2 个有更新/);
+  assert.match(drawn, /所有项目/);
+  assert.match(drawn, /本项目 · app/);
+  assert.match(drawn, /0\.9\.0 → 1\.0\.0/, 'the newer version from OpenDock');
+  assert.match(drawn, /Cannot find module x/, 'a failed plugin says why');
+  assert.ok(drawn.indexOf('broken-pkg') < drawn.indexOf('opencode-git-thing'), 'failed ones first');
+  assert.ok(calls.includes('opendock.installed'));
+  assert.equal(propsOf(page, 'button', 'update-all')?.text, '全部更新（2）');
+
+  propsOf(page, 'button', 'remove').onPress();
+  await tick();
+  assert.equal(removed.length, 1, 'remove asks the server part after the confirmation');
 });

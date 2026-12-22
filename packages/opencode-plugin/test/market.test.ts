@@ -177,6 +177,9 @@ test('market: install and remove go through opencode plugin, only for listed Ope
   await market.remove('pkg-v2', 'global');
   assert.deepEqual(runs.at(-1), ['plugin', 'remove', 'pkg-v2@1.0.0']); // the configured spec
 
+  const notThere = new Market({ opendock, directory: dir, locale: 'en', listLoaded: async () => [], run: async () => ({ code: 0, output: 'Plugin "pkg-v2" is not configured' }) });
+  await assert.rejects(notThere.remove('pkg-v2', 'global'), /older "plugin" key/, 'an entry OpenCode did not find is not reported as removed');
+
   const failing = new Market({ opendock, directory: dir, locale: 'en', listLoaded: async () => [], run: async () => ({ code: 1, output: 'npm ERR! 404' }) });
   await assert.rejects(failing.install('pkg-v2', 'global'), /npm ERR! 404/);
 });
