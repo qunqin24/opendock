@@ -81,7 +81,13 @@ function createResume(app) {
 
   /** Whether what is installed now shows that the change happened. @param {Change} c */
   function happened(c) {
-    if (c.kind === "update") return c.names.every((name) => state.installed.get(name)?.version !== c.versions?.[name]);
+    if (c.kind === "update") {
+      // While OpenCode reloads, a plugin can be missing or have no version yet: that is not done.
+      return c.names.every((name) => {
+        const version = state.installed.get(name)?.version;
+        return !!version && version !== c.versions?.[name];
+      });
+    }
     const mine = state.installed.get(c.names[0]);
     const listed = !!mine && (c.scope === "project" ? mine.project : true);
     // Removed for all projects: a project that lists it itself keeps it.

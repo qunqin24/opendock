@@ -42,7 +42,8 @@ Find a plugin and install it.
 
 See every npm plugin this OpenCode loads and its version. Check for updates,
 update one or all of them, or remove what you no longer use. A plugin that failed
-to load shows its error here.
+to load shows its error here. When updates are out, a notice says so, at most once a
+day.
 
 ![The Installed plugins page, with versions, a Check for updates button and a Remove button on each plugin](https://raw.githubusercontent.com/qunqin24/opendock/HEAD/packages/opencode-plugin/docs/installed.en.png)
 

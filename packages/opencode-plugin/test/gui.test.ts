@@ -617,11 +617,11 @@ test('gui: a picture that failed is tried again after a few minutes, then less a
   assert.ok(nodesOf(render(), 'image').length, 'it shows once it can be had');
 });
 
-test('gui: updates are told once a day and once per new version, without loading the catalog', async () => {
+test('gui: updates are told once a day and once per outdated version, asking OpenDock for nothing', async () => {
   let now = Date.parse('2026-01-01T09:00:00Z');
-  let latest = '2.0.0';
-  const mine = [{ name: 'a-top', target: 'a-top', version: '1.0.0', outdated: true, status: 'active', error: null, project: false }];
-  const rpc = (method: string) => (method === 'plugin' ? { version: latest } : method === 'catalog' ? three : { plugins: mine });
+  let version = '1.0.0';
+  const mine = () => [{ name: 'a-top', target: 'a-top', version, outdated: true, status: 'active', error: null, project: false }];
+  const rpc = (method: string) => (method === 'catalog' ? three : { plugins: mine() });
   const stored = new Map<string, unknown>();
   /** A new run of the app: the Store's memory is empty, what it saved is not. */
   const open = async () => {
@@ -632,7 +632,7 @@ test('gui: updates are told once a day and once per new version, without loading
     return page;
   };
   const first = await open();
-  assert.ok(!first.calls.includes('opendock.catalog'));
+  assert.deepEqual([...new Set(first.calls)], ['opendock.installed'], 'which plugins are installed is not sent to OpenDock');
   assert.deepEqual(first.toasts.map((t) => t.title), ['a-top 有更新']);
   assert.equal(first.toasts[0].actions?.[0].label, '查看');
   first.toasts[0].actions?.[0].run?.();
@@ -641,13 +641,13 @@ test('gui: updates are told once a day and once per new version, without loading
   assert.ok(first.toasts[0].dismissed, 'no button left that does nothing');
 
   now += 60 * 60_000;
-  latest = '3.0.0';
+  version = '2.0.0';
   assert.equal((await open()).toasts.length, 0, 'once a day');
   now += 24 * 60 * 60_000;
-  latest = '2.0.0';
-  assert.equal((await open()).toasts.length, 0, 'the same versions are not told again');
-  latest = '3.0.0';
-  assert.equal((await open()).toasts.length, 1, 'a newer one is');
+  version = '1.0.0';
+  assert.equal((await open()).toasts.length, 0, 'the same one is not told again');
+  version = '2.0.0';
+  assert.equal((await open()).toasts.length, 1, 'updated since, and outdated again');
 });
 
 test('gui: one confirmation names every reason to think twice, from the list and from the plugin page', async () => {
