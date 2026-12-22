@@ -916,8 +916,12 @@ module.exports = plugin.defineWindow((ctx) => {
   /** @type {Compat} */
   let compat = "all";
   let page = 0;
-  /** Pages opened over the list (a plugin, an author, a plugin of that author…), newest last. @type {View[]} */
-  let stack = [];
+  // What each Settings page has open above its list. They are apart, so "back" returns to the page a
+  // plugin was opened from. Only one page is on screen: `at` is the one drawn last.
+  /** @type {{ market: View[]; installed: View[] }} */
+  const stacks = { market: [], installed: [] };
+  /** @type {keyof typeof stacks} */
+  let at = "market";
   /** Plugin and author answers already fetched, by locale and name: going back shows them at once. */
   /** @type {Map<string, PluginDetail>} */
   const details = new Map();
@@ -1020,7 +1024,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   /** @param {View} view */
   function push(view) {
-    stack = [...stack, view];
+    stacks[at] = [...stacks[at], view];
     if (view.kind === "plugin") void loadDetail(view.name);
     else void loadAuthor(view.login);
     changed.Fire();
@@ -1030,13 +1034,13 @@ module.exports = plugin.defineWindow((ctx) => {
   /** @param {string} login */
   const openAuthor = (login) => push({ kind: "author", login });
   function back() {
-    stack = stack.slice(0, -1);
+    stacks[at] = stacks[at].slice(0, -1);
     changed.Fire();
   }
   /** What the back button returns to: the page underneath, or the list. */
   const backLabel = () => {
-    const under = stack.at(-2);
-    return under?.kind === "author" ? under.login : under?.kind === "plugin" ? under.name : t("back");
+    const under = stacks[at].at(-2);
+    return under?.kind === "author" ? under.login : under?.kind === "plugin" ? under.name : at === "installed" ? t("installedPageTitle") : t("back");
   };
 
   /**
@@ -1103,9 +1107,10 @@ module.exports = plugin.defineWindow((ctx) => {
   // The interface language changed: the catalog's descriptions and category names follow it.
   I18n.Changed.Connect(() => {
     if (catalog && catalogLocale !== locale()) void loadCatalog();
-    const top = stack.at(-1);
-    if (top?.kind === "plugin") void loadDetail(top.name);
-    else if (top?.kind === "author") void loadAuthor(top.login);
+    for (const top of [stacks.market.at(-1), stacks.installed.at(-1)]) {
+      if (top?.kind === "plugin") void loadDetail(top.name);
+      else if (top?.kind === "author") void loadAuthor(top.login);
+    }
     changed.Fire();
   });
   // OpenCode reloads its plugins a moment after a config change (an install or removal from here, the
@@ -1833,7 +1838,8 @@ module.exports = plugin.defineWindow((ctx) => {
       start();
       const pictures = drawnImages.map((id) => Images.State(id).status[0]).join("");
       const version = [changed.Version(), query.Version(), prefs.Version?.() ?? 0, locale(), pictures].join(":");
-      const top = stack.at(-1);
+      at = "market";
+      const top = stacks.market.at(-1);
       return view.Memo("opendock-page", version, () => {
         drawnImages = [];
         return top?.kind === "plugin" ? pluginView(top.name) : top?.kind === "author" ? authorView(top.login) : listView();
@@ -1869,13 +1875,6 @@ module.exports = plugin.defineWindow((ctx) => {
     }
   }
 
-  /** Opens a plugin's page in the Plugin Market. @param {string} name */
-  function openInMarket(name) {
-    stack = [];
-    push({ kind: "plugin", name });
-    Layout.OpenSettings(PAGE_ID);
-  }
-
   /** Failed first, then those with an update, then by name. @param {InstalledPlugin} a @param {InstalledPlugin} b */
   const installedOrder = (a, b) =>
     Number(b.status === "failed") - Number(a.status === "failed") || Number(b.outdated) - Number(a.outdated) || a.name.localeCompare(b.name);
@@ -1895,7 +1894,7 @@ module.exports = plugin.defineWindow((ctx) => {
           : null;
     return ui.row(
       ROW,
-      { key: `i:${mine.project ? "project" : "global"}:${mine.name}`, w: "full", role: p ? "button" : undefined, label: mine.name, onPress: p ? () => openInMarket(mine.name) : undefined, cursor: p ? "pointer" : "default" },
+      { key: `i:${mine.project ? "project" : "global"}:${mine.name}`, w: "full", role: p ? "button" : undefined, label: mine.name, onPress: p ? () => openPlugin(mine.name) : undefined, cursor: p ? "pointer" : "default" },
       [
         avatar(p?.avatar, p?.owner ?? mine.name, 36, "avatar"),
         ui.col({ key: "main", grow: 1, shrink: true, gap: 3 }, [
@@ -1961,6 +1960,7 @@ module.exports = plugin.defineWindow((ctx) => {
     title: t("installedPageTitle"),
     description: t("installedPageDescription"),
     render: (view) => {
+      at = "installed";
       start();
       remember();
       if (!checking && Date.now() - checkedAt > 60_000) {
@@ -1971,7 +1971,8 @@ module.exports = plugin.defineWindow((ctx) => {
       const version = [changed.Version(), locale(), pictures, project?.directory ?? ""].join(":");
       return view.Memo("opendock-installed", version, () => {
         drawnImages = [];
-        return installedView();
+        const top = stacks.installed.at(-1);
+        return top?.kind === "plugin" ? pluginView(top.name) : top?.kind === "author" ? authorView(top.login) : installedView();
       });
     },
   });
@@ -1981,7 +1982,7 @@ module.exports = plugin.defineWindow((ctx) => {
     remember();
     query.SetText(words);
     filter = show;
-    stack = [];
+    stacks.market = [];
     page = 0;
     changed.Fire();
     Layout.OpenSettings(PAGE_ID);
@@ -2010,6 +2011,8 @@ module.exports = plugin.defineWindow((ctx) => {
     slash: { name: "market-installed", arguments: false },
     run: () => {
       remember();
+      stacks.installed = [];
+      changed.Fire();
       Layout.OpenSettings(INSTALLED_PAGE_ID);
     },
   });
