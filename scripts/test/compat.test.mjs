@@ -45,6 +45,13 @@ test('detectSurfaces reads server, TUI and Desktop entries from exports', () => 
   assert.deepEqual(detectSurfaces({ exports: { './tui': './dist/tui.js' } }), ['tui']);
   // opencode-quick-links: terminal and Desktop UI, no server
   assert.deepEqual(detectSurfaces({ exports: { './gui-experimental': './a.cjs', './tui': './b.js' } }), ['tui', 'gui']);
+  // opencode-themes@1.1.0: GUI-only Desktop plugin using OpenCode 2.6 plugin.toml
+  assert.deepEqual(detectSurfaces({ exports: { './gui-experimental': './plugin.toml' } }), ['gui']);
+  // opencode-opendock@0.2.0: server, TUI and Desktop plugin.toml in a subdirectory
+  assert.deepEqual(
+    detectSurfaces({ exports: { '.': './src/index.ts', './tui': './src/tui.ts', './rpc': './src/rpc.ts', './gui-experimental': './gui/plugin.toml' } }),
+    ['server', 'tui', 'gui'],
+  );
   // opencode-notification@0.0.5 sends desktop notifications, but has no GUI entry
   assert.deepEqual(detectSurfaces({ exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } }, main: 'dist/index.js' }), ['server']);
   assert.deepEqual(detectSurfaces({ exports: { './server': './s.js', './tui': './t.js' } }), ['server', 'tui']);
@@ -54,14 +61,28 @@ test('detectSurfaces reads server, TUI and Desktop entries from exports', () => 
   assert.deepEqual(detectSurfaces(null), []);
 });
 
-test('detectSurfaces counts a GUI entry only when it resolves to a JS bundle', () => {
+test('detectSurfaces counts a GUI entry only when it resolves to a JS bundle or plugin.toml', () => {
   const gui = (entry) => detectSurfaces({ exports: { '.': './a.js', './gui-experimental': entry } }).includes('gui');
   assert.equal(gui('./dist/gui-experimental.cjs'), true);
   assert.equal(gui({ import: './dist/gui.js', types: './dist/gui.d.ts' }), true);
   assert.equal(gui({ bun: './gui.js' }), true);
   assert.equal(gui([{ types: './gui.d.ts' }, './gui.cjs']), true);
+  assert.equal(gui('./plugin.toml'), true);
+  assert.equal(gui('./gui/plugin.toml'), true);
+  assert.equal(gui('./a/b/plugin.toml'), true);
+  assert.equal(gui({ default: './plugin.toml' }), true);
+  assert.equal(gui({ import: './gui/plugin.toml', types: './gui/index.d.ts' }), true);
+  assert.equal(gui({ bun: './gui/plugin.toml' }), true);
+  assert.equal(gui([{ types: './gui.d.ts' }, './gui/plugin.toml']), true);
   assert.equal(gui('./src/gui.tsx'), false);
   assert.equal(gui({ types: './gui.d.ts' }), false);
+  assert.equal(gui('./other.toml'), false);
+  assert.equal(gui('./myplugin.toml'), false);
+  assert.equal(gui('./gui/other.toml'), false);
+  assert.equal(gui('./gui/myplugin.toml'), false);
+  assert.equal(gui('./plugin.toml.bak'), false);
+  assert.equal(gui('plugin.toml'), false);
+  assert.equal(gui('.//plugin.toml'), false);
   assert.equal(gui(null), false);
 });
 
@@ -71,10 +92,23 @@ test('detectCompat counts a Desktop GUI entry as V2', () => {
     detectCompat({ exports: { '.': './index.ts', './tui': './tui.js', './gui-experimental': './dist/gui-experimental.cjs' } }, '2026-11-20'),
     { target: 'v2', inferred: false },
   );
+  // opencode-themes@1.1.0: GUI-only plugin.toml manifest with no SDK dependency
+  assert.deepEqual(detectCompat({ exports: { './gui-experimental': './plugin.toml' } }, '2026-12-20'), { target: 'v2', inferred: false });
+  assert.deepEqual(
+    detectCompat({ exports: { '.': './src/index.ts', './tui': './src/tui.ts', './rpc': './src/rpc.ts', './gui-experimental': './gui/plugin.toml' } }, '2026-12-20'),
+    { target: 'v2', inferred: false },
+  );
+  assert.deepEqual(detectCompat({ exports: { './gui-experimental': { default: './gui/plugin.toml' } } }, '2026-12-20'), { target: 'v2', inferred: false });
   assert.deepEqual(
     detectCompat({ peerDependencies: { '@opencode-ai/plugin': '*' }, exports: { '.': './a.js', './gui-experimental': './b.cjs' } }, '2026-11-01'),
     { target: 'both', inferred: false },
   );
+  assert.deepEqual(
+    detectCompat({ peerDependencies: { '@opencode-ai/plugin': '*' }, exports: { '.': './a.js', './gui-experimental': './gui/plugin.toml' } }, '2026-12-20'),
+    { target: 'both', inferred: false },
+  );
+  // Unrecognized GUI targets do not count as V2.
+  assert.deepEqual(detectCompat({ exports: { './gui-experimental': './other.toml' } }, '2026-12-20'), { target: null, inferred: false });
   // A TUI entry alone says nothing about the major: V1 had TUI plugins too.
   assert.deepEqual(detectCompat({ exports: { './tui': './t.js' } }, '2026-11-01'), { target: null, inferred: false });
 });

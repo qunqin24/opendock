@@ -36,9 +36,9 @@ function importTarget(target, conditions) {
   return undefined;
 }
 
-/** Desktop loads the GUI part as a prebuilt bundle, so the export must point at a .js/.cjs file. */
-function isGuiBundle(entry) {
-  return [NODE_CONDITIONS, BUN_CONDITIONS].some((c) => /^\.\/.+\.c?js$/.test(importTarget(entry, c) ?? ''));
+/** Desktop loads the GUI part from a prebuilt .js/.cjs bundle or (OpenCode 2.6+) a plugin.toml manifest. */
+function isGuiEntry(entry) {
+  return [NODE_CONDITIONS, BUN_CONDITIONS].some((c) => /^\.\/(?:.+\.c?js|(?:[^/]+\/)*plugin\.toml)$/.test(importTarget(entry, c) ?? ''));
 }
 
 /**
@@ -115,12 +115,13 @@ export function detectCompat(manifest, publishedAt) {
  * - `server`: the `.` (or `./server`) entry, loaded by the server from
  *   `opencode.json`. A package without subpath exports is a plain server plugin.
  * - `tui`: a `./tui` entry, loaded by the terminal UI.
- * - `gui`: a `./gui-experimental` entry that resolves to a .js/.cjs bundle,
- *   the native OpenCode Desktop UI (panels, pills, dialogs). Desktop
- *   notifications sent from a TUI or server plugin don't count: those
- *   packages have no such entry. A package without `exports` can also ship
- *   `gui-experimental.cjs` at its root; the manifest doesn't show that, so
- *   such packages are marked through `surfaces` in data/curated.json.
+ * - `gui`: a `./gui-experimental` entry that resolves to a .js/.cjs bundle
+ *   or an OpenCode 2.6+ `plugin.toml` manifest, the native OpenCode Desktop
+ *   UI (panels, pills, dialogs). Desktop notifications sent from a TUI or
+ *   server plugin don't count: those packages have no such entry. A package
+ *   without `exports` can also ship `gui-experimental.cjs` at its root; the
+ *   manifest doesn't show that, so such packages are marked through
+ *   `surfaces` in data/curated.json.
  *
  * @param {object | null} manifest the latest version's package.json
  * @returns {Array<'server' | 'tui' | 'gui'>}
@@ -131,7 +132,7 @@ export function detectSurfaces(manifest) {
   const subpaths = ex && typeof ex === 'object' && !Array.isArray(ex) ? Object.keys(ex).filter((k) => k.startsWith('.')) : [];
   if (!subpaths.length) return ['server'];
   const tui = subpaths.includes('./tui');
-  const gui = subpaths.includes('./gui-experimental') && isGuiBundle(ex['./gui-experimental']);
+  const gui = subpaths.includes('./gui-experimental') && isGuiEntry(ex['./gui-experimental']);
   // With neither UI entry, whatever the package exports is its server plugin.
   const server = subpaths.includes('.') || subpaths.includes('./server') || (!tui && !gui);
   return [server && 'server', tui && 'tui', gui && 'gui'].filter(Boolean);
