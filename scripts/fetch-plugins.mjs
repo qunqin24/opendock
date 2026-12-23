@@ -464,7 +464,7 @@ async function main() {
   // Downloads move slowly and packuments rarely change within a day; repo
   // metadata gets a shorter TTL because stars are the point of the site.
   // Versioned names: entries cached before a field was added would hide it for a day.
-  const pkgCache = await cache('packuments-v4.json', 20);
+  const pkgCache = await cache('packuments-v5.json', 20);
   const repoCache = await cache('repos-v2.json', 20);
   const dlCache = await cache('downloads.json', 20);
 
