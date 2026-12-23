@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/qunqin24/opendock/compare/v0.9.0...v0.9.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* detect OpenCode 2.6 plugin.toml Desktop GUI plugins ([#113](https://github.com/qunqin24/opendock/issues/113)) ([c6e632e](https://github.com/qunqin24/opendock/commit/c6e632e9e610d85518122f4150d5e1303a9aebdb))
+
 ## [0.9.0](https://github.com/qunqin24/opendock/compare/v0.8.0...v0.9.0) (2026-12-22)
 
 
