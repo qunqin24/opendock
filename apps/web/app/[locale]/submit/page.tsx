@@ -62,56 +62,47 @@ export default async function SubmitPage({ params, searchParams }: Props) {
   ];
 
   return (
-    <div className="mx-auto max-w-2xl px-5 pt-16 sm:px-6 sm:pt-24">
-      <nav aria-label={hub('tabsLabel')} className="mb-10 inline-flex rounded-lg border border-[var(--line)] p-1 text-[14px]">
+    <div className="page">
+      <nav aria-label={hub('tabsLabel')} className="tabs mb-8">
         {tabs.map(({ id, href }) => (
-          <Link
-            key={id}
-            href={href}
-            aria-current={id === tab ? 'page' : undefined}
-            className={
-              id === tab
-                ? 'rounded-md bg-[var(--fg)] px-3.5 py-1.5 font-medium text-[var(--bg)]'
-                : 'rounded-md px-3.5 py-1.5 text-[var(--muted)] transition-colors hover:text-[var(--fg)]'
-            }
-          >
-            {hub(`tabs.${id}`)}
-          </Link>
+          <Link key={id} href={href} aria-current={id === tab ? 'page' : undefined}>{hub(`tabs.${id}`)}</Link>
         ))}
       </nav>
-      <header>
-        <h1 className="text-[clamp(2.2rem,5vw,3.2rem)] leading-[1.05] font-semibold tracking-[-0.045em]">{t('title')}</h1>
-        <p className="mt-5 text-lg text-[var(--muted)]">{t('lead')}</p>
-      </header>
-      {tab !== 'report' && (
-        <ol className="mt-8 grid gap-2 text-[15px] text-[var(--muted)]">
-          {(['accepted', 'rejected', 'review'] as const).map((k) => (
-            <li key={k} className="flex gap-2">
-              <span aria-hidden className="text-[var(--faint)]">—</span>
-              {(t as unknown as (key: string) => string)(`how.${k}`)}
-            </li>
-          ))}
-        </ol>
-      )}
-      {form}
-      <p className="mt-12 border-t border-[var(--line)] pt-6 text-[14px] text-[var(--muted)]">
-        {tab === 'listing' ? (
-          <>
-            {t('keywordTip')}{' '}
-            <Link href="/about#listing" className="underline underline-offset-4 hover:text-[var(--fg)]">{t('keywordLink')}</Link>
-          </>
-        ) : tab === 'report' ? (
-          <>
-            {hub('reportGithub')}{' '}
-            <a href="https://github.com/qunqin24/opendock/issues/new?template=data-correction.yml" className="underline underline-offset-4 hover:text-[var(--fg)]">GitHub</a>
-          </>
-        ) : (
-          <>
-            {hub('notListed')}{' '}
-            <Link href="/submit" className="underline underline-offset-4 hover:text-[var(--fg)]">{hub('notListedLink')}</Link>
-          </>
+      <h1>{t('title')}</h1>
+      <p className="lead">{t('lead')}</p>
+      <div className={tab === 'report' ? 'form one' : 'form'}>
+        <div>
+          {form}
+          <p className="mute mt-10 border-t border-[var(--line)] pt-5 text-[15px]">
+            {tab === 'listing' ? (
+              <>
+                {t('keywordTip')}{' '}
+                <Link href="/about#listing" className="u">{t('keywordLink')}</Link>
+              </>
+            ) : tab === 'report' ? (
+              <>
+                {hub('reportGithub')}{' '}
+                <a href="https://github.com/qunqin24/opendock/issues/new?template=data-correction.yml" className="u">GitHub</a>
+              </>
+            ) : (
+              <>
+                {hub('notListed')}{' '}
+                <Link href="/submit" className="u">{hub('notListedLink')}</Link>
+              </>
+            )}
+          </p>
+        </div>
+        {tab !== 'report' && (
+          <section aria-labelledby="after-title">
+            <h2 id="after-title" className="mb-3 text-[17px]">{hub('after')}</h2>
+            <ol className="how">
+              {(['accepted', 'rejected', 'review'] as const).map((k) => (
+                <li key={k}>{(t as unknown as (key: string) => string)(`how.${k}`)}</li>
+              ))}
+            </ol>
+          </section>
         )}
-      </p>
+      </div>
     </div>
   );
 }

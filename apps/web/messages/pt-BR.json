@@ -6,8 +6,15 @@
   "nav": {
     "skip": "Ir para o conteúdo",
     "home": "Página inicial do OpenDock",
-    "github": "GitHub",
-    "languageLabel": "Idioma"
+    "languageLabel": "Idioma",
+    "main": "Principal",
+    "discover": "Descobrir",
+    "plugins": "Plugins",
+    "market": "No OpenCode",
+    "submit": "Enviar",
+    "about": "Sobre",
+    "menu": "Menu",
+    "theme": "Alternar entre claro e escuro"
   },
   "footer": {
     "tagline": "Um diretório independente de plugins do OpenCode. Sem vínculo com o OpenCode.",
@@ -29,10 +36,11 @@
   "search": {
     "label": "Buscar plugins",
     "placeholder": "Buscar entre {count} plugins…",
-    "clear": "Limpar busca",
     "results": "Resultados da busca",
     "none": "Nenhum plugin corresponde a “{query}”.",
-    "viewAll": "Ver todos os resultados"
+    "viewAll": "Ver todos os resultados",
+    "hint": "Busque plugins, recursos ou autores",
+    "close": "Fechar a busca"
   },
   "common": {
     "noDescription": "Sem descrição.",
@@ -42,7 +50,6 @@
     "downloadsSr": "downloads por mês",
     "starsSr": "estrelas",
     "downloadsPerMonth": "{count} downloads / mês",
-    "by": "por {owner}",
     "lastPushTitle": "Último push no repositório",
     "compatTitle": "Versões do OpenCode compatíveis",
     "opencode": "OpenCode {versions}",
@@ -50,7 +57,11 @@
     "desktopTitle": "Adiciona uma interface própria ao OpenCode Desktop (inclui uma entrada ./gui-experimental)",
     "downloadsUnknown": "Contagem de downloads do npm ainda indisponível",
     "official": "Oficial",
-    "officialTitle": "Plugin oficial do OpenDock, exibido primeiro"
+    "officialTitle": "Plugin oficial do OpenDock, exibido primeiro",
+    "view": "Ver",
+    "install": "Instalar",
+    "copyInstall": "Copiar o comando de instalação de {name}",
+    "installCopied": "Comando copiado. Execute-o no terminal."
   },
   "health": {
     "ok": "Mantido",
@@ -72,20 +83,13 @@
     "title": "Plugins para o OpenCode.",
     "lead": "Veja {count} plugins da comunidade, ordenados pelo quanto as pessoas realmente os usam.",
     "browseAll": "Ver todos os plugins",
-    "submitPlugin": "Enviar um plugin",
     "statPlugins": "{count} plugins",
-    "statDownloads": "{count} downloads por mês",
-    "statMaintainers": "{count} mantenedores",
-    "plugins": "Plugins",
     "mostUsed": "Mais usados",
     "trending": "Em alta",
     "updated": "Atualizados recentemente",
     "categories": "Categorias",
-    "dockStatus": "Novo",
     "dockTitle": "Instale e gerencie plugins sem sair do OpenCode",
     "dockBody": "O plugin do OpenDock leva este diretório para dentro do OpenCode: digite /market para pesquisar, instalar, atualizar e remover plugins sem editar arquivos de configuração.",
-    "dockPlanned": "Depois digite /market no OpenCode",
-    "mcpLabel": "Servidor MCP · disponível agora",
     "mcpTitle": "Encontre plugins sem sair do seu agente",
     "mcpBody": "Adicione o OpenDock como servidor MCP e o OpenCode, o Claude Code ou qualquer outro cliente MCP poderá buscar entre todos os {count} plugins e obter o comando de instalação certo para a sua versão do OpenCode. Somente leitura, sem conta nem chave.",
     "mcpAsk": "Depois é só pedir:",
@@ -95,29 +99,26 @@
       "compare": "\"Quais plugins de notificação são os mais usados?\""
     },
     "mcpMore": "Como conectar",
-    "mcpConnect": "Conectar",
     "mcpEndpoint": "Endpoint",
     "mcpHint": {
       "opencode": "Adicione isto ao opencode.json. O OpenCode se conecta sozinho.",
       "claude": "Execute isto no terminal.",
       "endpoint": "Para qualquer outro cliente que use MCP via Streamable HTTP."
     },
-    "dockMore": "Como funciona"
+    "dockMore": "Como funciona",
+    "viewAll": "Ver tudo",
+    "starsGained": "+{count} estrelas"
   },
   "list": {
     "metaTitle": "Todos os plugins do OpenCode",
-    "title": "Plugins",
     "searchTitle": "Resultados da busca",
     "results": "{count, plural, one {# resultado} other {# resultados}}",
     "closest": "Nenhum plugin corresponde a todas as palavras; mostrando os {count} mais próximos",
     "categories": "Categorias",
-    "showMore": "Mostrar mais",
     "opencode": "OpenCode",
     "worksOnV2": "Funciona no V2",
     "worksOnV1": "Funciona no V1",
-    "status": "Status",
     "maintainedOnly": "Somente mantidos",
-    "maintained": "Mantido",
     "layout": "Layout",
     "listView": "Lista",
     "cardsView": "Cartões",
@@ -135,8 +136,6 @@
       "trending": "Ordenados por estrelas do GitHub ganhas nos últimos 7 dias, maior crescimento primeiro.",
       "updated": "Ordenados pelo push mais recente no repositório, do mais novo para o mais antigo."
     },
-    "filters": "Filtros",
-    "activeFilters": "Filtros ativos",
     "remove": "Remover {label}",
     "clearAll": "Limpar tudo",
     "empty": "Nenhum plugin corresponde a estes filtros.",
@@ -148,19 +147,17 @@
     "submitLink": "Faltou um plugin? Envie-o",
     "emptySubmit": "Se o plugin é seu e ainda não está na lista, envie-o.",
     "submitCta": "Enviar um plugin",
-    "worksOnDesktop": "OpenCode Desktop",
-    "categoryMetaTitle": "Plugins de {category} para OpenCode"
+    "categoryMetaTitle": "Plugins de {category} para OpenCode",
+    "all": "Todos",
+    "anyVersion": "Todas as versões"
   },
   "plugin": {
-    "downloadsAMonth": "{count} downloads por mês",
     "noDescription": "Nenhuma descrição informada.",
     "deprecated": "Este pacote está obsoleto no npm.",
     "archived": "Este repositório está arquivado e não recebe mais manutenção.",
     "health": "Saúde",
     "score": "Pontuação",
     "scoreValue": "{score} / 100",
-    "seeScorecard": "Ver a avaliação",
-    "category": "Categoria",
     "details": "Detalhes",
     "author": "Autor",
     "currentVersion": "Versão atual",
@@ -231,14 +228,14 @@
     "wrongCategory": "Categoria errada?",
     "republish": "Republicado por {publisher} a partir do mesmo repositório que <original></original>. As estrelas ficam com o original.",
     "metaTitle": "{title} — plugin do OpenCode",
-    "metaDescription": "{title} é um plugin do OpenCode. Veja os downloads, a manutenção e como instalar."
+    "metaDescription": "{title} é um plugin do OpenCode. Veja os downloads, a manutenção e como instalar.",
+    "package": "Pacote"
   },
   "actions": {
     "copy": "Copiar comando de instalação",
     "copied": "Copiado",
     "copiedHint": "Copiado. {hint}",
-    "blocked": "A cópia está bloqueada aqui. Use a caixa Instalar para selecionar o comando.",
-    "more": "Mais links"
+    "blocked": "A cópia está bloqueada aqui. Use a caixa Instalar para selecionar o comando."
   },
   "install": {
     "title": "Instalar",
@@ -297,11 +294,6 @@
     "categoryCta": "Pedir mudança de categoria",
     "mcpTitle": "Use o OpenDock no seu agente",
     "mcpIntro": "O OpenDock também é um servidor MCP remoto: seu agente de programação pode buscar no diretório, ler os detalhes de um plugin e obter o comando de instalação certo para a versão do OpenCode. Somente leitura, sem conta nem chave.",
-    "mcp": {
-      "endpoint": "Endpoint (Streamable HTTP)",
-      "opencode": "OpenCode: adicione ao opencode.json",
-      "claude": "Claude Code"
-    },
     "mcpTools": "Ferramentas",
     "mcpTool": {
       "search_plugins": "busca por palavras, categoria e versão do OpenCode",
@@ -312,7 +304,6 @@
   "author": {
     "metaDescription": "{count, plural, one {# plugin do OpenCode} other {# plugins do OpenCode}} de {login}.",
     "org": "Organização no GitHub",
-    "plugins": "{count, plural, one {plugin} other {plugins}}",
     "downloadsAMonth": "downloads por mês",
     "stars": "estrelas",
     "elsewhere": "Em outros lugares",
@@ -485,14 +476,14 @@
     },
     "notListed": "O plugin ainda não está no OpenDock?",
     "notListedLink": "Envie-o para listagem",
-    "reportGithub": "Prefere o GitHub? Abra uma issue em"
+    "reportGithub": "Prefere o GitHub? Abra uma issue em",
+    "after": "Depois do envio"
   },
   "market": {
     "metaTitle": "Plugin do OpenDock para o OpenCode",
     "metaDescription": "Navegue, pesquise, instale, atualize e remova plugins do OpenCode sem sair dele com o plugin do OpenDock, ou peça ao agente para encontrar um.",
     "title": "OpenDock dentro do OpenCode",
     "lead": "Veja todos os plugins do OpenDock, instale, atualize e remova sem sair do OpenCode nem editar arquivos de configuração.",
-    "installTitle": "Instalação",
     "installHint": "Execute isto no terminal e reinicie o OpenCode. Requer o OpenCode 2.",
     "useTitle": "Como usar",
     "agentLabel": "Peça ao agente",
@@ -517,6 +508,8 @@
       "author": "Um autor e todos os plugins que ele publica",
       "categories": "As categorias e quantos plugins cada uma tem"
     },
-    "desktopLabel": "OpenCode Desktop"
+    "desktopLabel": "OpenCode Desktop",
+    "shotDesktop": "A página do mercado de plugins nas configurações do OpenCode Desktop",
+    "shotTerminal": "/market no terminal: resultados e detalhes de um plugin"
   }
 }

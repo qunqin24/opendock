@@ -6,8 +6,15 @@
   "nav": {
     "skip": "Перейти к содержимому",
     "home": "OpenDock, главная",
-    "github": "GitHub",
-    "languageLabel": "Язык"
+    "languageLabel": "Язык",
+    "main": "Основное меню",
+    "discover": "Обзор",
+    "plugins": "Плагины",
+    "market": "В OpenCode",
+    "submit": "Отправить",
+    "about": "О проекте",
+    "menu": "Меню",
+    "theme": "Переключить светлую и тёмную тему"
   },
   "footer": {
     "tagline": "Независимый каталог плагинов для OpenCode. Не связан с OpenCode.",
@@ -29,10 +36,11 @@
   "search": {
     "label": "Поиск плагинов",
     "placeholder": "Поиск по плагинам ({count})…",
-    "clear": "Очистить поиск",
     "results": "Результаты поиска",
     "none": "Нет плагинов по запросу «{query}».",
-    "viewAll": "Все результаты"
+    "viewAll": "Все результаты",
+    "hint": "Плагины, функции или авторы",
+    "close": "Закрыть поиск"
   },
   "common": {
     "noDescription": "Нет описания.",
@@ -42,7 +50,6 @@
     "downloadsSr": "загрузок в месяц",
     "starsSr": "звёзд",
     "downloadsPerMonth": "{count} загрузок / мес.",
-    "by": "автор: {owner}",
     "lastPushTitle": "Последний push в репозиторий",
     "compatTitle": "Поддерживаемые версии OpenCode",
     "opencode": "OpenCode {versions}",
@@ -50,7 +57,11 @@
     "desktopTitle": "Добавляет собственный интерфейс в OpenCode Desktop (содержит точку входа ./gui-experimental)",
     "downloadsUnknown": "Число загрузок из npm пока недоступно",
     "official": "Официальный",
-    "officialTitle": "Официальный плагин OpenDock, показан первым"
+    "officialTitle": "Официальный плагин OpenDock, показан первым",
+    "view": "Открыть",
+    "install": "Установить",
+    "copyInstall": "Скопировать команду установки {name}",
+    "installCopied": "Команда скопирована. Выполните её в терминале."
   },
   "health": {
     "ok": "Поддерживается",
@@ -72,20 +83,13 @@
     "title": "Плагины для OpenCode.",
     "lead": "Плагины сообщества ({count}), отсортированные по тому, как ими пользуются на самом деле.",
     "browseAll": "Смотреть все плагины",
-    "submitPlugin": "Отправить плагин",
     "statPlugins": "Плагинов: {count}",
-    "statDownloads": "Загрузок в месяц: {count}",
-    "statMaintainers": "Мейнтейнеров: {count}",
-    "plugins": "Плагины",
     "mostUsed": "Самые используемые",
     "trending": "В тренде",
     "updated": "Недавно обновлённые",
     "categories": "Категории",
-    "dockStatus": "Новое",
     "dockTitle": "Устанавливайте плагины и управляйте ими прямо в OpenCode",
     "dockBody": "Плагин OpenDock переносит этот каталог в OpenCode: введите /market, чтобы искать, устанавливать, обновлять и удалять плагины без правки файлов настроек.",
-    "dockPlanned": "Затем введите /market в OpenCode",
-    "mcpLabel": "MCP-сервер · уже доступен",
     "mcpTitle": "Ищите плагины, не выходя из агента",
     "mcpBody": "Подключите OpenDock как MCP-сервер, и OpenCode, Claude Code или любой другой MCP-клиент сможет искать по всем плагинам ({count}) и получать нужную команду установки для вашей версии OpenCode. Только чтение, без аккаунта и ключа.",
     "mcpAsk": "Затем просто спросите:",
@@ -95,29 +99,26 @@
       "compare": "«Какие плагины уведомлений используются чаще всего?»"
     },
     "mcpMore": "Как подключить",
-    "mcpConnect": "Подключение",
     "mcpEndpoint": "Адрес сервера",
     "mcpHint": {
       "opencode": "Добавьте это в opencode.json. OpenCode подключится сам.",
       "claude": "Выполните это в терминале.",
       "endpoint": "Для любого другого клиента, который работает с MCP через Streamable HTTP."
     },
-    "dockMore": "Как это работает"
+    "dockMore": "Как это работает",
+    "viewAll": "Смотреть все",
+    "starsGained": "+{count} звёзд"
   },
   "list": {
     "metaTitle": "Все плагины OpenCode",
-    "title": "Плагины",
     "searchTitle": "Результаты поиска",
     "results": "{count, plural, one {# результат} few {# результата} many {# результатов} other {# результата}}",
     "closest": "Ни один плагин не подходит под все слова, показаны ближайшие ({count})",
     "categories": "Категории",
-    "showMore": "Показать ещё",
     "opencode": "OpenCode",
     "worksOnV2": "Работает на V2",
     "worksOnV1": "Работает на V1",
-    "status": "Состояние",
     "maintainedOnly": "Только поддерживаемые",
-    "maintained": "Поддерживается",
     "layout": "Вид",
     "listView": "Список",
     "cardsView": "Карточки",
@@ -135,8 +136,6 @@
       "trending": "Отсортировано по числу звёзд GitHub, полученных за последние 7 дней, самый быстрый рост — первым.",
       "updated": "Отсортировано по времени последнего push в репозиторий, сначала самые новые."
     },
-    "filters": "Фильтры",
-    "activeFilters": "Активные фильтры",
     "remove": "Убрать: {label}",
     "clearAll": "Сбросить всё",
     "empty": "Нет плагинов, подходящих под эти фильтры.",
@@ -148,19 +147,17 @@
     "submitLink": "Нет нужного плагина? Отправьте его",
     "emptySubmit": "Если это ваш плагин и его ещё нет в каталоге, отправьте его.",
     "submitCta": "Отправить плагин",
-    "worksOnDesktop": "OpenCode Desktop",
-    "categoryMetaTitle": "Плагины OpenCode: {category}"
+    "categoryMetaTitle": "Плагины OpenCode: {category}",
+    "all": "Все",
+    "anyVersion": "Все версии"
   },
   "plugin": {
-    "downloadsAMonth": "{count} загрузок в месяц",
     "noDescription": "Описание не указано.",
     "deprecated": "Этот пакет помечен в npm как устаревший.",
     "archived": "Этот репозиторий в архиве и больше не поддерживается.",
     "health": "Состояние",
     "score": "Оценка",
     "scoreValue": "{score} / 100",
-    "seeScorecard": "Смотреть оценку",
-    "category": "Категория",
     "details": "Сведения",
     "author": "Автор",
     "currentVersion": "Текущая версия",
@@ -231,14 +228,14 @@
     "wrongCategory": "Неверная категория?",
     "republish": "Опубликован заново автором {publisher} из того же репозитория, что и <original></original>. Звёзды остаются у оригинала.",
     "metaTitle": "{title} — плагин для OpenCode",
-    "metaDescription": "{title} — плагин для OpenCode. Здесь его загрузки, состояние поддержки и как его установить."
+    "metaDescription": "{title} — плагин для OpenCode. Здесь его загрузки, состояние поддержки и как его установить.",
+    "package": "Пакет"
   },
   "actions": {
     "copy": "Скопировать команду установки",
     "copied": "Скопировано",
     "copiedHint": "Скопировано. {hint}",
-    "blocked": "Здесь копирование заблокировано. Выделите команду в блоке «Установка».",
-    "more": "Другие ссылки"
+    "blocked": "Здесь копирование заблокировано. Выделите команду в блоке «Установка»."
   },
   "install": {
     "title": "Установка",
@@ -297,11 +294,6 @@
     "categoryCta": "Запросить смену категории",
     "mcpTitle": "Используйте OpenDock из агента",
     "mcpIntro": "OpenDock также работает как удалённый MCP-сервер: ваш агент для программирования может искать по каталогу, читать сведения о плагине и получать нужную команду установки для своей версии OpenCode. Только чтение, без аккаунта и ключа.",
-    "mcp": {
-      "endpoint": "Адрес сервера (Streamable HTTP)",
-      "opencode": "OpenCode: добавьте в opencode.json",
-      "claude": "Claude Code"
-    },
     "mcpTools": "Инструменты",
     "mcpTool": {
       "search_plugins": "поиск по словам, категории и версии OpenCode",
@@ -312,7 +304,6 @@
   "author": {
     "metaDescription": "{count, plural, one {# плагин} few {# плагина} many {# плагинов} other {# плагина}} для OpenCode от {login}.",
     "org": "Организация на GitHub",
-    "plugins": "{count, plural, one {плагин} few {плагина} many {плагинов} other {плагина}}",
     "downloadsAMonth": "загрузок в месяц",
     "stars": "звёзд",
     "elsewhere": "В других местах",
@@ -485,14 +476,14 @@
     },
     "notListed": "Плагина ещё нет на OpenDock?",
     "notListedLink": "Отправьте его в каталог",
-    "reportGithub": "Удобнее через GitHub? Создайте issue здесь:"
+    "reportGithub": "Удобнее через GitHub? Создайте issue здесь:",
+    "after": "После отправки"
   },
   "market": {
     "metaTitle": "Плагин OpenDock для OpenCode",
     "metaDescription": "С плагином OpenDock можно искать, устанавливать, обновлять и удалять плагины OpenCode прямо в OpenCode — или попросить агента найти подходящий.",
     "title": "OpenDock внутри OpenCode",
     "lead": "Просматривайте все плагины OpenDock, устанавливайте, обновляйте и удаляйте их, не выходя из OpenCode и не правя файлы настроек.",
-    "installTitle": "Установка",
     "installHint": "Выполните это в терминале и перезапустите OpenCode. Нужен OpenCode 2.",
     "useTitle": "Как пользоваться",
     "agentLabel": "Попросите агента",
@@ -517,6 +508,8 @@
       "author": "Один автор и все его плагины",
       "categories": "Категории и число плагинов в каждой"
     },
-    "desktopLabel": "OpenCode Desktop"
+    "desktopLabel": "OpenCode Desktop",
+    "shotDesktop": "Страница магазина плагинов в настройках OpenCode Desktop",
+    "shotTerminal": "/market в терминале: результаты поиска и сведения о плагине"
   }
 }

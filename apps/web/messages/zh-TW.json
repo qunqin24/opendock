@@ -6,8 +6,15 @@
   "nav": {
     "skip": "跳到主要內容",
     "home": "OpenDock 首頁",
-    "github": "GitHub",
-    "languageLabel": "語言"
+    "languageLabel": "語言",
+    "main": "主導覽",
+    "discover": "探索",
+    "plugins": "外掛",
+    "market": "在 OpenCode 裡用",
+    "submit": "提交",
+    "about": "關於",
+    "menu": "選單",
+    "theme": "切換深色和淺色"
   },
   "footer": {
     "tagline": "獨立的 OpenCode 外掛目錄，與 OpenCode 沒有隸屬關係。",
@@ -29,10 +36,11 @@
   "search": {
     "label": "搜尋外掛",
     "placeholder": "搜尋 {count} 個外掛…",
-    "clear": "清除搜尋",
     "results": "搜尋結果",
     "none": "找不到符合「{query}」的外掛。",
-    "viewAll": "檢視所有結果"
+    "viewAll": "檢視所有結果",
+    "hint": "搜尋外掛、功能或作者",
+    "close": "關閉搜尋"
   },
   "common": {
     "noDescription": "沒有說明。",
@@ -42,7 +50,6 @@
     "downloadsSr": "每月下載次數",
     "starsSr": "星標",
     "downloadsPerMonth": "每月下載 {count} 次",
-    "by": "作者：{owner}",
     "lastPushTitle": "儲存庫最近一次推送",
     "compatTitle": "支援的 OpenCode 版本",
     "opencode": "OpenCode {versions}",
@@ -50,7 +57,11 @@
     "desktopTitle": "在 OpenCode Desktop 中加入自己的介面（附有 ./gui-experimental 入口）",
     "downloadsUnknown": "尚無 npm 下載次數資料",
     "official": "官方",
-    "officialTitle": "OpenDock 官方外掛，排在最前"
+    "officialTitle": "OpenDock 官方外掛，排在最前",
+    "view": "查看",
+    "install": "安裝",
+    "copyInstall": "複製 {name} 的安裝指令",
+    "installCopied": "已複製安裝指令，請在終端機中執行。"
   },
   "health": {
     "ok": "持續維護",
@@ -72,20 +83,13 @@
     "title": "OpenCode 的外掛。",
     "lead": "瀏覽 {count} 個社群外掛，依實際使用程度排名。",
     "browseAll": "瀏覽所有外掛",
-    "submitPlugin": "提交外掛",
     "statPlugins": "{count} 個外掛",
-    "statDownloads": "每月 {count} 次下載",
-    "statMaintainers": "{count} 位維護者",
-    "plugins": "外掛",
     "mostUsed": "最多人使用",
     "trending": "熱門趨勢",
     "updated": "最近更新",
     "categories": "分類",
-    "dockStatus": "新功能",
     "dockTitle": "在 OpenCode 裡安裝與管理外掛",
     "dockBody": "OpenDock 外掛把這個目錄搬進了 OpenCode：輸入 /market 就能搜尋、安裝、更新、移除外掛，不用再手動改設定檔。",
-    "dockPlanned": "然後在 OpenCode 裡輸入 /market",
-    "mcpLabel": "MCP 伺服器 · 現已推出",
     "mcpTitle": "直接在你的 Agent 裡尋找外掛",
     "mcpBody": "把 OpenDock 加為 MCP 伺服器後，OpenCode、Claude Code 或任何其他 MCP 用戶端都能搜尋全部 {count} 個外掛，並取得符合你的 OpenCode 版本的安裝指令。唯讀，不需要帳號或金鑰。",
     "mcpAsk": "接著直接提問：",
@@ -95,29 +99,26 @@
       "compare": "「哪些通知外掛最多人使用？」"
     },
     "mcpMore": "連線方式",
-    "mcpConnect": "連線",
     "mcpEndpoint": "端點",
     "mcpHint": {
       "opencode": "把這段加進 opencode.json，OpenCode 會自動連線。",
       "claude": "在終端機中執行這行指令。",
       "endpoint": "適用於其他支援 Streamable HTTP 上 MCP 的用戶端。"
     },
-    "dockMore": "了解詳情"
+    "dockMore": "了解詳情",
+    "viewAll": "查看全部",
+    "starsGained": "+{count} 星標"
   },
   "list": {
     "metaTitle": "全部 OpenCode 外掛",
-    "title": "外掛",
     "searchTitle": "搜尋結果",
     "results": "{count, plural, other {# 個結果}}",
     "closest": "沒有外掛符合所有字詞，顯示最接近的 {count} 個",
     "categories": "分類",
-    "showMore": "顯示更多",
     "opencode": "OpenCode",
     "worksOnV2": "支援 V2",
     "worksOnV1": "支援 V1",
-    "status": "狀態",
     "maintainedOnly": "僅顯示持續維護",
-    "maintained": "持續維護",
     "layout": "版面配置",
     "listView": "列表",
     "cardsView": "卡片",
@@ -135,8 +136,6 @@
       "trending": "依最近 7 天新增的 GitHub 星標數由多到少排序。",
       "updated": "依儲存庫最近一次推送時間由新到舊排序。"
     },
-    "filters": "篩選",
-    "activeFilters": "已套用的篩選",
     "remove": "移除{label}",
     "clearAll": "全部清除",
     "empty": "沒有外掛符合這些篩選條件。",
@@ -148,19 +147,17 @@
     "submitLink": "找不到外掛？提交收錄",
     "emptySubmit": "如果這是你的外掛但尚未收錄，請提交收錄。",
     "submitCta": "提交外掛",
-    "worksOnDesktop": "OpenCode Desktop",
-    "categoryMetaTitle": "OpenCode {category}外掛"
+    "categoryMetaTitle": "OpenCode {category}外掛",
+    "all": "全部",
+    "anyVersion": "所有版本"
   },
   "plugin": {
-    "downloadsAMonth": "每月下載 {count} 次",
     "noDescription": "未提供說明。",
     "deprecated": "這個套件在 npm 上已被棄用。",
     "archived": "這個儲存庫已封存，不再維護。",
     "health": "健康狀態",
     "score": "分數",
     "scoreValue": "{score} / 100",
-    "seeScorecard": "查看評分卡",
-    "category": "分類",
     "details": "詳細資料",
     "author": "作者",
     "currentVersion": "目前版本",
@@ -231,14 +228,14 @@
     "wrongCategory": "分類不對？",
     "republish": "由 {publisher} 從與 <original></original> 相同的儲存庫重新發布。星標仍歸原外掛所有。",
     "metaTitle": "{title} — OpenCode 外掛",
-    "metaDescription": "{title} 是一個 OpenCode 外掛。在這裡查看它的下載量、維護情況和安裝方式。"
+    "metaDescription": "{title} 是一個 OpenCode 外掛。在這裡查看它的下載量、維護情況和安裝方式。",
+    "package": "套件名稱"
   },
   "actions": {
     "copy": "複製安裝指令",
     "copied": "已複製",
     "copiedHint": "已複製。{hint}",
-    "blocked": "此處無法複製。請在安裝區塊中選取指令。",
-    "more": "更多連結"
+    "blocked": "此處無法複製。請在安裝區塊中選取指令。"
   },
   "install": {
     "title": "安裝",
@@ -297,11 +294,6 @@
     "categoryCta": "申請變更分類",
     "mcpTitle": "在你的 Agent 中使用 OpenDock",
     "mcpIntro": "OpenDock 也是一個遠端 MCP 伺服器：你的程式碼 Agent 可以搜尋目錄、讀取外掛的詳細資料，並取得符合其 OpenCode 版本的安裝指令。唯讀，不需要帳號或金鑰。",
-    "mcp": {
-      "endpoint": "端點（Streamable HTTP）",
-      "opencode": "OpenCode：加到 opencode.json",
-      "claude": "Claude Code"
-    },
     "mcpTools": "工具",
     "mcpTool": {
       "search_plugins": "依字詞、分類與 OpenCode 版本搜尋",
@@ -312,7 +304,6 @@
   "author": {
     "metaDescription": "{login} 的 {count, plural, other {# 個 OpenCode 外掛}}。",
     "org": "GitHub 組織",
-    "plugins": "{count, plural, other {個外掛}}",
     "downloadsAMonth": "每月下載次數",
     "stars": "星標",
     "elsewhere": "其他平台",
@@ -485,14 +476,14 @@
     },
     "notListed": "外掛還沒在 OpenDock 上嗎？",
     "notListedLink": "提交收錄",
-    "reportGithub": "想用 GitHub？也可以在這裡開 issue："
+    "reportGithub": "想用 GitHub？也可以在這裡開 issue：",
+    "after": "提交之後"
   },
   "market": {
     "metaTitle": "OpenCode 的 OpenDock 外掛",
     "metaDescription": "裝上 OpenDock 外掛，就能在 OpenCode 裡瀏覽、搜尋、安裝、更新和移除外掛，也可以請代理幫你找。",
     "title": "在 OpenCode 裡用 OpenDock",
     "lead": "不離開 OpenCode、不改設定檔，就能瀏覽 OpenDock 上的所有外掛，安裝、更新或移除。",
-    "installTitle": "安裝",
     "installHint": "在終端機執行這條指令，然後重新啟動 OpenCode。需要 OpenCode 2。",
     "useTitle": "怎麼用",
     "agentLabel": "直接問代理",
@@ -517,6 +508,8 @@
       "author": "一位作者和他發佈的全部外掛",
       "categories": "分類和每個分類的外掛數"
     },
-    "desktopLabel": "OpenCode 桌面版"
+    "desktopLabel": "OpenCode 桌面版",
+    "shotDesktop": "OpenCode 桌面版設定裡的外掛市場頁面",
+    "shotTerminal": "終端機裡的 /market：搜尋結果和外掛詳情"
   }
 }

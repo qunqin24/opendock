@@ -1,15 +1,13 @@
-import { LayoutGrid, List, Monitor, SlidersHorizontal, X } from 'lucide-react';
+import { LayoutGrid, List, X } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { CatIcon, HealthMark } from '@/components/icons';
 import { PluginCard } from '@/components/plugin-card';
-import { PluginListItem } from '@/components/plugin-list-item';
-import { SortSelect } from '@/components/sort-select';
+import { PluginRows } from '@/components/plugin-rows';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { dataVersion, getCategories, getPlugins, isDesktop } from '@/lib/data';
+import { getCategories, getMeta } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
 import { categoryDescription, categoryLabel } from '@/lib/localize';
 import { syncOverrides } from '@/lib/overrides';
@@ -17,7 +15,6 @@ import { PAGE_SIZE, SORT_IDS, pluginListing, requireReliableBounds, type Search 
 import { Pager } from '@/components/pager';
 import { pageMetadata, pluginListSeo, validPage } from '@/lib/seo';
 
-const VISIBLE_CATEGORIES = 10;
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<Search> };
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
@@ -38,22 +35,6 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return pageMetadata({ locale, ...seo, title: t('metaTitle'), description: meta('description') });
 }
 
-// Recounted whenever the data changes (a refresh, an admin override).
-let compatCounts: { version: number; v2: number; v1: number; desktop: number; maintained: number } | null = null;
-function counts() {
-  if (!compatCounts || compatCounts.version !== dataVersion()) {
-    const all = getPlugins();
-    compatCounts = {
-      version: dataVersion(),
-      v2: all.filter((p) => p.opencode === 'v2' || p.opencode === 'both').length,
-      v1: all.filter((p) => p.opencode === 'v1' || p.opencode === 'both').length,
-      desktop: all.filter(isDesktop).length,
-      maintained: all.filter((p) => p.healthLevel === 'ok').length,
-    };
-  }
-  return compatCounts;
-}
-
 // Metadata and rendering validate the same filtered results.
 const listing = cache(async (searchParams: Promise<Search>) => {
   await syncOverrides();
@@ -71,11 +52,11 @@ export default async function PluginsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('list');
+  const footer = await getTranslations('footer');
   const common = await getTranslations('common');
   const { q, category, current, compat, maintained, sort, view, result, items, pages, page } = await listing(searchParams);
   const slice = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const categories = getCategories().toSorted((a, b) => (a.id === 'other' ? 1 : b.id === 'other' ? -1 : b.count - a.count));
-  const n = counts();
   const num = (x: number) => formatNumber(x, locale);
 
   /** Same view with some parameters changed; every view is a shareable URL. */
@@ -88,169 +69,91 @@ export default async function PluginsPage({ params, searchParams }: Props) {
   };
   const toggle = (patch: Record<string, string | undefined>) => href({ ...patch, page: undefined });
 
-  const item = (active: boolean) =>
-    `flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[14px] transition-colors ${
-      active ? 'bg-[var(--fg)] font-medium text-[var(--bg)]' : 'text-[var(--fg)] hover:bg-[var(--card-hover)]'
-    }`;
-  const count = (active: boolean) => `ml-auto shrink-0 font-[family-name:var(--font-site-mono)] text-[12px] whitespace-nowrap ${active ? 'opacity-70' : 'text-[var(--faint)]'}`;
-  const heading = 'px-2.5 text-[11px] font-semibold tracking-[0.08em] text-[var(--faint)] uppercase';
-
-  const catItem = (c: (typeof categories)[number]) => (
-    <li key={c.id}>
-      <Link href={toggle({ category: category === c.id ? undefined : c.id })} aria-current={category === c.id ? 'page' : undefined} className={item(category === c.id)}>
-        <CatIcon name={c.icon} className="size-4 shrink-0" />
-        <span className="min-w-0 leading-snug">{categoryLabel(c, locale)}</span>
-        <span className={count(category === c.id)}>{c.count}</span>
-      </Link>
-    </li>
+  const relevance = Boolean(q && !sort);
+  const segment = (label: string, options: { on: boolean; href: string; text: React.ReactNode; title?: string }[]) => (
+    <nav className="seg" aria-label={label}>
+      {options.map((o) => (
+        <Link key={o.href} href={o.href} scroll={false} aria-current={o.on ? 'true' : undefined} title={o.title}>{o.text}</Link>
+      ))}
+    </nav>
   );
-
-  const filters = (
-    <div className="grid gap-7">
-      <div>
-        <p className={heading}>{t('categories')}</p>
-        <ul className="mt-2 grid gap-0.5">{categories.slice(0, VISIBLE_CATEGORIES).map(catItem)}</ul>
-        {categories.length > VISIBLE_CATEGORIES && (
-          <details className="group" open={categories.slice(VISIBLE_CATEGORIES).some((c) => c.id === category)}>
-            <summary className="cursor-pointer list-none px-2.5 py-1.5 text-[14px] text-[var(--muted)] hover:text-[var(--fg)] group-open:hidden">{t('showMore')}</summary>
-            <ul className="grid gap-0.5">{categories.slice(VISIBLE_CATEGORIES).map(catItem)}</ul>
-          </details>
-        )}
-      </div>
-      <div>
-        <p className={heading}>{t('opencode')}</p>
-        <ul className="mt-2 grid gap-0.5">
-          {([['v2', t('worksOnV2'), n.v2], ['v1', t('worksOnV1'), n.v1], ['desktop', t('worksOnDesktop'), n.desktop]] as const).map(([id, label, total]) => (
-            <li key={id}>
-              <Link
-                href={toggle({ compat: compat === id ? undefined : id })}
-                aria-current={compat === id ? 'true' : undefined}
-                className={item(compat === id)}
-                title={id === 'desktop' ? common('desktopTitle') : undefined}
-              >
-                {id === 'desktop' ? (
-                  <Monitor aria-hidden strokeWidth={1.75} className="size-4 shrink-0" />
-                ) : (
-                  <span className="grid size-4 shrink-0 place-items-center font-[family-name:var(--font-site-mono)] text-[10px] font-semibold">{id.toUpperCase()}</span>
-                )}
-                <span className="min-w-0 leading-snug">{label}</span>
-                <span className={count(compat === id)}>{num(total)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <p className={heading}>{t('status')}</p>
-        <ul className="mt-2 grid gap-0.5">
-          <li>
-            <Link href={toggle({ maintained: maintained ? undefined : '1' })} aria-current={maintained ? 'true' : undefined} className={item(Boolean(maintained))}>
-              <HealthMark level="ok" className={`size-4 ${maintained ? '!text-[var(--bg)]' : ''}`} />
-              <span className="min-w-0 leading-snug">{t('maintainedOnly')}</span>
-              <span className={count(Boolean(maintained))}>{num(n.maintained)}</span>
-            </Link>
-          </li>
-        </ul>
-      </div>
-    </div>
-  );
-
-  const active = [
-    q && { label: `“${q}”`, clear: toggle({ q: undefined }) },
-    current && { label: categoryLabel(current, locale), clear: toggle({ category: undefined }) },
-    compat && { label: compat === 'desktop' ? t('worksOnDesktop') : `OpenCode ${compat.toUpperCase()}`, clear: toggle({ compat: undefined }) },
-    maintained && { label: t('maintained'), clear: toggle({ maintained: undefined }) },
-  ].filter((x): x is { label: string; clear: string } => Boolean(x));
-
-  const layoutLink = (on: boolean) =>
-    `flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] ${on ? 'bg-[var(--pill)] font-medium' : 'text-[var(--muted)] hover:text-[var(--fg)]'}`;
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-10 sm:px-6 sm:pt-12 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
-      <nav aria-label={t('filters')} className="hidden lg:block">
-        <div className="sticky top-24">{filters}</div>
+    <div className="wrap list">
+      <nav aria-label={t('categories')} className="rail">
+        <Link href={toggle({ category: undefined })} aria-current={current ? undefined : 'page'}>
+          {t('all')} <span>{num(getMeta().total)}</span>
+        </Link>
+        {categories.map((c) => (
+          <Link key={c.id} href={toggle({ category: c.id })} aria-current={category === c.id ? 'page' : undefined}>
+            {categoryLabel(c, locale)} <span>{num(c.count)}</span>
+          </Link>
+        ))}
       </nav>
 
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-[clamp(1.9rem,3.5vw,2.4rem)] font-semibold tracking-[-0.04em]">
-              {q ? t('searchTitle') : current ? categoryLabel(current, locale) : t('title')}
-            </h1>
-            <p className="mt-1 text-[14px] text-[var(--muted)]" aria-live="polite">
-              {q && !result.exact ? t('closest', { count: num(items.length) }) : t('results', { count: items.length })}
-              <span aria-hidden className="mx-2 text-[var(--faint)]">·</span>
-              <Link href="/submit" className="underline-offset-4 hover:text-[var(--fg)] hover:underline">{t('submitLink')}</Link>
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex rounded-lg border border-[var(--line)] bg-[var(--card)] p-0.5" role="group" aria-label={t('layout')}>
-              <Link href={toggle({ view: 'list' })} aria-current={view === 'list' ? 'true' : undefined} className={layoutLink(view === 'list')}>
-                <List aria-hidden strokeWidth={1.75} className="size-4" /> {t('listView')}
-              </Link>
-              <Link href={toggle({ view: undefined })} aria-current={!view ? 'true' : undefined} className={layoutLink(!view)}>
-                <LayoutGrid aria-hidden strokeWidth={1.75} className="size-4" /> {t('cardsView')}
-              </Link>
-            </div>
-            <SortSelect
-              value={sort ?? 'score'}
-              options={SORT_IDS.map((id) => ({ id, label: t(`sort.${id}` as Parameters<typeof t>[0]) }))}
-              hrefs={Object.fromEntries(SORT_IDS.map((id) => [id, toggle({ sort: id === 'score' ? undefined : id })]))}
-            />
-          </div>
-        </div>
-
-        {/* One sentence on how the current order is decided (issue #87). A search without a
-            chosen sort is ordered by relevance, although the dropdown still shows "Best". */}
-        <p className="mt-2 text-[13px] text-[var(--muted)] sm:text-right" aria-live="polite">
-          {t(`sortHint.${q && !sort ? 'relevance' : (sort ?? 'score')}` as Parameters<typeof t>[0])}
+      <div>
+        <h1>{q ? `“${q}”` : current ? categoryLabel(current, locale) : footer('allPlugins')}</h1>
+        {/* How many, and one sentence on how the order is decided (issue #87). A search without a
+            chosen sort is ordered by relevance. */}
+        <p className="mute mt-2.5" aria-live="polite">
+          {q && !result.exact ? t('closest', { count: num(items.length) }) : t('results', { count: items.length })}
+          <span aria-hidden className="mx-2">·</span>
+          {t(`sortHint.${relevance ? 'relevance' : (sort ?? 'score')}` as Parameters<typeof t>[0])}
         </p>
-
-        {/* Filters on small screens. */}
-        <details className="mt-5 rounded-xl border border-[var(--line)] lg:hidden">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[14px] font-medium">
-            <SlidersHorizontal aria-hidden strokeWidth={1.75} className="size-4" /> {t('filters')}
-            {active.length > 0 && <span className="text-[var(--faint)]">· {active.length}</span>}
-          </summary>
-          <div className="border-t border-[var(--line)] p-3">{filters}</div>
-        </details>
-
-        {active.length > 0 && (
-          <ul className="mt-5 flex flex-wrap gap-2" aria-label={t('activeFilters')}>
-            {active.map((a) => (
-              <li key={a.label}>
-                <Link href={a.clear} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] py-1 pr-2 pl-3 text-[13px] hover:bg-[var(--pill)]">
-                  {a.label}
-                  <X aria-label={t('remove', { label: a.label })} strokeWidth={2} className="size-3.5 text-[var(--faint)]" />
-                </Link>
-              </li>
-            ))}
-            {active.length > 1 && (
-              <li>
-                <Link href="/plugins" className="inline-flex py-1 text-[13px] text-[var(--muted)] underline-offset-4 hover:underline">
-                  {t('clearAll')}
-                </Link>
-              </li>
-            )}
-          </ul>
+        {q && (
+          <p className="mt-4">
+            <Link href={toggle({ q: undefined })} className="get gap-1.5" aria-label={t('remove', { label: `“${q}”` })}>
+              {q} <X aria-hidden strokeWidth={2} className="size-3.5" />
+            </Link>
+          </p>
         )}
 
+        <div className="tools">
+          {segment(t('sortBy'), SORT_IDS.map((id) => ({
+            on: !relevance && (sort ?? 'score') === id,
+            // While searching, "Best" has to be spelled out: without a sort the order is relevance.
+            href: toggle({ sort: id === 'score' && !q ? undefined : id }),
+            text: t(`sort.${id}` as Parameters<typeof t>[0]),
+          })))}
+          {segment(t('opencode'), [
+            { on: !compat, href: toggle({ compat: undefined }), text: t('anyVersion') },
+            { on: compat === 'v2', href: toggle({ compat: 'v2' }), text: 'V2', title: t('worksOnV2') },
+            { on: compat === 'v1', href: toggle({ compat: 'v1' }), text: 'V1', title: t('worksOnV1') },
+            { on: compat === 'desktop', href: toggle({ compat: 'desktop' }), text: common('desktop'), title: common('desktopTitle') },
+          ])}
+          <Link href={toggle({ maintained: maintained ? undefined : '1' })} scroll={false} aria-current={maintained ? 'true' : undefined} className="sw">
+            <i aria-hidden />
+            {t('maintainedOnly')}
+          </Link>
+          <span className="sm:ml-auto">
+            {segment(t('layout'), [
+              { on: !view, href: toggle({ view: undefined }), title: t('cardsView'), text: <><LayoutGrid aria-hidden strokeWidth={1.75} /><span className="sr-only">{t('cardsView')}</span></> },
+              { on: view === 'list', href: toggle({ view: 'list' }), title: t('listView'), text: <><List aria-hidden strokeWidth={1.75} /><span className="sr-only">{t('listView')}</span></> },
+            ])}
+          </span>
+        </div>
+
         {slice.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-dashed border-[var(--line)] py-20 text-center">
-            <p className="font-medium">{t('empty')}</p>
-            <p className="mt-1 text-[14px] text-[var(--muted)]">{t('emptyHint')}</p>
-            <p className="mt-4 text-[14px]">
-              {t('emptySubmit')}{' '}
-              <Link href="/submit" className="font-medium underline underline-offset-4">{t('submitCta')}</Link>
-            </p>
+          <div className="none">
+            <h2>{t('empty')}</h2>
+            <p>{t('emptyHint')}<br />{t('emptySubmit')}</p>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <Link href="/plugins" className="btn">{t('clearAll')}</Link>
+              <Link href="/submit" className="btn">{t('submitCta')}</Link>
+            </div>
           </div>
         ) : view === 'list' ? (
-          <ul className="mt-4">{slice.map((p) => <PluginListItem key={p.name} p={p} />)}</ul>
+          <PluginRows plugins={slice} />
         ) : (
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{slice.map((p) => <PluginCard key={p.name} p={p} />)}</ul>
+          <ul className="cards">{slice.map((p) => <PluginCard key={p.name} p={p} />)}</ul>
         )}
 
         <Pager page={page} pages={pages} href={(n) => href({ page: n === 1 ? undefined : String(n) })} />
+        {slice.length > 0 && (
+          <p className="mute mt-10 text-[15px]">
+            <Link href="/submit" className="u">{t('submitLink')}</Link>
+          </p>
+        )}
       </div>
     </div>
   );

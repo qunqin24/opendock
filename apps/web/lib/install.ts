@@ -92,3 +92,6 @@ export function installOptions(p: Pick<Plugin, 'name' | 'opencode' | 'surfaces'>
     market: `/market ${p.name}`,
   };
 }
+
+/** The one-line terminal install; null for a plugin made for OpenCode 1, which is added to a config file by hand. */
+export const terminalCommand = (p: Pick<Plugin, 'name' | 'opencode'>) => (p.opencode === 'v1' ? null : `opencode plugin add ${p.name}`);

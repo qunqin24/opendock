@@ -22,8 +22,8 @@ export function ReadmeCollapse({ html }: { html: string }) {
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {tall && !open && (
-        <div className="absolute inset-x-0 bottom-0 flex h-40 items-end justify-center bg-gradient-to-t from-[var(--card)] to-transparent pb-2">
-          <button type="button" onClick={() => setOpen(true)} className="rounded-full px-4 py-2 text-[14px] font-medium text-[var(--muted)] hover:bg-[var(--pill)] hover:text-[var(--fg)]">
+        <div className="absolute inset-x-0 bottom-0 flex h-40 items-end justify-center bg-gradient-to-t from-[var(--bg)] to-transparent pb-2">
+          <button type="button" onClick={() => setOpen(true)} className="btn">
             {t('showMore')}
           </button>
         </div>
