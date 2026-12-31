@@ -268,7 +268,7 @@
     "metaTitle": "Comment fonctionne le classement",
     "metaDescription": "Comment OpenDock note les plugins OpenCode, ce que signifient les indicateurs de santé, et comment faire référencer ou corriger un plugin.",
     "title": "À propos d’OpenDock",
-    "lead": "OpenDock référence tous les plugins OpenCode publiés sur npm et les classe selon leur usage réel. Le site est indépendant et sans lien avec OpenCode. Les données sont actualisées chaque jour à partir des données publiques de npm et GitHub, et personne ne peut payer pour obtenir une meilleure place.",
+    "lead": "OpenDock référence tous les plugins OpenCode publiés sur npm et les classe selon leur usage réel. Le site est indépendant, à but non lucratif et sans lien avec OpenCode. Les données sont actualisées chaque jour à partir des données publiques de npm et GitHub, et personne ne peut payer pour obtenir une meilleure place.",
     "ranking": "Comment fonctionne le classement",
     "rankingIntro": "Chaque plugin reçoit un score de 0 à 100 à partir de quatre signaux :",
     "signals": {

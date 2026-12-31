@@ -268,7 +268,7 @@
     "metaTitle": "Como funciona o ranking",
     "metaDescription": "Como o OpenDock pontua os plugins do OpenCode, o que significam as marcas de saúde e como listar ou corrigir um plugin.",
     "title": "Sobre o OpenDock",
-    "lead": "O OpenDock lista todos os plugins do OpenCode publicados no npm e os ordena pelo quanto são realmente usados. É independente e não tem vínculo com o OpenCode. Os dados são atualizados todo dia a partir de dados públicos do npm e do GitHub, e ninguém pode pagar por uma posição.",
+    "lead": "O OpenDock lista todos os plugins do OpenCode publicados no npm e os ordena pelo quanto são realmente usados. É um projeto independente e sem fins lucrativos, e não tem vínculo com o OpenCode. Os dados são atualizados todo dia a partir de dados públicos do npm e do GitHub, e ninguém pode pagar por uma posição.",
     "ranking": "Como funciona o ranking",
     "rankingIntro": "Cada plugin recebe uma pontuação de 0 a 100 com base em quatro sinais:",
     "signals": {

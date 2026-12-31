@@ -268,7 +268,7 @@
     "metaTitle": "排名如何運作",
     "metaDescription": "OpenDock 如何為 OpenCode 外掛評分、健康標記代表什麼，以及如何讓外掛被收錄或更正資料。",
     "title": "關於 OpenDock",
-    "lead": "OpenDock 收錄 npm 上發布的每一個 OpenCode 外掛，並依實際使用程度排名。我們是獨立專案，與 OpenCode 沒有隸屬關係。資料每日從公開的 npm 與 GitHub 資料更新，沒有人可以花錢買排名。",
+    "lead": "OpenDock 收錄 npm 上發布的每一個 OpenCode 外掛，並依實際使用程度排名。我們是獨立的非營利專案，與 OpenCode 沒有隸屬關係。資料每日從公開的 npm 與 GitHub 資料更新，沒有人可以花錢買排名。",
     "ranking": "排名如何運作",
     "rankingIntro": "每個外掛都會根據四項指標得到 0 到 100 的分數：",
     "signals": {
