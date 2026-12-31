@@ -21,9 +21,6 @@ const ERRORS: Record<string, string> = {
   'Submissions are not available right now.': 'unavailable',
 };
 
-const field =
-  'w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[15px] outline-none transition-colors placeholder:text-[var(--faint)] focus-visible:border-[var(--fg)]';
-
 export function SubmitForm() {
   const t = useTranslations('submit');
   const id = useId();
@@ -62,7 +59,7 @@ export function SubmitForm() {
     const Icon = { listed: Check, accepted: Check, rejected: X, deprecated: X, review: Clock }[kind];
     const linked = result.status === 'listed' || result.status === 'accepted';
     return (
-      <section aria-live="polite" className="mt-10 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 sm:p-8">
+      <section aria-live="polite" className="panel">
         <p className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em]">
           <Icon aria-hidden strokeWidth={STROKE + 0.5} className="size-5" />
           {t(`result.${kind}.title`)}
@@ -70,7 +67,7 @@ export function SubmitForm() {
         <p className="mt-3 text-[var(--muted)]">{t(`result.${kind}.body`, { plugin: result.title })}</p>
         <div className="mt-6 flex flex-wrap gap-3 text-[14px]">
           {linked && (
-            <Link href={`/plugins/${result.slug}`} className="rounded-full bg-[var(--fg)] px-4 py-2 font-medium text-[var(--bg)]">
+            <Link href={`/plugins/${result.slug}`} className="btn pri">
               {t('result.view')}
             </Link>
           )}
@@ -80,7 +77,7 @@ export function SubmitForm() {
               setResult(null);
               setName('');
             }}
-            className="rounded-full border border-[var(--line)] px-4 py-2 font-medium hover:bg-[var(--card-hover)]"
+            className="btn"
           >
             {t('result.another')}
           </button>
@@ -90,9 +87,9 @@ export function SubmitForm() {
   }
 
   return (
-    <form onSubmit={submit} className="mt-10 grid gap-6" noValidate>
+    <form onSubmit={submit} className="grid gap-6" noValidate>
       <div>
-        <label htmlFor={id} className="text-[15px] font-medium">{t('label')}</label>
+        <label htmlFor={id} className="font-medium">{t('label')}</label>
         <input
           id={id}
           value={name}
@@ -100,14 +97,14 @@ export function SubmitForm() {
           autoComplete="off"
           spellCheck={false}
           placeholder={t('placeholder')}
-          className={`${field} mt-2 font-[family-name:var(--font-site-mono)] text-[14px]`}
+          className="field mt-2 font-[family-name:var(--font-site-mono)] text-[14px]"
           aria-describedby={`${id}-hint`}
         />
         <p id={`${id}-hint`} className="mt-2 text-[13px] text-[var(--faint)]">{t('hint')}</p>
       </div>
 
       {error && (
-        <p role="alert" className="flex items-center gap-2 rounded-xl border border-[var(--fg)] px-4 py-3 text-[14px]">
+        <p role="alert" className="note strong !mt-0 flex items-center gap-2">
           <CircleAlert aria-hidden strokeWidth={STROKE} className="size-4 shrink-0" /> {error}
         </p>
       )}
@@ -117,7 +114,7 @@ export function SubmitForm() {
           type="submit"
           disabled={!name.trim() || sending}
           data-umami-event="plugin-submit"
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--fg)] px-5 py-2.5 text-[15px] font-medium text-[var(--bg)] disabled:opacity-40"
+          className="btn pri"
         >
           {sending && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
           {sending ? t('sending') : t('submit')}

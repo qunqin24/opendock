@@ -6,8 +6,15 @@
   "nav": {
     "skip": "跳到正文",
     "home": "OpenDock 首页",
-    "github": "GitHub",
-    "languageLabel": "语言"
+    "languageLabel": "语言",
+    "main": "主导航",
+    "discover": "发现",
+    "plugins": "插件",
+    "market": "在 OpenCode 里用",
+    "submit": "提交",
+    "about": "关于",
+    "menu": "菜单",
+    "theme": "切换深色和浅色"
   },
   "footer": {
     "tagline": "独立的 OpenCode 插件目录，与 OpenCode 官方无关。",
@@ -29,10 +36,11 @@
   "search": {
     "label": "搜索插件",
     "placeholder": "在 {count} 个插件中搜索…",
-    "clear": "清空搜索",
     "results": "搜索结果",
     "none": "没有找到与“{query}”相关的插件。",
-    "viewAll": "查看全部结果"
+    "viewAll": "查看全部结果",
+    "hint": "搜索插件、功能或作者",
+    "close": "关闭搜索"
   },
   "common": {
     "noDescription": "暂无描述。",
@@ -42,7 +50,6 @@
     "downloadsSr": "月下载",
     "starsSr": "星标",
     "downloadsPerMonth": "月下载 {count}",
-    "by": "作者 {owner}",
     "lastPushTitle": "仓库最近一次推送",
     "compatTitle": "支持的 OpenCode 版本",
     "opencode": "OpenCode {versions}",
@@ -50,7 +57,11 @@
     "desktopTitle": "为 OpenCode 桌面版提供自己的界面（包含 ./gui-experimental 入口）",
     "downloadsUnknown": "暂未取到 npm 下载量",
     "official": "官方",
-    "officialTitle": "OpenDock 官方插件，排在最前"
+    "officialTitle": "OpenDock 官方插件，排在最前",
+    "view": "查看",
+    "install": "安装",
+    "copyInstall": "复制 {name} 的安装命令",
+    "installCopied": "已复制安装命令，在终端里运行。"
   },
   "health": {
     "ok": "维护中",
@@ -72,20 +83,13 @@
     "title": "OpenCode 插件市场",
     "lead": "浏览 {count} 个社区插件，按真实使用情况排名。",
     "browseAll": "浏览全部插件",
-    "submitPlugin": "提交插件",
     "statPlugins": "{count} 个插件",
-    "statDownloads": "{count} 月下载",
-    "statMaintainers": "{count} 位开发者",
-    "plugins": "插件",
     "mostUsed": "最常用",
     "trending": "本周上升",
     "updated": "最近更新",
     "categories": "分类",
-    "dockStatus": "新功能",
     "dockTitle": "在 OpenCode 里直接安装和管理插件",
     "dockBody": "OpenDock 插件把这个目录搬进了 OpenCode：输入 /market 就能搜索、安装、更新、卸载插件，不用再手动改配置文件。",
-    "dockPlanned": "然后在 OpenCode 里输入 /market",
-    "mcpLabel": "MCP 服务 · 已上线",
     "mcpTitle": "在智能体里直接找插件",
     "mcpBody": "把 OpenDock 加为 MCP 服务后，OpenCode、Claude Code 或其他 MCP 客户端就能直接搜索这 {count} 个插件，并拿到适合你 OpenCode 版本的安装命令。只读，不需要账号或 key。",
     "mcpAsk": "接入后可以直接问：",
@@ -95,29 +99,26 @@
       "compare": "“哪些通知类插件用的人最多？”"
     },
     "mcpMore": "查看接入方式",
-    "mcpConnect": "接入",
     "mcpEndpoint": "服务地址",
     "mcpHint": {
       "opencode": "加到 opencode.json，OpenCode 会自动连接。",
       "claude": "在终端里运行。",
       "endpoint": "其他支持 Streamable HTTP 的 MCP 客户端，填这个地址。"
     },
-    "dockMore": "了解详情"
+    "dockMore": "了解详情",
+    "viewAll": "查看全部",
+    "starsGained": "+{count} 星标"
   },
   "list": {
     "metaTitle": "全部 OpenCode 插件",
-    "title": "插件",
     "searchTitle": "搜索结果",
     "results": "{count, number} 个结果",
     "closest": "没有插件匹配所有关键词，显示最接近的 {count} 个",
     "categories": "分类",
-    "showMore": "显示更多",
     "opencode": "OpenCode",
     "worksOnV2": "支持 V2",
     "worksOnV1": "支持 V1",
-    "status": "状态",
     "maintainedOnly": "只看维护中",
-    "maintained": "维护中",
     "layout": "布局",
     "listView": "列表",
     "cardsView": "卡片",
@@ -135,8 +136,6 @@
       "trending": "按最近 7 天新增的 GitHub 星标数从多到少排序。",
       "updated": "按仓库最近一次推送时间从新到旧排序。"
     },
-    "filters": "筛选",
-    "activeFilters": "已选筛选",
     "remove": "移除 {label}",
     "clearAll": "全部清除",
     "empty": "没有符合这些条件的插件。",
@@ -148,19 +147,17 @@
     "submitLink": "没找到你的插件？提交收录",
     "emptySubmit": "如果这是你的插件、还没被收录，可以直接提交。",
     "submitCta": "提交插件",
-    "worksOnDesktop": "OpenCode 桌面版",
-    "categoryMetaTitle": "OpenCode {category}插件"
+    "categoryMetaTitle": "OpenCode {category}插件",
+    "all": "全部",
+    "anyVersion": "全部版本"
   },
   "plugin": {
-    "downloadsAMonth": "月下载 {count}",
     "noDescription": "作者没有提供描述。",
     "deprecated": "这个包已在 npm 上标记为弃用。",
     "archived": "这个仓库已归档，不再维护。",
     "health": "健康度",
     "score": "评分",
     "scoreValue": "{score} / 100",
-    "seeScorecard": "查看评分卡",
-    "category": "分类",
     "details": "详情",
     "author": "作者",
     "currentVersion": "当前版本",
@@ -231,14 +228,14 @@
     "wrongCategory": "分类不对？",
     "republish": "这是 {publisher} 用同一个源码仓库重新发布的版本，原包是 <original></original>。星标只计入原包。",
     "metaTitle": "{title} — OpenCode 插件",
-    "metaDescription": "{title} 是一个 OpenCode 插件。在这里查看它的下载量、维护情况和安装方法。"
+    "metaDescription": "{title} 是一个 OpenCode 插件。在这里查看它的下载量、维护情况和安装方法。",
+    "package": "包名"
   },
   "actions": {
     "copy": "复制安装命令",
     "copied": "已复制",
     "copiedHint": "已复制。{hint}",
-    "blocked": "当前环境不允许复制，请在右侧安装卡片里选中命令。",
-    "more": "更多链接"
+    "blocked": "当前环境不允许复制，请在右侧安装卡片里选中命令。"
   },
   "install": {
     "title": "安装",
@@ -297,11 +294,6 @@
     "categoryCta": "申请修改分类",
     "mcpTitle": "在智能体里使用 OpenDock",
     "mcpIntro": "OpenDock 也是一个远程 MCP 服务：你的编码智能体可以直接搜索插件目录、查看插件详情，并拿到适合当前 OpenCode 版本的安装命令。只读，不需要账号或 key。",
-    "mcp": {
-      "endpoint": "服务地址（Streamable HTTP）",
-      "opencode": "OpenCode：加到 opencode.json",
-      "claude": "Claude Code"
-    },
     "mcpTools": "提供的工具",
     "mcpTool": {
       "search_plugins": "按关键词、分类和 OpenCode 版本搜索插件",
@@ -312,7 +304,6 @@
   "author": {
     "metaDescription": "{login} 的 {count} 个 OpenCode 插件。",
     "org": "GitHub 组织",
-    "plugins": "个插件",
     "downloadsAMonth": "月下载",
     "stars": "星标",
     "elsewhere": "其他主页",
@@ -485,14 +476,14 @@
     },
     "notListed": "插件还没被收录？",
     "notListedLink": "先提交收录",
-    "reportGithub": "想用 GitHub？也可以在这里提 issue："
+    "reportGithub": "想用 GitHub？也可以在这里提 issue：",
+    "after": "提交之后"
   },
   "market": {
     "metaTitle": "OpenCode 的 OpenDock 插件",
     "metaDescription": "装上 OpenDock 插件，就能在 OpenCode 里浏览、搜索、安装、更新和卸载插件，也可以让代理帮你找。",
     "title": "在 OpenCode 里用 OpenDock",
     "lead": "不离开 OpenCode、不改配置文件，就能浏览 OpenDock 上的所有插件，安装、更新或卸载。",
-    "installTitle": "安装",
     "installHint": "在终端里运行这条命令，然后重启 OpenCode。需要 OpenCode 2。",
     "useTitle": "怎么用",
     "agentLabel": "直接问代理",
@@ -517,6 +508,8 @@
       "author": "一位作者和他发布的全部插件",
       "categories": "分类和每个分类的插件数"
     },
-    "desktopLabel": "OpenCode 桌面版"
+    "desktopLabel": "OpenCode 桌面版",
+    "shotDesktop": "OpenCode 桌面版设置里的插件市场页面",
+    "shotTerminal": "终端里的 /market：搜索结果和插件详情"
   }
 }

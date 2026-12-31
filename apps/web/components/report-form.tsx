@@ -24,9 +24,6 @@ const ERRORS: Record<string, string> = {
   'Reports are not available right now.': 'unavailable',
 };
 
-const field =
-  'w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[15px] outline-none transition-colors placeholder:text-[var(--faint)] focus-visible:border-[var(--fg)]';
-
 /** "This plugin's data is wrong": goes to the admin's review page, no account needed. */
 export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
   const t = useTranslations('report');
@@ -98,14 +95,14 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
 
   if (done) {
     return (
-      <section aria-live="polite" className="mt-10 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 sm:p-8">
+      <section aria-live="polite" className="panel">
         <p className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em]">
           <Check aria-hidden strokeWidth={STROKE + 0.5} className="size-5" />
           {t('result.title')}
         </p>
         <p className="mt-3 text-[var(--muted)]">{t('result.body', { plugin: done.title })}</p>
         <div className="mt-6 flex flex-wrap gap-3 text-[14px]">
-          <Link href={`/plugins/${done.slug}`} className="rounded-full bg-[var(--fg)] px-4 py-2 font-medium text-[var(--bg)]">
+          <Link href={`/plugins/${done.slug}`} className="btn pri">
             {t('result.viewPlugin')}
           </Link>
           <button
@@ -115,7 +112,7 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
               setDetails('');
               setWhat(null);
             }}
-            className="rounded-full border border-[var(--line)] px-4 py-2 font-medium hover:bg-[var(--card-hover)]"
+            className="btn"
           >
             {t('result.another')}
           </button>
@@ -125,9 +122,9 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-10 grid gap-7" noValidate>
+    <form onSubmit={submit} className="grid gap-7" noValidate>
       <div>
-        <label htmlFor={ids.url} className="text-[15px] font-medium">{t('url')}</label>
+        <label htmlFor={ids.url} className="font-medium">{t('url')}</label>
         <input
           id={ids.url}
           type="url"
@@ -136,7 +133,7 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder={t('urlPlaceholder')}
-          className={`${field} mt-2 font-[family-name:var(--font-site-mono)] text-[14px]`}
+          className="field mt-2 font-[family-name:var(--font-site-mono)] text-[14px]"
           aria-describedby={`${ids.url}-status`}
         />
         <p id={`${ids.url}-status`} className="mt-2 flex min-h-5 items-center gap-1.5 text-[14px] text-[var(--muted)]" aria-live="polite">
@@ -152,7 +149,7 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
       </div>
 
       <fieldset>
-        <legend className="text-[15px] font-medium">{t('field')}</legend>
+        <legend className="font-medium">{t('field')}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {FIELDS.map((f) => (
             <button
@@ -160,9 +157,7 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
               type="button"
               aria-pressed={what === f}
               onClick={() => setWhat(f)}
-              className={`rounded-full border px-3.5 py-1.5 text-[14px] transition-colors ${
-                what === f ? 'border-[var(--fg)] bg-[var(--fg)] text-[var(--bg)]' : 'border-[var(--line)] hover:bg-[var(--card-hover)]'
-              }`}
+              className="choice"
             >
               {t(`fields.${f}`)}
             </button>
@@ -179,7 +174,7 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
       </fieldset>
 
       <div>
-        <label htmlFor={ids.details} className="text-[15px] font-medium">{t('details')}</label>
+        <label htmlFor={ids.details} className="font-medium">{t('details')}</label>
         <textarea
           id={ids.details}
           value={details}
@@ -187,7 +182,7 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
           rows={5}
           maxLength={DETAILS_MAX}
           placeholder={t('detailsPlaceholder')}
-          className={`${field} mt-2 resize-y leading-relaxed`}
+          className="field mt-2 resize-y leading-relaxed"
           aria-describedby={`${ids.details}-hint`}
         />
         <p id={`${ids.details}-hint`} className="mt-2 flex justify-between gap-4 text-[13px] text-[var(--faint)]">
@@ -197,7 +192,7 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
       </div>
 
       {error && (
-        <p role="alert" className="flex items-center gap-2 rounded-xl border border-[var(--fg)] px-4 py-3 text-[14px]">
+        <p role="alert" className="note strong !mt-0 flex items-center gap-2">
           <CircleAlert aria-hidden strokeWidth={STROKE} className="size-4 shrink-0" /> {error}
         </p>
       )}
@@ -207,7 +202,7 @@ export function ReportForm({ initialSlug }: { initialSlug: string | null }) {
           type="submit"
           disabled={!ready}
           data-umami-event="data-report"
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--fg)] px-5 py-2.5 text-[15px] font-medium text-[var(--bg)] disabled:opacity-40"
+          className="btn pri"
         >
           {sending && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
           {sending ? t('sending') : t('submit')}

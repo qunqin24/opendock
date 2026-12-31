@@ -1,9 +1,9 @@
-import { Bot, ListChecks, Monitor, Search } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { STROKE } from '@/components/icons';
+import { CopyCommand } from '@/components/get-button';
 import type { Locale } from '@/i18n/routing';
 import { MARKET_INSTALL } from '@/lib/install';
+import { hasChineseContent } from '@/lib/localize';
 import { pageMetadata } from '@/lib/seo';
 
 type Props = { params: Promise<{ locale: Locale }> };
@@ -14,22 +14,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({ locale, path: '/market', title: t('metaTitle'), description: t('metaDescription') });
 }
 
-const mono = 'font-[family-name:var(--font-site-mono)]';
-
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 border-t border-[var(--line)] pt-10">
-      <h2 id={`${id}-title`} className="text-[28px] font-semibold tracking-[-0.03em]">{title}</h2>
-      <div className="mt-6">{children}</div>
-    </section>
-  );
-}
-
 const USES = [
-  { id: 'browse', icon: Search, command: '/market git' },
-  { id: 'installed', icon: ListChecks, command: '/market-installed' },
-  { id: 'desktop', icon: Monitor, command: null },
-  { id: 'agent', icon: Bot, command: null },
+  { id: 'browse', command: '/market git' },
+  { id: 'installed', command: '/market-installed' },
+  { id: 'desktop', command: null },
+  { id: 'agent', command: null },
 ] as const;
 
 const ENDPOINTS = [
@@ -45,56 +34,58 @@ export default async function MarketPage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations('market');
 
+  const shots = hasChineseContent(locale) ? 'zh' : 'en';
+
   return (
-    <div className="mx-auto grid max-w-3xl gap-16 px-5 pt-20 sm:px-6 sm:pt-28">
-      <header>
-        <h1 className="text-[clamp(2.4rem,5vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.045em]">{t('title')}</h1>
-        <p className="mt-5 text-lg text-[var(--muted)]">{t('lead')}</p>
-      </header>
+    <>
+      <section id="install" className="show">
+        <div className="wrap">
+          <h1>{t('title')}</h1>
+          <p>{t('lead')}</p>
+          <CopyCommand command={MARKET_INSTALL} />
+          <p className="!mt-3.5 !text-[15px]">{t('installHint')}</p>
+        </div>
+        <div className="win">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/shots/market-${shots}.webp`} alt={t('shotDesktop')} width={1554} height={1139} />
+        </div>
+      </section>
 
-      <Section id="install" title={t('installTitle')}>
-        <pre className={`overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 ${mono} text-[13px] leading-relaxed`}>
-          <span className="text-[var(--faint)] select-none">$ </span>
-          {MARKET_INSTALL}
-        </pre>
-        <p className="mt-3 text-sm text-[var(--muted)]">{t('installHint')}</p>
-      </Section>
+      <div className="page !pt-0">
+        <section id="use" aria-labelledby="use-title" className="blk">
+          <h2 id="use-title">{t('useTitle')}</h2>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/shots/terminal-${shots}.webp`} alt={t('shotTerminal')} width={1594} height={556} loading="lazy" className="mb-4 h-auto w-full rounded-[20px]" />
+          <ul className="quad">
+            {USES.map(({ id, command }) => (
+              <li key={id}>
+                <h3>{command ? <code>{command}</code> : id === 'desktop' ? t('desktopLabel') : t('agentLabel')}</h3>
+                <p>{t(`use.${id}`)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <Section id="use" title={t('useTitle')}>
-        <ul className="grid gap-8">
-          {USES.map(({ id, icon: Icon, command }) => (
-            <li key={id} className="flex gap-3">
-              <Icon aria-hidden strokeWidth={STROKE} className="mt-1 size-5 shrink-0" />
-              <div>
-                <h3 className={command ? `${mono} text-[15px] font-medium` : 'font-medium'}>{command ?? (id === 'desktop' ? t('desktopLabel') : t('agentLabel'))}</h3>
-                <p className="mt-1 text-[var(--muted)]">{t(`use.${id}`)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Section>
+        <section id="notes" aria-labelledby="notes-title" className="blk">
+          <h2 id="notes-title">{t('notesTitle')}</h2>
+          <ul className="how">
+            {(['scope', 'v1', 'remote'] as const).map((id) => <li key={id}>{t(`notes.${id}`)}</li>)}
+          </ul>
+        </section>
 
-      <Section id="notes" title={t('notesTitle')}>
-        <ul className="grid list-disc gap-3 pl-5 text-[var(--muted)]">
-          {(['scope', 'v1', 'remote'] as const).map((id) => (
-            <li key={id}>{t(`notes.${id}`)}</li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section id="api" title={t('apiTitle')}>
-        <p className="text-[var(--muted)]">{t('apiIntro')}</p>
-        <ul className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--line)]">
-          {ENDPOINTS.map(({ id, path }) => (
-            <li key={id} className="bg-[var(--bg)] px-5 py-4">
-              <a href={path} className={`${mono} text-[13px] break-all hover:underline hover:underline-offset-4`}>
-                GET {path}
-              </a>
-              <p className="mt-1 text-sm text-[var(--muted)]">{t(`api.${id}`)}</p>
-            </li>
-          ))}
-        </ul>
-      </Section>
-    </div>
+        <section id="api" aria-labelledby="api-title" className="blk">
+          <h2 id="api-title">{t('apiTitle')}</h2>
+          <p className="mute">{t('apiIntro')}</p>
+          <ul className="kv [--k:380px] [--km:1fr] max-sm:[&>li]:grid-cols-1 max-sm:[&>li]:gap-1">
+            {ENDPOINTS.map(({ id, path }) => (
+              <li key={id}>
+                <a href={path} className="hover:underline hover:underline-offset-4"><code>{path}</code></a>
+                <span>{t(`api.${id}`)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </>
   );
 }

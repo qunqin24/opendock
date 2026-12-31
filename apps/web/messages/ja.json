@@ -6,8 +6,15 @@
   "nav": {
     "skip": "本文へスキップ",
     "home": "OpenDock ホーム",
-    "github": "GitHub",
-    "languageLabel": "言語"
+    "languageLabel": "言語",
+    "main": "メインメニュー",
+    "discover": "見つける",
+    "plugins": "プラグイン",
+    "market": "OpenCode で使う",
+    "submit": "登録",
+    "about": "概要",
+    "menu": "メニュー",
+    "theme": "ライトとダークを切り替え"
   },
   "footer": {
     "tagline": "OpenCode プラグインの独立したディレクトリです。OpenCode とは無関係です。",
@@ -29,10 +36,11 @@
   "search": {
     "label": "プラグインを検索",
     "placeholder": "{count} 件のプラグインから検索…",
-    "clear": "検索をクリア",
     "results": "検索結果",
     "none": "「{query}」に一致するプラグインはありません。",
-    "viewAll": "すべての結果を表示"
+    "viewAll": "すべての結果を表示",
+    "hint": "プラグイン、機能、作者を検索",
+    "close": "検索を閉じる"
   },
   "common": {
     "noDescription": "説明はありません。",
@@ -42,7 +50,6 @@
     "downloadsSr": "月間ダウンロード数",
     "starsSr": "スター",
     "downloadsPerMonth": "月間ダウンロード {count}",
-    "by": "作者: {owner}",
     "lastPushTitle": "リポジトリへの最終プッシュ",
     "compatTitle": "対応する OpenCode のバージョン",
     "opencode": "OpenCode {versions}",
@@ -50,7 +57,11 @@
     "desktopTitle": "OpenCode Desktop に独自の UI を追加します（./gui-experimental エントリを含みます）",
     "downloadsUnknown": "npm のダウンロード数はまだ取得できていません",
     "official": "公式",
-    "officialTitle": "OpenDock 公式プラグイン（先頭に表示）"
+    "officialTitle": "OpenDock 公式プラグイン（先頭に表示）",
+    "view": "見る",
+    "install": "導入",
+    "copyInstall": "{name} のインストールコマンドをコピー",
+    "installCopied": "インストールコマンドをコピーしました。ターミナルで実行してください。"
   },
   "health": {
     "ok": "メンテナンス中",
@@ -72,20 +83,13 @@
     "title": "OpenCode のためのプラグイン。",
     "lead": "コミュニティの {count} 件のプラグインを、実際の利用状況の順に見られます。",
     "browseAll": "すべてのプラグインを見る",
-    "submitPlugin": "プラグインを登録",
     "statPlugins": "{count} 件のプラグイン",
-    "statDownloads": "月間ダウンロード {count}",
-    "statMaintainers": "メンテナー {count} 人",
-    "plugins": "プラグイン",
     "mostUsed": "よく使われている",
     "trending": "トレンド",
     "updated": "最近更新",
     "categories": "カテゴリ",
-    "dockStatus": "新機能",
     "dockTitle": "OpenCode の中からプラグインをインストール・管理",
     "dockBody": "OpenDock プラグインでこのディレクトリが OpenCode の中に入ります。/market と打てば、設定ファイルを触らずにプラグインを検索・インストール・更新・削除できます。",
-    "dockPlanned": "あとは OpenCode で /market と入力",
-    "mcpLabel": "MCP サーバー · 利用可能",
     "mcpTitle": "エージェントの中からプラグインを探す",
     "mcpBody": "OpenDock を MCP サーバーとして追加すると、OpenCode、Claude Code、その他の MCP クライアントから {count} 件すべてのプラグインを検索でき、お使いの OpenCode バージョンに合ったインストールコマンドも取得できます。読み取り専用で、アカウントもキーも不要です。",
     "mcpAsk": "あとはこう聞くだけです:",
@@ -95,29 +99,26 @@
       "compare": "「よく使われている通知系のプラグインはどれ？」"
     },
     "mcpMore": "接続方法",
-    "mcpConnect": "接続",
     "mcpEndpoint": "エンドポイント",
     "mcpHint": {
       "opencode": "opencode.json に追加してください。OpenCode が自動で接続します。",
       "claude": "ターミナルで実行してください。",
       "endpoint": "Streamable HTTP の MCP に対応した、その他のクライアント向けです。"
     },
-    "dockMore": "詳しく見る"
+    "dockMore": "詳しく見る",
+    "viewAll": "すべて見る",
+    "starsGained": "スター +{count}"
   },
   "list": {
     "metaTitle": "OpenCode プラグイン一覧",
-    "title": "プラグイン",
     "searchTitle": "検索結果",
     "results": "{count, plural, other {# 件}}",
     "closest": "すべての語に一致するプラグインはありません。近いものを {count} 件表示しています",
     "categories": "カテゴリ",
-    "showMore": "もっと見る",
     "opencode": "OpenCode",
     "worksOnV2": "V2 に対応",
     "worksOnV1": "V1 に対応",
-    "status": "状態",
     "maintainedOnly": "メンテナンス中のみ",
-    "maintained": "メンテナンス中",
     "layout": "レイアウト",
     "listView": "リスト",
     "cardsView": "カード",
@@ -135,8 +136,6 @@
       "trending": "直近 7 日間に増えた GitHub スター数が多い順です。",
       "updated": "リポジトリへの最終プッシュが新しい順です。"
     },
-    "filters": "絞り込み",
-    "activeFilters": "適用中の絞り込み",
     "remove": "{label} を外す",
     "clearAll": "すべて解除",
     "empty": "この条件に一致するプラグインはありません。",
@@ -148,19 +147,17 @@
     "submitLink": "プラグインが見つかりませんか？登録する",
     "emptySubmit": "ご自身のプラグインでまだ掲載されていない場合は、登録してください。",
     "submitCta": "プラグインを登録",
-    "worksOnDesktop": "OpenCode Desktop",
-    "categoryMetaTitle": "OpenCode の{category}プラグイン"
+    "categoryMetaTitle": "OpenCode の{category}プラグイン",
+    "all": "すべて",
+    "anyVersion": "全バージョン"
   },
   "plugin": {
-    "downloadsAMonth": "月間ダウンロード {count}",
     "noDescription": "説明は提供されていません。",
     "deprecated": "このパッケージは npm で非推奨になっています。",
     "archived": "このリポジトリはアーカイブされており、メンテナンスされていません。",
     "health": "ヘルス",
     "score": "スコア",
     "scoreValue": "{score} / 100",
-    "seeScorecard": "スコアカードを見る",
-    "category": "カテゴリ",
     "details": "詳細",
     "author": "作者",
     "currentVersion": "現在のバージョン",
@@ -231,14 +228,14 @@
     "wrongCategory": "カテゴリが違いますか？",
     "republish": "{publisher} が <original></original> と同じリポジトリから再公開したものです。スターは元のパッケージに帰属します。",
     "metaTitle": "{title} — OpenCode プラグイン",
-    "metaDescription": "{title} は OpenCode のプラグインです。ダウンロード数、メンテナンス状況、インストール方法を確認できます。"
+    "metaDescription": "{title} は OpenCode のプラグインです。ダウンロード数、メンテナンス状況、インストール方法を確認できます。",
+    "package": "パッケージ"
   },
   "actions": {
     "copy": "インストールコマンドをコピー",
     "copied": "コピーしました",
     "copiedHint": "コピーしました。{hint}",
-    "blocked": "ここではコピーが制限されています。インストール欄でコマンドを選択してください。",
-    "more": "その他のリンク"
+    "blocked": "ここではコピーが制限されています。インストール欄でコマンドを選択してください。"
   },
   "install": {
     "title": "インストール",
@@ -297,11 +294,6 @@
     "categoryCta": "カテゴリ変更を申請",
     "mcpTitle": "エージェントから OpenDock を使う",
     "mcpIntro": "OpenDock はリモート MCP サーバーでもあります。コーディングエージェントからディレクトリを検索し、プラグインの詳細を読み、その OpenCode バージョンに合ったインストールコマンドを取得できます。読み取り専用で、アカウントもキーも不要です。",
-    "mcp": {
-      "endpoint": "エンドポイント（Streamable HTTP）",
-      "opencode": "OpenCode: opencode.json に追加",
-      "claude": "Claude Code"
-    },
     "mcpTools": "ツール",
     "mcpTool": {
       "search_plugins": "キーワード、カテゴリ、OpenCode のバージョンで検索",
@@ -312,7 +304,6 @@
   "author": {
     "metaDescription": "{login} による OpenCode プラグイン {count, plural, other {# 件}}。",
     "org": "GitHub Organization",
-    "plugins": "{count, plural, other {プラグイン}}",
     "downloadsAMonth": "月間ダウンロード数",
     "stars": "スター",
     "elsewhere": "その他のリンク",
@@ -485,14 +476,14 @@
     },
     "notListed": "プラグインがまだ OpenDock にありませんか？",
     "notListedLink": "掲載を申請する",
-    "reportGithub": "GitHub を使う場合は、こちらで issue を作成できます："
+    "reportGithub": "GitHub を使う場合は、こちらで issue を作成できます：",
+    "after": "送信後の流れ"
   },
   "market": {
     "metaTitle": "OpenCode 用 OpenDock プラグイン",
     "metaDescription": "OpenDock プラグインで、OpenCode の中からプラグインを探してインストール・更新・削除できます。エージェントに探してもらうこともできます。",
     "title": "OpenCode の中で OpenDock",
     "lead": "OpenCode から離れず、設定ファイルも編集せずに、OpenDock のすべてのプラグインを見てインストール・更新・削除できます。",
-    "installTitle": "インストール",
     "installHint": "ターミナルで実行してから OpenCode を再起動してください。OpenCode 2 が必要です。",
     "useTitle": "使い方",
     "agentLabel": "エージェントに頼む",
@@ -517,6 +508,8 @@
       "author": "作者 1 人と、その作者が公開しているすべてのプラグイン",
       "categories": "カテゴリとそれぞれのプラグイン数"
     },
-    "desktopLabel": "OpenCode デスクトップ版"
+    "desktopLabel": "OpenCode デスクトップ版",
+    "shotDesktop": "OpenCode デスクトップ版の設定にあるプラグインマーケット",
+    "shotTerminal": "ターミナルの /market：検索結果とプラグインの詳細"
   }
 }

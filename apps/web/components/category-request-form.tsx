@@ -29,9 +29,6 @@ const ERRORS: Record<string, string> = {
   'Category requests are not available right now.': 'unavailable',
 };
 
-const field =
-  'w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-2.5 text-[15px] outline-none transition-colors placeholder:text-[var(--faint)] focus-visible:border-[var(--fg)]';
-
 export function CategoryRequestForm({ categories, initialSlug }: { categories: CategoryOption[]; initialSlug: string | null }) {
   const t = useTranslations('categoryRequest');
   const locale = useLocale() as Locale;
@@ -106,7 +103,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
   if (result) {
     const Icon = { accepted: Check, rejected: X, review: Clock }[result.status];
     return (
-      <section aria-live="polite" className="mt-10 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 sm:p-8">
+      <section aria-live="polite" className="panel">
         <p className="flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em]">
           <Icon aria-hidden strokeWidth={STROKE + 0.5} className="size-5" />
           {t(`result.${result.status}.title`)}
@@ -115,7 +112,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
           {t(`result.${result.status}.body`, { plugin: result.plugin.title, category: catName(result.requested) })}
         </p>
         <div className="mt-6 flex flex-wrap gap-3 text-[14px]">
-          <Link href={`/plugins/${result.plugin.slug}`} className="rounded-full bg-[var(--fg)] px-4 py-2 font-medium text-[var(--bg)]">
+          <Link href={`/plugins/${result.plugin.slug}`} className="btn pri">
             {t('result.viewPlugin')}
           </Link>
           <button
@@ -125,7 +122,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
               setReason('');
               setCategory('');
             }}
-            className="rounded-full border border-[var(--line)] px-4 py-2 font-medium hover:bg-[var(--card-hover)]"
+            className="btn"
           >
             {t('result.another')}
           </button>
@@ -135,9 +132,9 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
   }
 
   return (
-    <form onSubmit={submit} className="mt-10 grid gap-7" noValidate>
+    <form onSubmit={submit} className="grid gap-7" noValidate>
       <div>
-        <label htmlFor={ids.url} className="text-[15px] font-medium">{t('url')}</label>
+        <label htmlFor={ids.url} className="font-medium">{t('url')}</label>
         <input
           id={ids.url}
           type="url"
@@ -146,7 +143,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder={t('urlPlaceholder')}
-          className={`${field} mt-2 font-[family-name:var(--font-site-mono)] text-[14px]`}
+          className="field mt-2 font-[family-name:var(--font-site-mono)] text-[14px]"
           aria-describedby={`${ids.url}-status`}
         />
         <p id={`${ids.url}-status`} className="mt-2 flex min-h-5 items-center gap-1.5 text-[14px] text-[var(--muted)]" aria-live="polite">
@@ -173,13 +170,13 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
       </div>
 
       <div>
-        <label htmlFor={ids.category} className="text-[15px] font-medium">{t('category')}</label>
+        <label htmlFor={ids.category} className="font-medium">{t('category')}</label>
         <select
           id={ids.category}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           disabled={!resolved}
-          className={`${field} mt-2 appearance-none bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat pr-10 disabled:opacity-50`}
+          className="field mt-2 appearance-none bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat pr-10 disabled:opacity-50"
           style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='1.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}
         >
           <option value="">{t('categoryPlaceholder')}</option>
@@ -190,7 +187,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
       </div>
 
       <div>
-        <label htmlFor={ids.reason} className="text-[15px] font-medium">{t('reason')}</label>
+        <label htmlFor={ids.reason} className="font-medium">{t('reason')}</label>
         <textarea
           id={ids.reason}
           value={reason}
@@ -198,7 +195,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
           rows={6}
           maxLength={REASON_MAX}
           placeholder={t('reasonPlaceholder')}
-          className={`${field} mt-2 resize-y leading-relaxed`}
+          className="field mt-2 resize-y leading-relaxed"
           aria-describedby={`${ids.reason}-hint`}
         />
         <p id={`${ids.reason}-hint`} className="mt-2 flex justify-between gap-4 text-[13px] text-[var(--faint)]">
@@ -208,7 +205,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
       </div>
 
       {error && (
-        <p role="alert" className="flex items-center gap-2 rounded-xl border border-[var(--fg)] px-4 py-3 text-[14px]">
+        <p role="alert" className="note strong !mt-0 flex items-center gap-2">
           <CircleAlert aria-hidden strokeWidth={STROKE} className="size-4 shrink-0" /> {error}
         </p>
       )}
@@ -218,7 +215,7 @@ export function CategoryRequestForm({ categories, initialSlug }: { categories: C
           type="submit"
           disabled={!ready}
           data-umami-event="category-request"
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--fg)] px-5 py-2.5 text-[15px] font-medium text-[var(--bg)] disabled:opacity-40"
+          className="btn pri"
         >
           {sending && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
           {sending ? t('sending') : t('submit')}

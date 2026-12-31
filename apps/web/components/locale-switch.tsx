@@ -68,19 +68,19 @@ function Switch() {
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={menuId}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-[var(--muted)] transition-colors hover:bg-[var(--pill)] hover:text-[var(--fg)]"
+        className="btn !h-10 !bg-transparent !px-3 text-sm hover:!bg-[var(--card)]"
       >
-        <Languages aria-hidden strokeWidth={1.75} className="size-4" />
+        <Languages aria-hidden strokeWidth={1.75} className="sm:hidden" />
         <span lang={LANG_TAG[current]} className="max-sm:hidden">
           {LOCALE_LABEL[current]}
         </span>
-        <ChevronDown aria-hidden strokeWidth={1.75} className="size-3.5 max-sm:hidden" />
+        <ChevronDown aria-hidden strokeWidth={1.75} className="!size-3.5 max-sm:hidden" />
       </button>
       {open && (
         <ul
           id={menuId}
           aria-label={t('languageLabel')}
-          className="absolute top-[calc(100%+6px)] right-0 z-50 min-w-44 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)]"
+          className="pop"
         >
           {routing.locales.map((l) => (
             <li key={l}>
@@ -92,9 +92,6 @@ function Switch() {
                 hrefLang={LANG_TAG[l]}
                 lang={LANG_TAG[l]}
                 aria-current={l === current ? 'true' : undefined}
-                className={`flex items-center justify-between gap-4 rounded-lg px-2.5 py-2 text-[14px] hover:bg-[var(--card-hover)] ${
-                  l === current ? 'font-medium text-[var(--fg)]' : 'text-[var(--muted)] hover:text-[var(--fg)]'
-                }`}
               >
                 {LOCALE_LABEL[l]}
                 {l === current && <Check aria-hidden strokeWidth={2} className="size-3.5" />}

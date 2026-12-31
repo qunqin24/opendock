@@ -6,8 +6,15 @@
   "nav": {
     "skip": "본문으로 건너뛰기",
     "home": "OpenDock 홈",
-    "github": "GitHub",
-    "languageLabel": "언어"
+    "languageLabel": "언어",
+    "main": "주 메뉴",
+    "discover": "둘러보기",
+    "plugins": "플러그인",
+    "market": "OpenCode에서 사용",
+    "submit": "제출",
+    "about": "소개",
+    "menu": "메뉴",
+    "theme": "밝은 화면과 어두운 화면 전환"
   },
   "footer": {
     "tagline": "OpenCode 플러그인을 모아 둔 독립 디렉터리입니다. OpenCode와는 관련이 없습니다.",
@@ -29,10 +36,11 @@
   "search": {
     "label": "플러그인 검색",
     "placeholder": "플러그인 {count}개 검색…",
-    "clear": "검색어 지우기",
     "results": "검색 결과",
     "none": "“{query}”와(과) 일치하는 플러그인이 없습니다.",
-    "viewAll": "모든 결과 보기"
+    "viewAll": "모든 결과 보기",
+    "hint": "플러그인, 기능, 제작자 검색",
+    "close": "검색 닫기"
   },
   "common": {
     "noDescription": "설명이 없습니다.",
@@ -42,7 +50,6 @@
     "downloadsSr": "월 다운로드",
     "starsSr": "스타",
     "downloadsPerMonth": "월 다운로드 {count}회",
-    "by": "제작: {owner}",
     "lastPushTitle": "저장소 마지막 푸시",
     "compatTitle": "지원하는 OpenCode 버전",
     "opencode": "OpenCode {versions}",
@@ -50,7 +57,11 @@
     "desktopTitle": "OpenCode Desktop에 자체 UI를 추가합니다(./gui-experimental 엔트리 포함)",
     "downloadsUnknown": "npm 다운로드 수를 아직 가져오지 못했습니다",
     "official": "공식",
-    "officialTitle": "OpenDock 공식 플러그인, 맨 앞에 표시"
+    "officialTitle": "OpenDock 공식 플러그인, 맨 앞에 표시",
+    "view": "보기",
+    "install": "설치",
+    "copyInstall": "{name} 설치 명령어 복사",
+    "installCopied": "설치 명령어를 복사했습니다. 터미널에서 실행하세요."
   },
   "health": {
     "ok": "유지보수 중",
@@ -72,20 +83,13 @@
     "title": "OpenCode 플러그인",
     "lead": "커뮤니티 플러그인 {count}개를 실제 사용량 순으로 둘러보세요.",
     "browseAll": "전체 플러그인 보기",
-    "submitPlugin": "플러그인 제출",
     "statPlugins": "플러그인 {count}개",
-    "statDownloads": "월 다운로드 {count}회",
-    "statMaintainers": "제작자 {count}명",
-    "plugins": "플러그인",
     "mostUsed": "가장 많이 사용",
     "trending": "급상승",
     "updated": "최근 업데이트",
     "categories": "카테고리",
-    "dockStatus": "새 기능",
     "dockTitle": "OpenCode 안에서 플러그인을 설치하고 관리하세요",
     "dockBody": "OpenDock 플러그인이 이 디렉터리를 OpenCode 안으로 가져옵니다. /market을 입력하면 설정 파일을 고치지 않고 플러그인을 검색, 설치, 업데이트, 제거할 수 있습니다.",
-    "dockPlanned": "그다음 OpenCode에서 /market 입력",
-    "mcpLabel": "MCP 서버 · 지금 사용 가능",
     "mcpTitle": "에이전트 안에서 플러그인 찾기",
     "mcpBody": "OpenDock을 MCP 서버로 추가하면 OpenCode, Claude Code 등 MCP 클라이언트에서 플러그인 {count}개를 모두 검색하고, 사용 중인 OpenCode 버전에 맞는 설치 명령어를 받을 수 있습니다. 읽기 전용이며 계정이나 키가 필요 없습니다.",
     "mcpAsk": "연결한 뒤 이렇게 물어보세요.",
@@ -95,29 +99,26 @@
       "compare": "“가장 많이 쓰는 알림 플러그인은 뭐야?”"
     },
     "mcpMore": "연결 방법",
-    "mcpConnect": "연결",
     "mcpEndpoint": "엔드포인트",
     "mcpHint": {
       "opencode": "opencode.json에 추가하세요. OpenCode가 알아서 연결합니다.",
       "claude": "터미널에서 실행하세요.",
       "endpoint": "Streamable HTTP로 MCP를 지원하는 다른 클라이언트용입니다."
     },
-    "dockMore": "자세히 보기"
+    "dockMore": "자세히 보기",
+    "viewAll": "모두 보기",
+    "starsGained": "스타 +{count}"
   },
   "list": {
     "metaTitle": "OpenCode 플러그인 전체",
-    "title": "플러그인",
     "searchTitle": "검색 결과",
     "results": "{count, plural, other {결과 #개}}",
     "closest": "모든 단어와 일치하는 플러그인이 없어 가장 가까운 {count}개를 보여 드립니다",
     "categories": "카테고리",
-    "showMore": "더 보기",
     "opencode": "OpenCode",
     "worksOnV2": "V2 지원",
     "worksOnV1": "V1 지원",
-    "status": "상태",
     "maintainedOnly": "유지보수 중만",
-    "maintained": "유지보수 중",
     "layout": "보기 방식",
     "listView": "목록",
     "cardsView": "카드",
@@ -135,8 +136,6 @@
       "trending": "최근 7일 동안 늘어난 GitHub 스타가 많은 순입니다.",
       "updated": "저장소에 마지막으로 푸시한 시간이 최근인 순입니다."
     },
-    "filters": "필터",
-    "activeFilters": "적용된 필터",
     "remove": "{label} 제거",
     "clearAll": "모두 지우기",
     "empty": "조건에 맞는 플러그인이 없습니다.",
@@ -148,19 +147,17 @@
     "submitLink": "찾는 플러그인이 없나요? 제출하기",
     "emptySubmit": "직접 만든 플러그인인데 아직 등록되지 않았다면 제출해 주세요.",
     "submitCta": "플러그인 제출",
-    "worksOnDesktop": "OpenCode Desktop",
-    "categoryMetaTitle": "OpenCode {category} 플러그인"
+    "categoryMetaTitle": "OpenCode {category} 플러그인",
+    "all": "전체",
+    "anyVersion": "모든 버전"
   },
   "plugin": {
-    "downloadsAMonth": "월 다운로드 {count}회",
     "noDescription": "제공된 설명이 없습니다.",
     "deprecated": "이 패키지는 npm에서 지원 중단되었습니다.",
     "archived": "이 저장소는 보관 처리되어 더 이상 유지보수되지 않습니다.",
     "health": "상태",
     "score": "점수",
     "scoreValue": "{score} / 100",
-    "seeScorecard": "스코어카드 보기",
-    "category": "카테고리",
     "details": "상세 정보",
     "author": "제작자",
     "currentVersion": "현재 버전",
@@ -231,14 +228,14 @@
     "wrongCategory": "카테고리가 잘못되었나요?",
     "republish": "{publisher}이(가) <original></original>와(과) 같은 저장소에서 다시 배포한 패키지입니다. 스타는 원본에 귀속됩니다.",
     "metaTitle": "{title} — OpenCode 플러그인",
-    "metaDescription": "{title}은(는) OpenCode 플러그인입니다. 다운로드 수, 유지 관리 상태, 설치 방법을 확인하세요."
+    "metaDescription": "{title}은(는) OpenCode 플러그인입니다. 다운로드 수, 유지 관리 상태, 설치 방법을 확인하세요.",
+    "package": "패키지"
   },
   "actions": {
     "copy": "설치 명령어 복사",
     "copied": "복사됨",
     "copiedHint": "복사했습니다. {hint}",
-    "blocked": "여기서는 복사가 차단되어 있습니다. 설치 상자에서 명령어를 직접 선택하세요.",
-    "more": "더 많은 링크"
+    "blocked": "여기서는 복사가 차단되어 있습니다. 설치 상자에서 명령어를 직접 선택하세요."
   },
   "install": {
     "title": "설치",
@@ -297,11 +294,6 @@
     "categoryCta": "카테고리 변경 요청",
     "mcpTitle": "에이전트에서 OpenDock 사용하기",
     "mcpIntro": "OpenDock은 원격 MCP 서버이기도 합니다. 코딩 에이전트가 디렉터리를 검색하고, 플러그인 상세 정보를 읽고, 사용 중인 OpenCode 버전에 맞는 설치 명령어를 받을 수 있습니다. 읽기 전용이며 계정이나 키가 필요 없습니다.",
-    "mcp": {
-      "endpoint": "엔드포인트(Streamable HTTP)",
-      "opencode": "OpenCode: opencode.json에 추가",
-      "claude": "Claude Code"
-    },
     "mcpTools": "도구",
     "mcpTool": {
       "search_plugins": "단어, 카테고리, OpenCode 버전으로 검색",
@@ -312,7 +304,6 @@
   "author": {
     "metaDescription": "{login}의 OpenCode 플러그인 {count, plural, other {#개}}.",
     "org": "GitHub 조직",
-    "plugins": "{count, plural, other {플러그인}}",
     "downloadsAMonth": "월 다운로드",
     "stars": "스타",
     "elsewhere": "다른 곳",
@@ -485,14 +476,14 @@
     },
     "notListed": "OpenDock에 아직 없는 플러그인인가요?",
     "notListedLink": "등록을 위해 제출하기",
-    "reportGithub": "GitHub를 선호한다면 여기에서 이슈를 열 수 있습니다:"
+    "reportGithub": "GitHub를 선호한다면 여기에서 이슈를 열 수 있습니다:",
+    "after": "제출한 뒤"
   },
   "market": {
     "metaTitle": "OpenCode용 OpenDock 플러그인",
     "metaDescription": "OpenDock 플러그인으로 OpenCode 안에서 플러그인을 찾아 설치, 업데이트, 제거하세요. 에이전트에게 찾아 달라고 할 수도 있습니다.",
     "title": "OpenCode 안의 OpenDock",
     "lead": "OpenCode를 떠나거나 설정 파일을 고치지 않고도 OpenDock의 모든 플러그인을 둘러보고 설치, 업데이트, 제거할 수 있습니다.",
-    "installTitle": "설치",
     "installHint": "터미널에서 실행한 뒤 OpenCode를 다시 시작하세요. OpenCode 2가 필요합니다.",
     "useTitle": "사용법",
     "agentLabel": "에이전트에게 요청",
@@ -517,6 +508,8 @@
       "author": "작성자 한 명과 그가 게시한 모든 플러그인",
       "categories": "카테고리와 각 카테고리의 플러그인 수"
     },
-    "desktopLabel": "OpenCode 데스크톱"
+    "desktopLabel": "OpenCode 데스크톱",
+    "shotDesktop": "OpenCode 데스크톱 설정의 플러그인 마켓 화면",
+    "shotTerminal": "터미널의 /market: 검색 결과와 플러그인 상세 정보"
   }
 }

@@ -8,17 +8,24 @@ import { BackToTop } from '@/components/back-to-top';
 import { ScrollRestore } from '@/components/scroll-restore';
 import { LocaleSwitch } from '@/components/locale-switch';
 import { Logo } from '@/components/logo';
-import { SiteSearch } from '@/components/site-search';
+import { SiteMenu, SiteNav } from '@/components/site-nav';
+import { SearchButton, SearchPanel, type SearchItem } from '@/components/site-search';
+import { ThemeButton } from '@/components/theme';
+import { Toaster } from '@/components/toast';
 import { Link } from '@/i18n/navigation';
 import { LANG_TAG, routing, type Locale } from '@/i18n/routing';
 import { umamiScript } from '@/lib/analytics';
-import { getMeta } from '@/lib/data';
+import { getCategory, getMeta, getTrending } from '@/lib/data';
 import { formatNumber } from '@/lib/format';
+import { categoryLabel } from '@/lib/localize';
+import { pluginDescription } from '@/lib/plugin-description';
 import { absoluteUrl, alternates, SITE } from '@/lib/seo';
 import { JsonLd } from '@/components/json-ld';
 import '../globals.css';
 import './site.css';
+import './design.css';
 import { syncOverrides } from '@/lib/overrides';
+import { THEME_SCRIPT } from '@/lib/theme';
 
 const sans = Inter({ subsets: ['latin'], variable: '--font-site-sans' });
 const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-site-mono' });
@@ -64,6 +71,18 @@ export default async function LocaleLayout({ children, params }: Props) {
   const siteMeta = await getTranslations('meta');
   const about = await getTranslations('about');
   const umami = await umamiScript();
+  // What the search panel shows before anything is typed.
+  const trending: SearchItem[] = getTrending(6).map((p) => {
+    const category = getCategory(p.category);
+    return {
+      slug: p.slug,
+      name: p.name,
+      title: p.title,
+      description: pluginDescription(p, locale),
+      ownerAvatar: p.ownerAvatar ?? null,
+      categoryLabel: category ? categoryLabel(category, locale) : null,
+    };
+  });
 
   // Internal links go through the locale-aware Link; outside links are plain anchors.
   const footer = [
@@ -97,24 +116,24 @@ export default async function LocaleLayout({ children, params }: Props) {
   ];
 
   return (
-    <html lang={LANG_TAG[locale]}>
+    // The theme script sets data-theme before React takes over.
+    <html lang={LANG_TAG[locale]} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <NextIntlClientProvider>
-          <div className={`${sans.variable} ${mono.variable} site min-h-dvh antialiased`}>
+          <div className={`${sans.variable} ${mono.variable} site antialiased`}>
             <a href="#main" className="site-skip">{nav('skip')}</a>
-            <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/85 backdrop-blur-md">
-              {/* Three columns with equal sides, so the search sits on the page's centre line. */}
-              <div className="mx-auto grid h-16 max-w-6xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-5 sm:grid-cols-[1fr_minmax(0,34rem)_1fr] sm:gap-6 sm:px-6">
+            <header className="top">
+              <div className="wrap">
                 <Link href="/" className="justify-self-start" aria-label={nav('home')}>
-                  <Logo className="h-[22px] max-sm:hidden" />
-                  <Logo withText={false} className="sm:hidden" />
+                  <Logo className="!h-5" />
                 </Link>
-                <SiteSearch total={meta.total} />
-                <div className="flex items-center justify-self-end">
+                <SiteNav />
+                <div className="acts">
+                  <SearchButton />
                   <LocaleSwitch />
-                  <a href={REPO} className="hidden h-9 items-center rounded-full px-3 text-sm text-[var(--muted)] hover:bg-[var(--pill)] hover:text-[var(--fg)] sm:inline-flex">
-                    {nav('github')}
-                  </a>
+                  <ThemeButton />
+                  <SiteMenu />
                 </div>
               </div>
             </header>
@@ -123,33 +142,29 @@ export default async function LocaleLayout({ children, params }: Props) {
             </main>
             <BackToTop />
             <ScrollRestore />
-            <footer className="mt-28 border-t border-[var(--line)]">
-              <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-                <div>
-                  <Logo className="h-[22px]" />
-                  <p className="mt-3 max-w-xs text-sm text-[var(--muted)]">{t('tagline')}</p>
-                  <p className="mt-6 font-[family-name:var(--font-site-mono)] text-xs text-[var(--faint)]">
-                    {t('status', { count: formatNumber(meta.total, locale) })}
-                  </p>
+            <footer className="foot">
+              <div className="wrap">
+                <div className="foot-cols">
+                  <div>
+                    <Logo className="!h-5 text-[var(--fg)]" />
+                    <p className="mt-3 max-w-xs">{t('tagline')}</p>
+                  </div>
+                  {footer.map((col) => (
+                    <nav key={col.title} aria-label={col.title}>
+                      <h2>{col.title}</h2>
+                      <ul>
+                        {col.links.map((l) => (
+                          <li key={l.label}>{'external' in l ? <a href={l.href}>{l.label}</a> : <Link href={l.href}>{l.label}</Link>}</li>
+                        ))}
+                      </ul>
+                    </nav>
+                  ))}
                 </div>
-                {footer.map((col) => (
-                  <nav key={col.title} aria-label={col.title}>
-                    <p className="text-sm text-[var(--faint)]">{col.title}</p>
-                    <ul className="mt-4 grid gap-2.5 text-sm">
-                      {col.links.map((l) => (
-                        <li key={l.label}>
-                          {'external' in l ? (
-                            <a href={l.href} className="hover:underline hover:underline-offset-4">{l.label}</a>
-                          ) : (
-                            <Link href={l.href} className="hover:underline hover:underline-offset-4">{l.label}</Link>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </nav>
-                ))}
+                <p className="foot-end">{t('status', { count: formatNumber(meta.total, locale) })}</p>
               </div>
             </footer>
+            <SearchPanel total={meta.total} trending={trending} />
+            <Toaster />
           </div>
         </NextIntlClientProvider>
         <JsonLd

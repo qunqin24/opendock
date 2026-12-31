@@ -141,8 +141,15 @@ snapshot and admin/API routes return 503.
   `opencode serve --port <free port>` or `opencode --standalone`: the
   maintainer's OpenCode Desktop runs the managed service on port 49374 and
   their real config must stay untouched.
-- **Styling** — Tailwind CSS v4 with shadcn/ui tokens. Public site styles in
-  `app/[locale]/site.css`; the admin has its own entry.
+- **Styling** — Tailwind CSS v4; the admin has its own entry (shadcn/ui
+  tokens). The public site: theme variables, README body and scrollbars in
+  `app/[locale]/site.css`, components (`.card`, `.btn`, `.amb`, …) in
+  `app/[locale]/design.css`. Black, white and grey only, no accent colour:
+  colour comes from the plugins' own icons (`Glow` in
+  `components/plugin-avatar.tsx`). Use `light-dark()` variables, not
+  Tailwind's `dark:`: the reader can pick a theme (`components/theme.tsx`,
+  `data-theme` on `<html>`), which the media query does not see. Product
+  screenshots are in `public/shots/`.
 - **Production** — `pnpm build` runs `next build` and then
   `apps/web/scripts/prepare-standalone.mjs`, which copies `.next/static`
   and `public/` into `.next/standalone/apps/web`; `pnpm start` runs that
