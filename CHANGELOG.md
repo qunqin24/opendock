@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.0](https://github.com/qunqin24/opendock/compare/v0.9.1...v0.10.0) (2026-12-31)
+
+
+### Features
+
+* **web:** redesign the public site ([#120](https://github.com/qunqin24/opendock/issues/120)) ([2336d90](https://github.com/qunqin24/opendock/commit/2336d90591a0980c06cc781e19aca1a2e47787d9))
+* **web:** say OpenDock is non-profit and link the About page in the footer ([#119](https://github.com/qunqin24/opendock/issues/119)) ([72326b6](https://github.com/qunqin24/opendock/commit/72326b62497099fb2e4f4c1641ef8094beb85a35))
+
+
+### Build and Deployment
+
+* **deps:** bump the minor-and-patch group with 7 updates ([#115](https://github.com/qunqin24/opendock/issues/115)) ([3856e93](https://github.com/qunqin24/opendock/commit/3856e9376a25b2073fceec4a5992012b15dc755b))
+
 ## [0.9.1](https://github.com/qunqin24/opendock/compare/v0.9.0...v0.9.1) (2026-12-23)
 
 
