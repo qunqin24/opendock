@@ -268,7 +268,7 @@
     "metaTitle": "How ranking works",
     "metaDescription": "How OpenDock scores OpenCode plugins, what the health marks mean, and how to get a plugin listed or corrected.",
     "title": "About OpenDock",
-    "lead": "OpenDock lists every OpenCode plugin published on npm and ranks them by how much they are really used. It is independent and not affiliated with OpenCode. Data is refreshed daily from public npm and GitHub data, and nobody can pay for a position.",
+    "lead": "OpenDock lists every OpenCode plugin published on npm and ranks them by how much they are really used. It is an independent, non-profit project and is not affiliated with OpenCode. Data is refreshed daily from public npm and GitHub data, and nobody can pay for a position.",
     "ranking": "How ranking works",
     "rankingIntro": "Every plugin gets a score from 0 to 100 from four signals:",
     "signals": {

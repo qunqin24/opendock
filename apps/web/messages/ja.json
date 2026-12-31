@@ -268,7 +268,7 @@
     "metaTitle": "ランキングの仕組み",
     "metaDescription": "OpenDock が OpenCode プラグインをどう採点するか、ヘルスマークの意味、プラグインの掲載や情報の修正を依頼する方法を説明します。",
     "title": "OpenDock について",
-    "lead": "OpenDock は、npm で公開されているすべての OpenCode プラグインを掲載し、実際の利用状況でランキングします。独立したサービスで、OpenCode とは無関係です。データは npm と GitHub の公開データから毎日更新され、順位を買うことはできません。",
+    "lead": "OpenDock は、npm で公開されているすべての OpenCode プラグインを掲載し、実際の利用状況でランキングします。独立した非営利のサービスで、OpenCode とは無関係です。データは npm と GitHub の公開データから毎日更新され、順位を買うことはできません。",
     "ranking": "ランキングの仕組み",
     "rankingIntro": "各プラグインは、4 つの指標から 0 から 100 のスコアを受け取ります。",
     "signals": {

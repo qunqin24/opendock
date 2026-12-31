@@ -62,6 +62,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   const nav = await getTranslations('nav');
   const meta = getMeta();
   const siteMeta = await getTranslations('meta');
+  const about = await getTranslations('about');
   const umami = await umamiScript();
 
   // Internal links go through the locale-aware Link; outside links are plain anchors.
@@ -87,6 +88,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     {
       title: t('project'),
       links: [
+        { href: '/about', label: about('title') },
         { href: '/market', label: t('dock') },
         { href: '/about#mcp', label: t('mcp') },
         { href: REPO, label: 'GitHub', external: true },

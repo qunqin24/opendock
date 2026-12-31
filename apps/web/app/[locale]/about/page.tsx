@@ -45,7 +45,7 @@ export default async function AboutPage({ params }: Props) {
   const th = await getTranslations('health');
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-16 px-5 pt-20 sm:px-6 sm:pt-28">
+    <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-16 px-5 pt-20 sm:px-6 sm:pt-28">
       <header>
         <h1 className="text-[clamp(2.4rem,5vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.045em]">{t('title')}</h1>
         <p className="mt-5 text-lg text-[var(--muted)]">{t('lead')}</p>
@@ -124,7 +124,7 @@ export default async function AboutPage({ params }: Props) {
 
       <Section id="mcp" title={t('mcpTitle')}>
         <p className="text-[var(--muted)]">{t('mcpIntro')}</p>
-        <div className="mt-6 grid gap-6">
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6">
           {[
             { id: 'endpoint' as const, code: MCP_SNIPPETS.endpoint },
             { id: 'opencode' as const, code: MCP_SNIPPETS.opencode },

@@ -268,7 +268,7 @@
     "metaTitle": "排名规则",
     "metaDescription": "OpenDock 如何给 OpenCode 插件打分、健康标记的含义，以及如何收录或纠正插件信息。",
     "title": "关于 OpenDock",
-    "lead": "OpenDock 收录所有发布在 npm 上的 OpenCode 插件，并按真实使用情况排名。它是独立项目，与 OpenCode 官方无关。数据每天从 npm 和 GitHub 的公开数据更新，排名不能花钱购买。",
+    "lead": "OpenDock 收录所有发布在 npm 上的 OpenCode 插件，并按真实使用情况排名。它是独立的非盈利项目，与 OpenCode 官方无关。数据每天从 npm 和 GitHub 的公开数据更新，排名不能花钱购买。",
     "ranking": "排名规则",
     "rankingIntro": "每个插件根据四项指标得到 0 到 100 的分数：",
     "signals": {
