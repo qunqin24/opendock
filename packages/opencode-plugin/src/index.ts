@@ -13,7 +13,8 @@
  * and `locale` (default: from LANG).
  */
 import { Plugin } from '@opencode/plugin';
-import { Market, MarketError, type LoadedPlugin, type Scope } from './service.ts';
+import { packageName } from './install.ts';
+import { ensureSpec, Market, MarketError, type LoadedPlugin, type Scope } from './service.ts';
 import { compact, detectLocale, OpenDock, OpenDockError, type CatalogEntry, type Locale } from './opendock.ts';
 import { Market as MarketRpc } from './rpc.ts';
 import { ImageFetcher, imageCacheDir } from './images.ts';
@@ -184,7 +185,7 @@ export default Plugin.define({
           'Install a plugin listed on OpenDock into this OpenCode. Asks the user for permission first. OpenCode loads it on the next config reload.',
         input: {
           type: 'object',
-          properties: { name: { type: 'string', description: 'npm package name as listed on OpenDock.' }, scope: scopeInput },
+          properties: { name: { type: 'string', description: 'Listed npm package name, optionally with a version, e.g. "@scope/pkg@1.2.3".' }, scope: scopeInput },
           required: ['name'],
           additionalProperties: false,
         },
@@ -192,17 +193,19 @@ export default Plugin.define({
         execute: async (input, context) => {
           const { name, scope } = input as { name: string; scope?: string };
           try {
-            const detail = await market.listing(name, context.signal);
+            const spec = ensureSpec(name);
+            const detail = await market.listing(spec, context.signal);
+            if (detail.name !== packageName(spec)) throw new MarketError(`OpenDock returned a different package for "${spec}".`);
             await ctx.permission.assert({
               sessionID: context.sessionID,
               agent: context.agent,
               source: { type: 'tool', messageID: context.messageID, id: context.id },
               action: 'opendock.install',
-              resources: [detail.name],
-              save: [detail.name],
+              resources: [spec],
+              save: [spec],
               metadata: { scope: scopeOf(scope), compatibility: detail.install?.compatibility ?? 'no', url: detail.url },
             } as never);
-            const done = await market.install(detail.name, scopeOf(scope), context.signal);
+            const done = await market.install(spec, scopeOf(scope), context.signal);
             return { content: done.message };
           } catch (err) {
             if (err instanceof MarketError || err instanceof OpenDockError) return fail(err);

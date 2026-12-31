@@ -65,7 +65,7 @@ export interface MarketDeps {
   run?: (args: string[], signal?: AbortSignal) => Promise<RunResult>;
 }
 
-const ensureSpec = (name: string) => {
+export const ensureSpec = (name: string) => {
   const spec = name.trim();
   if (!isPackageSpec(spec)) throw new MarketError(`"${name}" is not an npm package name.`);
   return spec;
