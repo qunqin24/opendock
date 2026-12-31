@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1](https://github.com/qunqin24/opendock/compare/opencode-plugin-v0.2.0...opencode-plugin-v0.2.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **opencode-plugin:** keep the requested version when the agent installs a plugin ([#116](https://github.com/qunqin24/opendock/issues/116)) ([67adb10](https://github.com/qunqin24/opendock/commit/67adb10d94d009ac6c694f66d05f13a08e80cf6a))
+
+
+### Build and Deployment
+
+* **deps:** bump the minor-and-patch group with 7 updates ([#115](https://github.com/qunqin24/opendock/issues/115)) ([3856e93](https://github.com/qunqin24/opendock/commit/3856e9376a25b2073fceec4a5992012b15dc755b))
+
 ## [0.2.0](https://github.com/qunqin24/opendock/compare/opencode-plugin-v0.1.1...opencode-plugin-v0.2.0) (2026-12-22)
 
 
