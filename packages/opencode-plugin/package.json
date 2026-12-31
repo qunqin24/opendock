@@ -48,7 +48,7 @@
     "directory": "packages/opencode-plugin"
   },
   "dependencies": {
-    "@opencode/plugin": "^2.6.6",
+    "@opencode/plugin": "^2.6.7",
     "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
